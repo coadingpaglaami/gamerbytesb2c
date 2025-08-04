@@ -7,7 +7,7 @@ const jetbrains_mono = JetBrains_Mono({
 });
 
 //global css import
-import "./globals.css";
+import "../globals.css";
 
 // components import
 import Navbar from "@/components/User/Layout/Navbar";

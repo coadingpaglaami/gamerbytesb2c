@@ -182,9 +182,19 @@ p {
   display: none;
 }
 
+.auth-btn-disable{
+  color: white;
+  background-color: #D9D9D9;
+  padding: var(--btn-padding);
+}
+
+button{
+  cursor: pointer;
+}
+
 
 /* dark theme */
-@media (prefers-color-scheme: dark) {
+/* @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
@@ -192,4 +202,4 @@ p {
     --text-ash: #858585;
     --text-white: #000000;
   }
-}
+} */
