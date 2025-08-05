@@ -24,7 +24,7 @@
 
 @theme inline {
   /* button */
-  --bg-bg: var(--btn-bg);
+  --bg-primary: var(--btn-bg);
   --text-btn-color: var(--btn-color);
   --rounded-btn: var(--btn-radius);
   --p-btn: var(--btn-padding);
@@ -171,11 +171,20 @@ p {
   width: fit-content;
 }
 
+.btn:hover{
+  opacity: 90%;
+}
+
 .btn-secondary{
   padding: var(--btn-padding);
   border-radius: 8px;
   width: fit-content;
   border: 1px solid var(--text-btn-color);
+}
+
+.btn-secondary:hover{
+  background-color: var(--btn-bg);
+  color: var(--btn-color)!important;
 }
 
 .hide-scrollbar::-webkit-scrollbar{

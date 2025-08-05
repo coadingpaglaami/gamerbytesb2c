@@ -10,8 +10,8 @@ const jetbrains_mono = JetBrains_Mono({
 import "../globals.css";
 
 // components import
-import Navbar from "@/components/User/Layout/Navbar";
 import Footer from "@/components/User/Layout/Footer";
+import Navbar from "@/components/User/Layout/MainNavbar";
 
 //meta info
 export const metadata = {
@@ -26,7 +26,9 @@ export default function RootLayout({ children }) {
         className={`${jetbrains_mono.variable} antialiased mx-auto`}
       >
         <Navbar />
+        <div className="max-w-[1440px] mx-auto bg-gray-100">
         {children}
+        </div>
         <Footer />
       </body>
     </html>
