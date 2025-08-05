@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Star, Clock, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 
 // Dummy product data
 const products = [
@@ -138,7 +139,7 @@ const Countdown = () => {
 export const ProductCard = ({ product }) => {
     return (
         <div className="bg-white rounded-lg overflow-hidden h-full transition-shadow">
-            <div className="h-full grid">
+            <Link href={`/products/${product.id}`} className="h-full grid">
                 <img
                     src={product.image}
                     alt={product.name}
@@ -173,7 +174,7 @@ export const ProductCard = ({ product }) => {
                         Add to Cart
                     </button>
                 </div>
-            </div>
+            </Link>
         </div>
     );
 };
@@ -188,9 +189,9 @@ export default function LimitedDeals() {
                     <Countdown />
                 </div>
 
-                <button className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">
+                <Link href={'limited-deals'} className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">
                     View All <ChevronRight size={16} className="ml-1" />
-                </button>
+                </Link>
             </div>
 
             {/* Products grid */}

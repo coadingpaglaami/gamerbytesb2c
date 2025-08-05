@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Star, Clock, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 
 // Dummy product data
 const products = [
@@ -100,7 +101,7 @@ const products = [
 // Product card component (export this to reuse in other pages)
 export const ProductCard = ({ product }) => {
     return (
-        <div className="bg-white rounded-lg overflow-hidden h-full transition-shadow">
+        <Link href={`/products/${product.id}`} className="bg-white rounded-lg overflow-hidden h-full transition-shadow">
             <div className="h-full grid">
                 <img
                     src={product.image}
@@ -137,7 +138,7 @@ export const ProductCard = ({ product }) => {
                     </button>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 };
 
@@ -150,9 +151,9 @@ export default function Featured() {
                     <h2 className="text-2xl font-bold text-gray-900">Featured Products</h2>
                 </div>
 
-                <button className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">
+                <Link href={'/featured'} className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">
                     View All <ChevronRight size={16} className="ml-1" />
-                </button>
+                </Link>
             </div>
 
             {/* Products grid */}

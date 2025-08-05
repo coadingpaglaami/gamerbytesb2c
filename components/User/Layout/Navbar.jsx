@@ -9,7 +9,7 @@ export default function Navbar() {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   return (
-    <nav className="absolute mx-auto top-0 left-0 right-0 z-50 bg-white/30 dark:bg-black/30 backdrop-blur-[40px] dark:border-gray-800">
+    <nav className="absolute mx-auto top-0 left-0 py-5 right-0 z-50 bg-white/30 dark:bg-black/30 backdrop-blur-[40px] dark:border-gray-800">
       <div className="mx-auto px-4 max-w-[1440px] sm:px-6 lg:px-8">
         {/* Desktop Layout */}
         <div className="hidden md:flex items-center justify-between h-16">
