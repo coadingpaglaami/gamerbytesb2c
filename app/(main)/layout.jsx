@@ -26,7 +26,7 @@ export default function RootLayout({ children }) {
         className={`${jetbrains_mono.variable} antialiased mx-auto`}
       >
         <Navbar />
-        <div className="max-w-[1440px] mx-auto bg-gray-100">
+        <div className="max-w-[1440px] mx-auto mt-28">
         {children}
         </div>
         <Footer />

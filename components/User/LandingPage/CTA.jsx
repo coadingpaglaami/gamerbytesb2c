@@ -15,7 +15,7 @@ export default function CTA() {
             />
 
             {/* Color overlay */}
-            <div className="absolute z-1 w-full h-full bg-black/20"></div>
+            <div className="absolute z-1 w-full h-full bg-black/10"></div>
             {/* Adjust the /70 value (70% opacity) to your preference */}
 
             {/* Content overlay */}

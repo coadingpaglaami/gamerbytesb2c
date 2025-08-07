@@ -32,7 +32,7 @@ export default function RootLayout({ children }) {
         />
 
         {/* Overlay */}
-        <div className="absolute inset-0 z-10 bg-black/20 backdrop-blur-[7px]" />
+        <div className="absolute inset-0 z-10 bg-[black]/10 backdrop-blur-[7px]" />
 
         {/* Centered Content */}
         <div className="relative z-20 text-white max-w-[800px] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">

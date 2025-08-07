@@ -1,19 +1,22 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([class=dark], [class=dark] *));
+
+
 :root {
   /* Color Scheme */
-  --background: #ffffff;
-  --foreground: #0a0a0a;
+  --background: #0d0d0d;
+  --foreground: #0d0d0d;
 
   /* Text Colors */
-  --text-black: #2E2E2E;
+  --text-black: #DADADA;
   --text-ash: #7D7D7D;
   --text-white: #FFFFFF;
   --text-dark-blue: #0A1D55;
-  --text-btn-color: #963EC8;
+  --text-btn-color: #7C13B8;
 
   /* button */
-  --btn-bg: #963EC8;
+  --btn-bg: #7C13B8;
   --btn-color: #FFFFFF;
   --btn-radius: 8px;
   --btn-padding: 15px 40px;
@@ -34,6 +37,7 @@
 
   /* Text Colors */
   --color-black: var(--text-black);
+  --color-primary: var(--btn-bg);
   --color-ash: var(--text-ash);
   --color-white: var(--text-white);
   --color-dark-blue: var(--text-dark-blue);
@@ -43,9 +47,12 @@
   --jetbrains-mono: var(--font-jetbrains-mono)
 }
 
-body{
+body {
   font-family: var(--font-jetbrains-mono);
+  background-color: var(--background);
+  color: var(--text-black);
 }
+
 /* Base typography styles - Mobile First */
 h1 {
   font-size: 32px;
@@ -87,27 +94,27 @@ p {
   h1 {
     font-size: 48px;
   }
-  
+
   h2 {
     font-size: 36px;
   }
-  
+
   h3 {
     font-size: 30px;
   }
-  
+
   h4 {
     font-size: 24px;
   }
-  
+
   h5 {
     font-size: 20px;
   }
-  
+
   h6 {
     font-size: 18px;
   }
-  
+
   p {
     font-size: 18px;
   }
@@ -118,27 +125,32 @@ p {
   h1 {
     font-size: 60px;
   }
-  
+
   h2 {
-    font-size: 2rem; /* 32px */
+    font-size: 2rem;
+    /* 32px */
   }
-  
+
   h3 {
-    font-size: 1.75rem; /* 28px */
+    font-size: 1.75rem;
+    /* 28px */
   }
-  
+
   h4 {
-    font-size: 1.5rem; /* 24px */
+    font-size: 1.5rem;
+    /* 24px */
   }
-  
+
   h5 {
-    font-size: 1.25rem; /* 20px */
+    font-size: 1.25rem;
+    /* 20px */
   }
-  
+
   h6 {
-    font-size: 1rem; /* 16px */
+    font-size: 1rem;
+    /* 16px */
   }
-  
+
   p {
     font-size: 20px;
   }
@@ -149,21 +161,23 @@ p {
   h1 {
     font-size: 72px;
   }
-  
+
   h2 {
-    font-size: 2.5rem; /* 40px */
+    font-size: 2.5rem;
+    /* 40px */
   }
-  
+
   h3 {
-    font-size: 2rem; /* 32px */
+    font-size: 2rem;
+    /* 32px */
   }
-  
+
   p {
     font-size: 22px;
   }
 }
 
-.btn{
+.btn {
   background-color: var(--btn-bg);
   color: var(--btn-color);
   padding: var(--btn-padding);
@@ -171,44 +185,41 @@ p {
   width: fit-content;
 }
 
-.btn:hover{
+.btn:hover {
   opacity: 90%;
 }
 
-.btn-secondary{
+.btn-secondary {
   padding: var(--btn-padding);
   border-radius: 8px;
   width: fit-content;
   border: 1px solid var(--text-btn-color);
 }
 
-.btn-secondary:hover{
+.btn-secondary:hover {
   background-color: var(--btn-bg);
-  color: var(--btn-color)!important;
+  color: var(--btn-color) !important;
 }
 
-.hide-scrollbar::-webkit-scrollbar{
+.hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-.auth-btn-disable{
+.auth-btn-disable {
   color: white;
   background-color: #D9D9D9;
   padding: var(--btn-padding);
 }
 
-button{
+button {
   cursor: pointer;
 }
 
 
 /* dark theme */
-/* @media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --text-black: #ededed;
-    --text-ash: #858585;
-    --text-white: #000000;
+    --background: #000000;
+    --text-black: rgb(255, 255, 255);
   }
-} */
+}

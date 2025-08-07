@@ -58,11 +58,11 @@ export default function ShoppingCart() {
   const total = subtotal + shipping + tax;
 
   return (
-    <div className='pt-32 p-4'>
+    <div className='p-4'>
       <div className='flex justify-between items-start mb-8'>
         <div>
           <h1 className='text-2xl font-bold mb-2'>Shopping Cart</h1>
-          <p className='text-gray-500 mb-8'>3 Items in your cart</p>
+          <p className='mb-8'>3 Items in your cart</p>
         </div>
         <button className='flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn'>
           <ArrowLeft size={18} />
@@ -73,7 +73,7 @@ export default function ShoppingCart() {
       <div className='flex flex-col lg:flex-row gap-8 mb-10'>
         {/* Cart Items Section */}
         <div className='w-full lg:w-2/3'>
-          <div className='rounded-lg bg-white shadow-sm w-full mb-4'>
+          <div className='rounded-lg shadow-sm w-full mb-4'>
             {cartItems.map((item) => (
               <div key={item.id}>
                 <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5'>
@@ -86,29 +86,29 @@ export default function ShoppingCart() {
                     />
                     <div className='flex-1'>
                       <h5 className='text-lg font-semibold'>{item.name}</h5>
-                      <p className='text-sm text-gray-500'>Color: {item.color}, Size: {item.size}</p>
+                      <p className='text-sm '>Color: {item.color}, Size: {item.size}</p>
                       <p className='font-medium'>${item.price.toFixed(2)}</p>
                     </div>
                   </div>
                   <div className='flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal'>
-                    <div className="flex items-center border border-gray-200 rounded">
+                    <div className="flex items-center rounded">
                       <button
                         onClick={() => handleQuantityChange('decrement')}
-                        className="bg-gray-100 px-3 py-1 hover:bg-gray-200 transition"
+                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
                       >
                         -
                       </button>
-                      <span className="px-4 py-1 bg-white">
+                      <span className="px-4 py-1 bg-gray-900 text-white">
                         {quantity}
                       </span>
                       <button
                         onClick={() => handleQuantityChange('increment')}
-                        className="bg-gray-100 px-3 py-1 hover:bg-gray-200 transition"
+                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
                       >
                         +
                       </button>
                     </div>
-                    <Trash className='text-gray-400 cursor-pointer hover:text-red-500 transition' />
+                    <Trash className=' cursor-pointer hover:text-red-500 transition' />
                   </div>
                 </div>
                 <hr className='border-t border-gray-100' />
@@ -124,20 +124,20 @@ export default function ShoppingCart() {
 
         {/* Order Summary Section */}
         <div className='w-full lg:w-1/3'>
-          <div className='p-6 rounded-lg bg-white shadow-sm'>
+          <div className='p-6 rounded-lg shadow-sm'>
             <h4 className='text-xl font-bold mb-6'>Order Summary</h4>
 
             <div className='space-y-4 mb-6'>
               <div className='flex justify-between items-center'>
-                <p className='text-gray-500'>Subtotal</p>
+                <p className=''>Subtotal</p>
                 <p className='font-semibold'>${subtotal.toFixed(2)}</p>
               </div>
               <div className='flex justify-between items-center'>
-                <p className='text-gray-500'>Shipping</p>
+                <p className=''>Shipping</p>
                 <p className='font-semibold'>${shipping.toFixed(2)}</p>
               </div>
               <div className='flex justify-between items-center'>
-                <p className='text-gray-500'>Tax</p>
+                <p className=''>Tax</p>
                 <p className='font-semibold'>${tax.toFixed(2)}</p>
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function ShoppingCart() {
             </div>
 
             <div className='mb-2'>
-              <label htmlFor="promo" className='block text-sm font-medium text-gray-700 mb-1'>
+              <label htmlFor="promo" className='block text-sm font-medium  mb-1'>
                 Promo Code
               </label>
               <div className='flex gap-2 flex-wrap'>
@@ -170,7 +170,7 @@ export default function ShoppingCart() {
               Proceed to Checkout
             </button>
 
-            <div className='mt-4 text-xs text-gray-500 text-center'>
+            <div className='mt-4 text-xs  text-center'>
               <p className='flex items-center justify-center'>Secure fast shipping • Easy returns • 30-day guarantee</p>
             </div>
           </div>

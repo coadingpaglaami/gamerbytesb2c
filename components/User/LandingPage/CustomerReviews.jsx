@@ -87,7 +87,7 @@ const ReviewCard = ({ review }) => {
           className="w-12 h-12 rounded-full object-cover"
         />
         <div>
-          <h4 className="font-medium text-gray-900">{review.name}</h4>
+          <h4 className="font-medium ">{review.name}</h4>
           {review.verified && (
             <div className="flex items-center text-sm">
               <span>Verified Buyer</span>
@@ -106,8 +106,8 @@ const ReviewCard = ({ review }) => {
         ))}
       </div>
       
-      <p className="text-gray-700 mb-2">{review.review}</p>
-      <p className="text-sm text-gray-500">{review.date}</p>
+      <p className=" mb-2">{review.review}</p>
+      <p className="text-sm ">{review.date}</p>
     </div>
   );
 };
@@ -116,7 +116,7 @@ export default function CustomerReviews() {
   return (
     <section className="max-w-[1440px] mx-auto px-4 py-12 mb-32">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <h2 className="text-2xl font-bold text-gray-900">Customer Reviews</h2>
+        <h2 className="text-2xl font-bold ">Customer Reviews</h2>
         <button className="flex items-center text-sm font-medium text-green-600 hover:text-green-700">
           View All <ChevronRight size={16} className="ml-1" />
         </button>

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Star, Clock, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { ProductCard } from '../Reuseable/ProductCard';
 
 // Dummy product data
 const products = [
@@ -98,57 +99,13 @@ const products = [
 
 
 
-// Product card component (export this to reuse in other pages)
-export const ProductCard = ({ product }) => {
-    return (
-        <Link href={`/products/${product.id}`} className="bg-white rounded-lg overflow-hidden h-full transition-shadow">
-            <div className="h-full grid">
-                <img
-                    src={product.image}
-                    alt={product.name}
-                    className="w-full h-48 object-cover rounded-lg mb-4"
-                />
-                <h3 className="font-medium text-gray-900 mb-1">{product.name}</h3>
-
-                <div className="flex items-center mb-2">
-                    <div className="flex items-center mr-2">
-                        <Star size={16} className="fill-yellow-400 text-yellow-400" />
-                        <span className="ml-1 text-sm font-medium">
-                            {product.rating.toFixed(1)}
-                        </span>
-                    </div>
-                    <span className="text-xs text-ash">({product.totalRatings})</span>
-                </div>
-
-                <p className="text-sm text-ash mb-3">{product.description}</p>
-
-                <div className="flex items-end justify-between mb-4">
-                    <div>
-                        <span className="text-lg font-bold text-gray-900">${product.price.toFixed(2)}</span>
-                        <span className="ml-2 text-sm text-ash line-through">-{product.discount}%</span>
-                    </div>
-                </div>
-
-                <div className="flex gap-2">
-                    <button className="btn flex-1 py-2 text-sm font-medium">
-                        Buy Now
-                    </button>
-                    <button className="btn-secondary text-sm font-medium">
-                        Add to Cart
-                    </button>
-                </div>
-            </div>
-        </Link>
-    );
-};
-
 export default function Featured() {
     return (
         <div className="max-w-[1440px] mx-auto py-8 px-4">
             {/* Header with countdown and view all button */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
                 <div className="flex items-center gap-4">
-                    <h2 className="text-2xl font-bold text-gray-900">Featured Products</h2>
+                    <h2 className="text-2xl font-bold ">Featured Products</h2>
                 </div>
 
                 <Link href={'/featured'} className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">

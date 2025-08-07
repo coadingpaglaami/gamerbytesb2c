@@ -50,7 +50,7 @@ export default function page({ params }) {
         }
     };
     return (
-        <div className="min-h-screen bg-gray-50 mt-32">
+        <div className="min-h-screen">
             <Head>
                 <title>{product.name} | Your Store</title>
                 <meta name="description" content={product.description} />
@@ -60,7 +60,7 @@ export default function page({ params }) {
                 <div className="flex flex-col md:flex-row gap-8">
                     {/* Left side - Product Images */}
                     <div className="md:w-1/2">
-                        <div className="bg-white p-4 rounded-lg shadow-md mb-4">
+                        <div className="p-4 rounded-lg shadow-md mb-4">
                             <img
                                 src={selectedImage}
                                 alt={product.name}
@@ -86,59 +86,59 @@ export default function page({ params }) {
 
                     {/* Right side - Product Details */}
                     <div className="md:w-1/2">
-                        <div className="bg-white p-6 rounded-lg shadow-md">
+                        <div className="p-6 rounded-lg shadow-md">
                             {/* Name and Stock Status */}
                             <div className="flex justify-between items-start mb-2">
-                                <h1 className="text-2xl font-bold text-gray-800">{product.name}</h1>
+                                <h1 className="text-2xl font-bold ">{product.name}</h1>
                                 <span className={`px-2 py-1 text-sm rounded ${product.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                     {product.inStock ? 'In Stock' : 'Out of Stock'}
                                 </span>
                             </div>
 
                             {/* Product ID */}
-                            <p className="text-gray-500 text-sm mb-4">Product ID: {product.id}</p>
+                            <p className=" text-sm mb-4">Product ID: {product.id}</p>
 
                             {/* Share Icons */}
                             <div className="flex gap-3 mb-4">
-                                <span className="text-gray-500">Share:</span>
-                                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                                <span className="">Share:</span>
+                                <a href="#" className=" hover:text-white transition-colors">
                                     <Facebook size={20} />
                                 </a>
-                                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                                <a href="#" className=" hover:text-white transition-colors">
                                     <Instagram size={20} />
                                 </a>
-                                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                                <a href="#" className=" hover:text-white transition-colors">
                                     <Youtube size={20} />
                                 </a>
-                                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                                <a href="#" className=" hover:text-white transition-colors">
                                     <Twitter size={20} />
                                 </a>
-                                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                                <a href="#" className=" hover:text-white transition-colors">
                                     <Linkedin size={20} />
                                 </a>
                             </div>
 
                             {/* Price */}
                             <div className="mb-4">
-                                <span className="text-3xl font-bold text-gray-800">${product.price.toFixed(2)}</span>
+                                <span className="text-3xl font-bold ">${product.price.toFixed(2)}</span>
                             </div>
 
                             {/* Quantity Selector */}
                             <div className="mb-6">
-                                <label className="block text-gray-700 mb-2">Quantity:</label>
-                                <div className="flex items-center">
+                                <label className="block  mb-2">Quantity:</label>
+                                <div className="flex items-center rounded">
                                     <button
                                         onClick={() => handleQuantityChange('decrement')}
-                                        className="bg-gray-200 px-3 py-1 rounded-l hover:bg-gray-300"
+                                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
                                     >
                                         -
                                     </button>
-                                    <span className="bg-gray-100 px-4 py-1 border-t border-b border-gray-200">
+                                    <span className="px-4 py-1 bg-gray-900 text-white">
                                         {quantity}
                                     </span>
                                     <button
                                         onClick={() => handleQuantityChange('increment')}
-                                        className="bg-gray-200 px-3 py-1 rounded-r hover:bg-gray-300"
+                                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
                                     >
                                         +
                                     </button>
@@ -147,25 +147,25 @@ export default function page({ params }) {
 
                             {/* Location */}
                             <div className="flex justify-between mb-4">
-                                <span className="text-gray-600">Location:</span>
-                                <span className="text-gray-800">{product.location}</span>
+                                <span className="">Location:</span>
+                                <span className="">{product.location}</span>
                             </div>
 
                             {/* Brand */}
                             <div className="flex justify-between mb-4">
-                                <span className="text-gray-600">Brand:</span>
-                                <span className="text-gray-800">{product.brand}</span>
+                                <span className="">Brand:</span>
+                                <span className="">{product.brand}</span>
                             </div>
 
                             {/* Category */}
                             <div className="flex justify-between mb-4">
-                                <span className="text-gray-600">Category:</span>
-                                <span className="text-gray-800">{product.category}</span>
+                                <span className="">Category:</span>
+                                <span className="">{product.category}</span>
                             </div>
 
                             {/* Available Colors */}
                             <div className="mb-6">
-                                <label className="block text-gray-700 mb-2">Available Colors:</label>
+                                <label className="block  mb-2">Available Colors:</label>
                                 <div className="flex gap-2">
                                     {product.colors.map(color => (
                                         <button
@@ -193,18 +193,18 @@ export default function page({ params }) {
                 </div>
 
                 {/* Tabs Section */}
-                <div className="mt-8 bg-white rounded-lg shadow-md">
+                <div className="mt-8 rounded-lg shadow-md">
                     <div className="border-b border-gray-200">
                         <nav className="flex">
                             <button
                                 onClick={() => setActiveTab('description')}
-                                className={`py-4 px-6 font-medium ${activeTab === 'description' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                                className={`py-4 px-6 font-medium ${activeTab === 'description' ? 'text-blue-600 border-b-2 border-blue-600' : ' hover:'}`}
                             >
                                 Product Description
                             </button>
                             <button
                                 onClick={() => setActiveTab('reviews')}
-                                className={`py-4 px-6 font-medium ${activeTab === 'reviews' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                                className={`py-4 px-6 font-medium ${activeTab === 'reviews' ? 'text-blue-600 border-b-2 border-blue-600' : ' hover:'}`}
                             >
                                 Customer Reviews ({product.reviews.length})
                             </button>
@@ -215,8 +215,8 @@ export default function page({ params }) {
                         {activeTab === 'description' ? (
                             <div>
                                 <h2 className="text-xl font-semibold mb-4">Product Details</h2>
-                                <p className="text-gray-700">{product.description}</p>
-                                <ul className="mt-4 list-disc pl-5 text-gray-700">
+                                <p className="">{product.description}</p>
+                                <ul className="mt-4 list-disc pl-5 ">
                                     <li className="mb-2">Active Noise Cancellation technology</li>
                                     <li className="mb-2">30-hour battery life with quick charge</li>
                                     <li className="mb-2">Bluetooth 5.0 with 30ft range</li>
@@ -243,13 +243,13 @@ export default function page({ params }) {
                                                         </svg>
                                                     ))}
                                                 </div>
-                                                <span className="ml-2 text-gray-600">{review.user}</span>
+                                                <span className="ml-2 ">{review.user}</span>
                                             </div>
-                                            <p className="text-gray-700">{review.comment}</p>
+                                            <p className="">{review.comment}</p>
                                         </div>
                                     ))
                                 ) : (
-                                    <p className="text-gray-500">No reviews yet. Be the first to review this product!</p>
+                                    <p className="">No reviews yet. Be the first to review this product!</p>
                                 )}
                             </div>
                         )}
