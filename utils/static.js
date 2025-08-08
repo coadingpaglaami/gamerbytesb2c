@@ -1,0 +1,1 @@
+export const BASE_API_URL = "https://b2b-b2c-romerrivero1-1.onrender.com/"
