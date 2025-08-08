@@ -61,8 +61,8 @@ export default function ShoppingCart() {
     <div className='p-4'>
       <div className='flex justify-between items-start mb-8'>
         <div>
-          <h1 className='text-2xl font-bold mb-2'>Shopping Cart</h1>
-          <p className='mb-8'>3 Items in your cart</p>
+          <h3 className='text-2xl font-bold'>Shopping Cart</h3>
+          <small className='mb-8 text-gray-500'>3 Items in your cart</small>
         </div>
         <button className='flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn'>
           <ArrowLeft size={18} />
@@ -85,8 +85,8 @@ export default function ShoppingCart() {
                       className='w-24 h-28 object-cover rounded'
                     />
                     <div className='flex-1'>
-                      <h5 className='text-lg font-semibold'>{item.name}</h5>
-                      <p className='text-sm '>Color: {item.color}, Size: {item.size}</p>
+                      <h5 className='!text-lg font-semibold'>{item.name}</h5>
+                      <p className='!text-[18px] '>Color: {item.color}, Size: {item.size}</p>
                       <p className='font-medium'>${item.price.toFixed(2)}</p>
                     </div>
                   </div>
@@ -118,7 +118,7 @@ export default function ShoppingCart() {
 
           <button className='hidden lg:flex items-center gap-2 !px-5 btn-secondary text-btn'>
             <ArrowLeft size={18} />
-            Continue Shopping
+            <p className='text-white'>Continue Shopping</p>
           </button>
         </div>
 

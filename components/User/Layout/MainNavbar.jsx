@@ -2,11 +2,22 @@
 
 import { Search, ShoppingCart, User, X } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export default function Navbar() {
   const cartItems = 3; // This would typically come from your state/cart context
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const router = useRouter()
+
+   const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    
+    // Always redirect to /search?q=query regardless of current page
+    router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+  };
 
   return (
     <nav className="fixed mx-auto top-0 left-0 right-0 z-50 py-5 bg-[#963EC8]">
@@ -21,25 +32,27 @@ export default function Navbar() {
           </div>
 
           {/* Search bar in the middle */}
-          <div className="w-full">
+          <form onSubmit={handleSubmit} className="w-full">
             <div className="max-w-lg mx-auto w-full">
               <label htmlFor="search" className="sr-only">
                 Search
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Search className="h-5 w-5 " />
+                <div className="absolute inset-y-0 right-5 pl-3 flex items-center pointer-events-none">
+                  <Search className="h-5 w-5 text-ash" />
                 </div>
                 <input
                   id="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   name="search"
-                  className="block w-full pl-10 focus:ring-0 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-full bg-white dark:bg-gray-800/50  dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none sm:text-sm"
+                  className="block w-full pl-10 focus:ring-0 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-full !bg-white dark:bg-gray-800/50  dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none sm:text-sm"
                   placeholder="Search"
-                  type="search"
+                  type="text"
                 />
               </div>
             </div>
-          </div>
+          </form>
 
           {/* Icons on the right */}
           <div className="flex items-center">
@@ -111,7 +124,7 @@ export default function Navbar() {
 
           {/* Mobile Header - Search State */}
           {isMobileSearchOpen && (
-            <div className="flex items-center h-16 space-x-3">
+            <form onSubmit={handleSubmit} className="flex items-center h-16 space-x-3">
               {/* Search Input */}
               <div className="flex-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -120,6 +133,8 @@ export default function Navbar() {
                 <input
                   id="mobile-search"
                   name="mobile-search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-full bg-white dark:bg-gray-800/50  dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none text-sm"
                   placeholder="Search"
                   type="search"
@@ -135,7 +150,7 @@ export default function Navbar() {
               >
                 <X className="h-6 w-6" />
               </button>
-            </div>
+            </form>
           )}
         </div>
       </div>

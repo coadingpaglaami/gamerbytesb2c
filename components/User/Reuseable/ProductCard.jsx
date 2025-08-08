@@ -1,8 +1,9 @@
 import { Star } from "lucide-react";
+import Link from "next/link";
 
 export const ProductCard = ({ product }) => {
     return (
-        <div className="rounded-lg overflow-hidden h-full transition-shadow">
+        <Link href={`/products/${product.id}`} className="rounded-lg overflow-hidden h-full transition-shadow">
             <div className="h-full grid">
                 <img
                     src={product.image}
@@ -39,6 +40,6 @@ export const ProductCard = ({ product }) => {
                     </button>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 };
