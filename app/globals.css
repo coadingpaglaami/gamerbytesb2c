@@ -5,8 +5,8 @@
 
 :root {
   /* Color Scheme */
-  --background: #0d0d0d;
-  --foreground: #0d0d0d;
+  --background: #301f1f;
+  --foreground: #241919;
 
   /* Text Colors */
   --text-black: #DADADA;
@@ -213,6 +213,10 @@ p {
 
 button {
   cursor: pointer;
+}
+
+input{
+  color: black;
 }
 
 
