@@ -125,7 +125,7 @@ export default function SignupPage() {
         </div>
       )}
 
-      <form className="grid gap-5 mt-6" onSubmit={handleSubmit}>
+      <form className="grid gap-5 mt-6">
         <label>
           <p className="!text-md mb-2 font-thin">Full Name</p>
           <input

@@ -21,7 +21,7 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const auth = await checkAuth()
-  if(auth) redirect('/')
+  // if(auth) redirect('/')
   return (
     <html lang="en">
       <body

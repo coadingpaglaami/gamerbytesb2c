@@ -132,7 +132,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      <form className="grid gap-5 mt-6" onSubmit={handleSubmit}>
+      <form className="grid gap-5 mt-6">
         <label>
           <p className="!text-md mb-2 font-thin">Email</p>
           <input
