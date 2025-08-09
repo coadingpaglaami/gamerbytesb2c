@@ -219,6 +219,10 @@ input{
   color: black;
 }
 
+input::placeholder{
+  color: var(--text-ash);
+}
+
 
 /* dark theme */
 @media (prefers-color-scheme: dark) {
