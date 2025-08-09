@@ -161,9 +161,9 @@ export default function LimitedDeals() {
 
             {/* Load more button */}
             <div className="text-center">
-                <button className="btn-secondary">
+                <Link href={'/load-more'} className="btn-secondary">
                     Load More
-                </button>
+                </Link>
             </div>
         </div>
     );
