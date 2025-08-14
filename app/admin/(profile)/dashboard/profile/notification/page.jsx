@@ -128,7 +128,7 @@ export default function NotificationSettingsPage() {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className={`px-6 py-2 bg-gradient-to-r text-white rounded-md  transition focus:outline-none focus:ring-2 bg-[#41E3E6] ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
+                            className={`px-6 py-2 bg-gradient-to-r text-[black] rounded-md  transition focus:outline-none focus:ring-2 bg-[#41E3E6] ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
                         >
                             {isSaving ? (
                                 <>

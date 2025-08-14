@@ -53,9 +53,10 @@ body {
   color: var(--text-black);
 }
 
+
 /* Base typography styles - Mobile First */
 h1 {
-  font-size: 32px;
+  font-size: 35px;
   line-height: 1.2;
 }
 
@@ -70,7 +71,7 @@ h3 {
 }
 
 h4 {
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.5;
 }
 
@@ -89,10 +90,15 @@ p {
   line-height: 1.6;
 }
 
+a{
+  font-weight: 200;
+}
+
+
 /* Tablet styles */
 @media (min-width: 768px) {
   h1 {
-    font-size: 48px;
+    font-size: 40px;
   }
 
   h2 {
@@ -101,10 +107,6 @@ p {
 
   h3 {
     font-size: 30px;
-  }
-
-  h4 {
-    font-size: 24px;
   }
 
   h5 {
@@ -116,14 +118,14 @@ p {
   }
 
   p {
-    font-size: 18px;
+    font-size: 16px;
   }
 }
 
 /* Desktop styles */
 @media (min-width: 1024px) {
   h1 {
-    font-size: 60px;
+    font-size: 50px;
   }
 
   h2 {
@@ -134,11 +136,6 @@ p {
   h3 {
     font-size: 1.75rem;
     /* 28px */
-  }
-
-  h4 {
-    font-size: 1.5rem;
-    /* 24px */
   }
 
   h5 {
@@ -152,14 +149,14 @@ p {
   }
 
   p {
-    font-size: 20px;
+    font-size: 16px;
   }
 }
 
 /* Large desktop styles */
 @media (min-width: 1440px) {
   h1 {
-    font-size: 72px;
+    font-size: 55px;
   }
 
   h2 {
@@ -173,7 +170,7 @@ p {
   }
 
   p {
-    font-size: 22px;
+    font-size: 18px;
   }
 }
 
@@ -216,7 +213,11 @@ button {
 }
 
 input{
-  color: rgb(255, 255, 255);
+  color: rgb(0, 0, 0);
+}
+
+.admin input{
+  color: white;
 }
 
 input::placeholder{

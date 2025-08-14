@@ -127,8 +127,8 @@ const CustomerManagement = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h4 className="text-2xl font-bold mb-6">Customer Management</h4>
+    <div className="max-w-[1440px] bg-gray-900 mx-auto px-4 py-8">
+      <h4 className="text-2xl font-bold mb-6">Order Management</h4>
 
       {/* Search and Filter Bar */}
       <div className="flex flex-col md:flex-row justify-between mb-6 gap-4">
@@ -240,55 +240,35 @@ const CustomerManagement = () => {
       </div>
 
       {/* Pagination */}
-      <div className="flex flex-col md:flex-row justify-between items-center mt-4">
-        <div className="mb-4 md:mb-0">
-          <p className="!text-sm text-gray-400">
-            Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
-            {Math.min(currentPage * itemsPerPage, filteredCustomers.length)} of{' '}
-            {filteredCustomers.length} entries
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            className={`p-2 rounded-lg ${currentPage === 1 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-200 hover:bg-gray-300'}`}
-          >
-            <FiChevronLeft />
-          </button>
-
-          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            let pageNum;
-            if (totalPages <= 5) {
-              pageNum = i + 1;
-            } else if (currentPage <= 3) {
-              pageNum = i + 1;
-            } else if (currentPage >= totalPages - 2) {
-              pageNum = totalPages - 4 + i;
-            } else {
-              pageNum = currentPage - 2 + i;
-            }
-
-            return (
-              <button
-                key={i}
-                onClick={() => setCurrentPage(pageNum)}
-                className={`w-10 h-10 rounded-lg ${currentPage === pageNum ? 'bg-primary text-white' : 'bg-gray-200 hover:bg-gray-300'}`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-
-          <button
-            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-            disabled={currentPage === totalPages}
-            className={`p-2 rounded-lg ${currentPage === totalPages ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-200 hover:bg-gray-300'}`}
-          >
-            <FiChevronRight />
-          </button>
-        </div>
-      </div>
+                  <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
+                    <div className="text-sm text-gray-400">
+                      Showing <span className="font-medium">1</span> to <span className="font-medium">10</span> of <span className="font-medium">100</span> products
+                    </div>
+                    <div className="flex gap-1">
+                      <button 
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="px-3 py-1 bg-gray-700 rounded-md text-gray-300 disabled:opacity-50 text-sm"
+                      >
+                        Previous
+                      </button>
+                      {[1, 2, 3, 4, 5].map(page => (
+                        <button
+                          key={page}
+                          onClick={() => setCurrentPage(page)}
+                          className={`px-3 py-1 rounded-md text-sm ${currentPage === page ? 'bg-[#41E3E6] text-gray-900' : 'bg-gray-700 text-gray-300'}`}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      <button 
+                        onClick={() => setCurrentPage(p => p + 1)}
+                        className="px-3 py-1 bg-gray-700 rounded-md text-gray-300 text-sm"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

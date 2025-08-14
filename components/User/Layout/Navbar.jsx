@@ -27,7 +27,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center justify-between h-16">
           {/* Logo on the left */}
           <div className="flex-shrink-0 flex items-center">
-            <Link href="/" className="text-xl font-bold text-white dark:text-white">
+            <Link href="/" className="text-xl !font-bold text-white dark:text-white">
               Your Logo
             </Link>
           </div>
@@ -44,7 +44,7 @@ export default function Navbar() {
                 </div>
                 <input
                   id="search"
-                  name="search"
+                  name="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="block w-full pl-10 focus:ring-0 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-full !bg-white dark:bg-gray-800/50  dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none sm:text-sm"

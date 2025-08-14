@@ -5,21 +5,19 @@ import Header from '@/components/admin/Layout/Header'
 
 export default function Layout({ children }) {
     return (
-        <div className='flex h-screen'>
-            {/* Sidebar - sticky on large screens */}
-            <div className='block sticky top-0 h-screen'>
+        <div className='flex h-screen relative'>
+            {/* Sidebar - increased z-index to ensure it stays above header */}
+            <div className='block sticky top-0 h-screen z-50'>
                 <Sidebar />
             </div>
 
-            {/* Main content area with scroll */}
+            {/* Main content area */}
             <div className='flex-1 flex flex-col overflow-hidden'>
-                {/* Header - sticky at top */}
-                <header className='sticky top-0 z-[-10] shadow-sm'>
+                {/* Header - added z-index below sidebar but above content */}
                     <Header />
-                </header>
 
-                {/* Scrollable content area */}
-                <main className='flex-1 overflow-y-auto p-4 md:p-6'>
+                {/* Content */}
+                <main className='flex-1 overflow-y-auto p-4 md:p-6 admin'>
                     {children}
                 </main>
             </div>

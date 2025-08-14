@@ -33,21 +33,21 @@ export default function Footer() {
       });
     }
   return (
-    <footer className="bg-[#303030] text-white py-12 px-4">
+    <footer className="bg-[#303030] text-white py-12 px-4 font-thin">
       <div className="max-w-[1440px] mx-auto px-4">
         {/* Main footer content - 3 columns */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
           
           {/* Left Column - About */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold ">About GameByte</h3>
+            <h4 className="font-semibold ">About GameByte</h4>
             <p className="">
               GameByte is a digital gaming media company that focuses on news, reviews, 
               and entertainment related to video games. It produces engaging content for 
               a wide gaming audience, including game guides, opinion pieces, and trending news.
             </p>
             <div className="pt-2">
-              <h4 className=" mb-3">Follow Us</h4>
+              <h4 className=" mb-3 font-bold">Follow Us</h4>
               <div className="flex space-x-4">
                 <a href="#" className=" hover:text-white transition-colors">
                   <Facebook size={20} />
@@ -70,14 +70,14 @@ export default function Footer() {
           
           {/* Middle Column - Customer Support */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Customer Support</h3>
+            <h4 className="text-lg font-semibold">Customer Support</h4>
             <ul className="space-y-2 ">
               <li><a href="#" className="hover:text-white transition-colors">Track Your Order</a></li>
               <li><a href="#" className="hover:text-white transition-colors">Order History</a></li>
               <li><button onClick={()=> setMessageModalOpen(true)} className="hover:text-white transition-colors">Help Center</button></li>
             </ul>
             <div className="pt-2">
-              <h4 className="mb-2">Contact Us</h4>
+              <h4 className="mb-2 font-bold">Contact Us</h4>
               <ul className="space-y-1 ">
                 <li>support@gamebyte.com</li>
                 <li>+1 (555) 123-4567</li>
@@ -88,11 +88,11 @@ export default function Footer() {
           
           {/* Right Column - AI Platform */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">AI Distribution Platform</h3>
+            <h4 className="text-lg font-semibold">AI Distribution Platform</h4>
             <p className="">
               Enhance product reach with AI driven listing and marketing solutions.
             </p>
-            <button className="flex items-center bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors">
+            <button className="flex items-center font-bold bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors">
               Visit Platform
               <ArrowRight size={16} className="ml-2" />
             </button>

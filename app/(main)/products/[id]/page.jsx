@@ -89,7 +89,7 @@ export default function page({ params }) {
                         <div className="p-6 rounded-lg shadow-md">
                             {/* Name and Stock Status */}
                             <div className="flex justify-between items-start mb-2">
-                                <h1 className="text-2xl font-bold ">{product.name}</h1>
+                                <h3 className="text-2xl font-bold ">{product.name}</h3>
                                 <span className={`px-2 py-1 text-sm rounded ${product.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                     {product.inStock ? 'In Stock' : 'Out of Stock'}
                                 </span>
@@ -120,7 +120,7 @@ export default function page({ params }) {
 
                             {/* Price */}
                             <div className="mb-4">
-                                <span className="text-3xl font-bold ">${product.price.toFixed(2)}</span>
+                                <span className="text-xl font-bold ">${product.price.toFixed(2)}</span>
                             </div>
 
                             {/* Quantity Selector */}
@@ -226,7 +226,6 @@ export default function page({ params }) {
                             </div>
                         ) : (
                             <div>
-                                <h2 className="text-xl font-semibold mb-4">Customer Reviews</h2>
                                 {product.reviews.length > 0 ? (
                                     product.reviews.map(review => (
                                         <div key={review.id} className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">

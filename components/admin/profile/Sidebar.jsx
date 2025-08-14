@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X, Bell, User2, MessageSquare, LogOut } from 'lucide-react';
+import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X, Bell, User2, MessageSquare, LogOut, Home } from 'lucide-react';
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -42,6 +42,7 @@ const Sidebar = () => {
         { name: 'Company Details', href: '/admin/dashboard/profile/company-details', icon: <Handbag size={20} /> },
         { name: 'Notification', href: '/admin/dashboard/profile/notification', icon: <Bell size={20} /> },
         { name: 'Email & Security', href: '/admin/dashboard/profile/email-security', icon: <MessageSquare size={20} /> },
+        { name: 'Back to home', href: '/admin/dashboard/', icon: <Home size={20} /> },
     ];
 
     return (

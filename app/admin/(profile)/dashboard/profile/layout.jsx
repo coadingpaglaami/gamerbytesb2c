@@ -17,7 +17,7 @@ export default function ProfileLayout({ children }) {
         <header className='sticky top-0 z-[-10] shadow-sm'>
           <Header />
         </header>
-        <main className='flex-1 overflow-y-auto p-4 md:p-6'>
+        <main className='flex-1 overflow-y-auto p-4 md:p-6 admin'>
           {children}
         </main>
       </div>

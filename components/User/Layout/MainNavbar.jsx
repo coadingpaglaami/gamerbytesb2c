@@ -26,7 +26,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center justify-between h-16">
           {/* Logo on the left */}
           <div className="flex-shrink-0 flex items-center">
-            <Link href="/" className="text-xl font-bold text-white dark:text-white">
+            <Link href="/" className="text-xl !font-bold text-white dark:text-white">
               Your Logo
             </Link>
           </div>

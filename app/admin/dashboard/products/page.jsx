@@ -165,7 +165,7 @@ export default function ProductManagementPage() {
   };
 
   return (
-    <div className="bg-gray-900 min-h-screen">
+    <div className="bg-gray-900">
       <div className="max-w-7xl mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 gap-4">
@@ -305,7 +305,7 @@ export default function ProductManagementPage() {
         {activeTab === 'bulkUpload' && (
           <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-200 mb-2">Bulk Product Upload</h2>
+              <h4 className="text-lg font-semibold text-gray-200 mb-2">Bulk Product Upload</h4>
               <p className="text-gray-400">Upload a CSV or Excel file to add multiple products at once</p>
             </div>
 
@@ -378,9 +378,7 @@ export default function ProductManagementPage() {
           
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-gray-700">
-            <Dialog.Title className="text-xl font-semibold text-gray-200">
-              Add New Product
-            </Dialog.Title>
+            <h4 className='font-bold'>Add new product</h4>
             <Dialog.Close asChild>
               <button className="p-2 text-gray-400 hover:text-gray-200 hover:bg-gray-700 rounded-full transition-colors">
                 <FiX size={20} />
@@ -394,9 +392,9 @@ export default function ProductManagementPage() {
               
               {/* Basic Information */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
                   Basic Information
-                </h3>
+                </h4>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -457,9 +455,9 @@ export default function ProductManagementPage() {
 
               {/* Pricing & Stock */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
                   Pricing & Stock
-                </h3>
+                </h4>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
@@ -521,9 +519,9 @@ export default function ProductManagementPage() {
 
               {/* Appearance */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
                   Appearance
-                </h3>
+                </h4>
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">Product Color</label>
@@ -546,9 +544,9 @@ export default function ProductManagementPage() {
 
               {/* Product Images */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
                   Product Images
-                </h3>
+                </h4>
                 
                 <div
                   className="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-gray-500 transition-colors cursor-pointer"
@@ -602,9 +600,9 @@ export default function ProductManagementPage() {
 
               {/* Description */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
                   Description
-                </h3>
+                </h4>
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">

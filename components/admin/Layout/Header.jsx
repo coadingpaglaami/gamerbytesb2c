@@ -108,109 +108,112 @@ export default function Header() {
     ];
 
     return (
+        <header className=''>
+            <div className='flex justify-between items-center border-b border-ash w-full p-2 px-5 sticky top-0 z-40'>
+                <h5 className='font-semibold'>Dashboard Overview</h5>
+                <button onClick={() => {
+                    setMessageModalOpen(true);
+                }} className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6]'><MessageSquare size={15} fill='white' /></button>
+                
+            </div>
 
-        <div className='flex justify-between items-center border-b border-ash w-full p-2 px-5'>
-            <h5 className='font-semibold'>Dashboard Overview</h5>
-            <button onClick={() => {
-                setMessageModalOpen(true);
-            }} className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6]'><MessageSquare size={15} fill='white' /></button>
             {messageModalOpen && (
-                <div className="fixed inset-0 flex items-center justify-center bg-[black]/50 z-50">
-                    <div className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-4xl w-full">
-                        <div className="flex justify-between items-center mb-4">
-                            <h5 className="font-semibold text-white">Messages</h5>
-                            <X
-                                size="20"
-                                className="cursor-pointer text-white"
-                                onClick={() => {
-                                    setMessageModalOpen(false);
-                                    setActiveAdmin(null);
-                                    setReplyContent('');
-                                }}
-                            />
-                        </div>
-
-                        <div className="flex">
-                            {/* Admin list */}
-                            <div className="w-1/3 p-4 border-r border-gray-700">
-                                <ul className="space-y-4">
-                                    {admins.map(admin => (
-                                        <li
-                                            key={admin.id}
-                                            className={`cursor-pointer p-3 rounded-lg ${activeAdmin?.id === admin.id ? 'bg-gray-700' : 'hover:bg-gray-700'}`}
-                                            onClick={() => setActiveAdmin(admin)}
-                                        >
-                                            <div className="flex items-center">
-                                                <div className="relative">
-                                                    <div className="w-10 h-10 rounded-full bg-gray-600 flex items-center justify-center text-white">
-                                                        {admin.avatar ? (
-                                                            <img src={admin.avatar} alt={admin.name} className="w-full h-full rounded-full" />
-                                                        ) : (
-                                                            admin.name.charAt(0)
-                                                        )}
-                                                    </div>
-                                                    {admin.online && (
-                                                        <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-800"></div>
-                                                    )}
-                                                </div>
-                                                <div className="ml-3">
-                                                    <p className="text-white font-medium">{admin.name}</p>
-                                                    <p className="text-xs text-gray-400">{admin.role}</p>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
+                    <div className="fixed inset-0 flex items-center justify-center bg-[black]/50 z-[1000]">
+                        <div className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-4xl w-full m-5">
+                            <div className="flex justify-between items-center mb-4">
+                                <h5 className="font-semibold text-white">Messages</h5>
+                                <X
+                                    size="20"
+                                    className="cursor-pointer text-white"
+                                    onClick={() => {
+                                        setMessageModalOpen(false);
+                                        setActiveAdmin(null);
+                                        setReplyContent('');
+                                    }}
+                                />
                             </div>
 
-                            {/* Messages */}
-                            <div className="w-2/3 p-4">
-                                {activeAdmin ? (
-                                    <>
-                                        <div className="mb-6 h-[400px] overflow-y-auto hide-scrollbar">
-                                            {activeAdmin.messages.map(message => (
-                                                <div
-                                                    key={message.id}
-                                                    className={`mb-4 ${message.sentByAdmin ? '' : 'text-right'}`}
-                                                >
-                                                    <div
-                                                        className={`p-4 rounded-lg inline-block max-w-[80%] ${message.sentByAdmin ? 'bg-gray-700' : 'bg-primary'}`}
-                                                    >
-                                                        <p className="text-white">{message.content}</p>
-                                                        <p className={`text-xs mt-1 ${message.sentByAdmin ? 'text-gray-400' : 'text-gray-200'}`}>
-                                                            {formatTime(message.timestamp)}
-                                                        </p>
+                            <div className="flex">
+                                {/* Admin list */}
+                                <div className="w-1/3 p-4 border-r border-gray-700">
+                                    <ul className="space-y-4">
+                                        {admins.map(admin => (
+                                            <li
+                                                key={admin.id}
+                                                className={`cursor-pointer p-3 rounded-lg ${activeAdmin?.id === admin.id ? 'bg-gray-700' : 'hover:bg-gray-700'}`}
+                                                onClick={() => setActiveAdmin(admin)}
+                                            >
+                                                <div className="flex items-center">
+                                                    <div className="relative">
+                                                        <div className="w-10 h-10 rounded-full bg-gray-600 flex items-center justify-center text-white">
+                                                            {admin.avatar ? (
+                                                                <img src={admin.avatar} alt={admin.name} className="w-full h-full rounded-full" />
+                                                            ) : (
+                                                                admin.name.charAt(0)
+                                                            )}
+                                                        </div>
+                                                        {admin.online && (
+                                                            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-800"></div>
+                                                        )}
+                                                    </div>
+                                                    <div className="ml-3">
+                                                        <p className="text-white font-medium">{admin.name}</p>
+                                                        <p className="text-xs text-gray-400">{admin.role}</p>
                                                     </div>
                                                 </div>
-                                            ))}
-                                        </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
 
-                                        <div className="border-t border-gray-600 pt-4">
-                                            <textarea
-                                                placeholder="Your reply..."
-                                                rows="3"
-                                                className="w-full p-3 rounded-lg border border-primary bg-gray-700 text-white"
-                                                value={replyContent}
-                                                onChange={(e) => setReplyContent(e.target.value)}
-                                            />
-                                            <button
-                                                className="mt-4 w-full py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition"
-                                                onClick={handleSendReply}
-                                            >
-                                                Send Reply
-                                            </button>
+                                {/* Messages */}
+                                <div className="w-2/3 p-4">
+                                    {activeAdmin ? (
+                                        <>
+                                            <div className="mb-6 h-[400px] overflow-y-auto hide-scrollbar">
+                                                {activeAdmin.messages.map(message => (
+                                                    <div
+                                                        key={message.id}
+                                                        className={`mb-4 ${message.sentByAdmin ? '' : 'text-right'}`}
+                                                    >
+                                                        <div
+                                                            className={`p-4 rounded-lg inline-block max-w-[80%] ${message.sentByAdmin ? 'bg-gray-700' : 'bg-primary'}`}
+                                                        >
+                                                            <p className="text-white">{message.content}</p>
+                                                            <p className={`text-xs mt-1 ${message.sentByAdmin ? 'text-gray-400' : 'text-gray-200'}`}>
+                                                                {formatTime(message.timestamp)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="border-t border-gray-600 pt-4">
+                                                <textarea
+                                                    placeholder="Your reply..."
+                                                    rows="3"
+                                                    className="w-full p-3 rounded-lg border border-primary bg-gray-700 text-white"
+                                                    value={replyContent}
+                                                    onChange={(e) => setReplyContent(e.target.value)}
+                                                />
+                                                <button
+                                                    className="mt-4 w-full py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition"
+                                                    onClick={handleSendReply}
+                                                >
+                                                    Send Reply
+                                                </button>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="h-full flex items-center justify-center">
+                                            <p className="text-gray-400">Select an admin to start chatting</p>
                                         </div>
-                                    </>
-                                ) : (
-                                    <div className="h-full flex items-center justify-center">
-                                        <p className="text-gray-400">Select an admin to start chatting</p>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+        </header>
     )
 }

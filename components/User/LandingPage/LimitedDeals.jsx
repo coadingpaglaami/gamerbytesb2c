@@ -143,13 +143,13 @@ export default function LimitedDeals() {
             {/* Header with countdown and view all button */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
                 <div className="flex items-center gap-4">
-                    <h2 className="text-2xl font-bold ">Limited Time Deals</h2>
+                    <h3 className="text-2xl font-bold ">Limited Time Deals</h3>
                     <Countdown />
                 </div>
 
-                <Link href={'limited-deals'} className="flex items-center text-sm text-ash font-medium text-primary hover:text-primary-dark">
+                {/* <Link href={'limited-deals'} className="flex items-center text-sm text-white font-medium hover:text-primary-dark">
                     View All <ChevronRight size={16} className="ml-1" />
-                </Link>
+                </Link> */}
             </div>
 
             {/* Products grid */}

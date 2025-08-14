@@ -10,9 +10,10 @@ export const ProductCard = ({ product }) => {
                     alt={product.name}
                     className="w-full h-48 object-cover rounded-lg mb-4"
                 />
-                <h3 className="font-medium mb-1">{product.name}</h3>
+                <h5 className="font-medium mb-1">{product.name}</h5>
 
-                <div className="flex items-center mb-2">
+                <div className="flex items-center mb-2">Featured Products
+
                     <div className="flex items-center mr-2">
                         <Star size={16} className="fill-yellow-400 text-yellow-400" />
                         <span className="ml-1 text-sm font-medium">
