@@ -45,7 +45,7 @@ export default function NotificationSettingsPage() {
                 {/* Header */}
                 <div className="bg-gradient-to-r p-6 text-white border-b border-gray-500">
                     <h4 className="text-2xl font-bold">Notification Settings</h4>
-                    <p className="opacity-90 mt-1">Choose how and when you want to receive notifications</p>
+                    <p className="mt-1">Choose how and when you want to receive notifications</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-8">

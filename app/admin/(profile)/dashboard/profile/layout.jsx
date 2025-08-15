@@ -9,7 +9,7 @@ export default function ProfileLayout({ children }) {
   return (
     <div className='flex h-screen'>
       {/* Profile-specific sidebar */}
-      <div className='block sticky top-0 h-screen'>
+      <div className='block sticky top-0 h-screen z-50'>
         <Sidebar />
       </div>
 
