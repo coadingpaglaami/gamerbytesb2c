@@ -1,26 +1,30 @@
-import Sidebar from '@/components/admin/Layout/Sidebar'
-import React from 'react'
-import '../../globals.css'
-import Header from '@/components/admin/Layout/Header'
+import Sidebar from "@/components/admin/Layout/Sidebar";
+import React from "react";
+import "../../globals.css";
+import Header from "@/components/admin/Layout/Header";
 
 export default function Layout({ children }) {
-    return (
-        <div className='flex h-screen relative'>
-            {/* Sidebar - increased z-index to ensure it stays above header */}
-            <div className='block sticky top-0 h-screen z-50'>
-                <Sidebar />
-            </div>
+  return (
+    <html>
+      <body>
+        <div className="flex h-screen relative">
+          {/* Sidebar - increased z-index to ensure it stays above header */}
+          <div className="block sticky top-0 h-screen z-50">
+            <Sidebar />
+          </div>
 
-            {/* Main content area */}
-            <div className='flex-1 flex flex-col overflow-hidden'>
-                {/* Header - added z-index below sidebar but above content */}
-                    <Header />
+          {/* Main content area */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Header - added z-index below sidebar but above content */}
+            <Header />
 
-                {/* Content */}
-                <main className='flex-1 overflow-y-auto p-4 md:p-6 admin'>
-                    {children}
-                </main>
-            </div>
+            {/* Content */}
+            <main className="flex-1 overflow-y-auto p-4 md:p-6 admin">
+              {children}
+            </main>
+          </div>
         </div>
-    )
+      </body>
+    </html>
+  );
 }

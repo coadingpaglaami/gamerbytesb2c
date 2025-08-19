@@ -406,7 +406,7 @@ export default function ProductManagementPage() {
                       value={productData.title}
                       onChange={(e) => setProductData({...productData, title: e.target.value})}
                       placeholder="Enter product name"
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                       required
                     />
                   </div>
@@ -418,7 +418,7 @@ export default function ProductManagementPage() {
                     <select
                       value={productData.category}
                       onChange={(e) => setProductData({...productData, category: e.target.value})}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                       required
                     >
                       <option value="">Select category</option>
@@ -439,13 +439,13 @@ export default function ProductManagementPage() {
                       value={productData.code}
                       onChange={(e) => setProductData({...productData, code: e.target.value})}
                       placeholder="PROD-XXXX"
-                      className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                      className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                       required
                     />
                     <button
                       type="button"
                       onClick={generateProductCode}
-                      className="px-4 py-2 bg-gray-600 border border-gray-600 rounded-md text-gray-200 hover:bg-gray-500 transition-colors whitespace-nowrap"
+                      className="px-4 py-2 bg-gray-600 border border-gray-600 rounded-md !text-gray-200 hover:bg-gray-500 transition-colors whitespace-nowrap"
                     >
                       Generate
                     </button>
@@ -472,7 +472,7 @@ export default function ProductManagementPage() {
                         step="0.01"
                         value={productData.price}
                         onChange={(e) => setProductData({...productData, price: parseFloat(e.target.value) || 0})}
-                        className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                        className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                         required
                       />
                     </div>
@@ -486,7 +486,7 @@ export default function ProductManagementPage() {
                       max="100"
                       value={productData.discount}
                       onChange={(e) => setProductData({...productData, discount: parseInt(e.target.value) || 0})}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                     />
                   </div>
 
@@ -500,7 +500,7 @@ export default function ProductManagementPage() {
                         min="0"
                         value={productData.stock}
                         onChange={(e) => setProductData({...productData, stock: parseInt(e.target.value) || 0})}
-                        className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                        className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md !text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                         required
                       />
                       <select

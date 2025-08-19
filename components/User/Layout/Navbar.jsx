@@ -1,6 +1,8 @@
 'use client'
 
+import { Logo } from '@/utils/image';
 import { Search, ShoppingCart, User, X } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -28,7 +30,7 @@ export default function Navbar() {
           {/* Logo on the left */}
           <div className="flex-shrink-0 flex items-center">
             <Link href="/" className="text-xl !font-bold text-white dark:text-white">
-              Your Logo
+              <Image src={Logo} className='rounded-lg w-15'/>
             </Link>
           </div>
 
@@ -90,7 +92,7 @@ export default function Navbar() {
               {/* Logo */}
               <div className="flex-shrink-0">
                 <Link href="/" className="text-lg font-bold text-white dark:text-white">
-                  Your Logo
+                  <Image src={Logo} className='rounded-lg w-15'/>
                 </Link>
               </div>
 

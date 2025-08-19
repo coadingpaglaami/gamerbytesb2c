@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Logo } from '@/utils/image';
+import Image from 'next/image';
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -60,7 +62,7 @@ const Sidebar = () => {
 <aside className={`h-screen border-r border-gray-700 text-white transition-all duration-300 ease-in-out bg-gray-900 ${isCollapsed ? 'w-20' : 'w-64'} ${isMobile && !isCollapsed ? "fixed inset-y-0 left-0 z-[60]" : ""}`}>                    <div className="flex flex-col h-full p-4">
                         {/* Logo/Collapse Button */}
                         <div className={`flex items-center h-16 mb-8 border-b border-gray-700 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
-                            {!isCollapsed && <h4 className="text-xl font-bold text-white">YourLogo</h4>}
+                            {!isCollapsed && <Image src={Logo} className='rounded-lg w-15'/>}
                             <button
                                 onClick={toggleSidebar}
                                 className="p-2 rounded-md hover:bg-gray-800 text-white"

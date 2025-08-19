@@ -163,7 +163,7 @@ export default function page() {
                                     value={digit === ' ' ? '' : digit}
                                     onChange={e => handleChange(e, i)}
                                     onKeyDown={e => handleKeyDown(e, i)}
-                                    className={`w-12 h-14 text-center text-xl font-mono rounded-lg border-2
+                                    className={`w-12 h-14 text-center !text-[white] text-xl font-mono rounded-lg border-2
                 ${digit !== ' ' ? 'border-green-500' : 'border-white/30'}
                 focus:outline-none focus:border-green-600 transition`}
                                     autoFocus={i === 0}

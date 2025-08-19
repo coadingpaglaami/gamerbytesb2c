@@ -190,6 +190,7 @@ a{
   padding: var(--btn-padding);
   border-radius: 8px;
   width: fit-content;
+  color: var(--btn-color);
   border: 1px solid var(--text-btn-color);
 }
 
@@ -212,12 +213,12 @@ button {
   cursor: pointer;
 }
 
-input{
-  color: rgb(0, 0, 0);
-}
-
 .admin input{
   color: white;
+}
+
+input{
+  color: black;
 }
 
 input::placeholder{

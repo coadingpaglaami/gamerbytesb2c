@@ -72,8 +72,8 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="text-lg font-semibold">Customer Support</h4>
             <ul className="space-y-2 ">
-              <li><a href="#" className="hover:text-white transition-colors">Track Your Order</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Order History</a></li>
+              <li><Link href="/order-tracking" className="hover:text-white transition-colors">Track Your Order</Link></li>
+              <li><Link href="/order-history" className="hover:text-white transition-colors">Order History</Link></li>
               <li><button onClick={()=> setMessageModalOpen(true)} className="hover:text-white transition-colors">Help Center</button></li>
             </ul>
             <div className="pt-2">
