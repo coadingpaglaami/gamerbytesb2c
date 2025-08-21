@@ -1,3 +1,5 @@
+'use client'
+
 import { ProductCard } from '@/components/User/Reuseable/ProductCard';
 import React from 'react'
 
