@@ -2,12 +2,12 @@
 import { JetBrains_Mono } from "next/font/google";
 
 const jetbrains_mono = JetBrains_Mono({
-  subsets: ['latin'],
+  subsets: ["latin"],
   variable: "--font-jetbrains-mono",
 });
 
 // global css
-import '../globals.css';
+import "../globals.css";
 import Image from "next/image";
 import { AuthBg } from "@/utils/image";
 import { checkAuth } from "@/utils/cookie-server";
@@ -21,7 +21,7 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children }) {
-  const auth = await checkAuth()
+  const auth = await checkAuth();
   // if(auth) redirect('/')
   return (
     <html lang="en">
@@ -40,11 +40,16 @@ export default async function RootLayout({ children }) {
         <div className="absolute inset-0 z-10 bg-[black]/10 backdrop-blur-[7px]" />
 
         {/* Home Button */}
-        <Link 
+        <Link
           href="/"
           className="absolute top-5 left-5 z-30 flex items-center gap-2 text-white bg-white/10 hover:bg-white/20 transition-colors py-2 px-4 rounded-md backdrop-blur-sm"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-5 w-5"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
             <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
           </svg>
           Home
