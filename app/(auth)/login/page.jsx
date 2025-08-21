@@ -1,33 +1,32 @@
-'use client'
+"use client";
 
-import { storeTokens } from '@/utils/cookies';
-import { BASE_API_URL } from '@/utils/static';
-import { Icon } from '@iconify/react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import React, { useState } from 'react';
+import { storeTokens } from "@/utils/cookies";
+import { Icon } from "@iconify/react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import React, { useState } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
-    email: '',
-    password: ''
+    email: "",
+    password: "",
   });
   const searchParams = useSearchParams();
-  const signupSuccess = searchParams.get('signup') === 'success';
+  const signupSuccess = searchParams.get("signup") === "success";
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
     // Clear error when user types
     if (errors[name]) {
-      setErrors(prev => {
+      setErrors((prev) => {
         const newErrors = { ...prev };
         delete newErrors[name];
         return newErrors;
@@ -42,13 +41,13 @@ export default function LoginPage() {
     const newErrors = {};
 
     if (!formData.email) {
-      newErrors.email = ['Email is required'];
+      newErrors.email = ["Email is required"];
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = ['Email is invalid'];
+      newErrors.email = ["Email is invalid"];
     }
 
     if (!formData.password) {
-      newErrors.password = ['Password is required'];
+      newErrors.password = ["Password is required"];
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -58,52 +57,102 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    const formdata = new FormData();
+    // Simulate API call delay
+    setTimeout(() => {
+      // Simulate successful login
+      setLoginSuccess(true);
 
-    try {
-      const response = await fetch(`${BASE_API_URL}api/login/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password
-        })
-      });
+      // Create mock user data
+      const mockUser = {
+        id: 1,
+        name: "Demo User",
+        email: formData.email,
+        avatar: "/avater.webp",
+      };
 
-      const data = await response.json();
+      // Store mock data in localStorage
+      localStorage.setItem("access_token", "mock_access_token");
+      localStorage.setItem("refresh_token", "mock_refresh_token");
+      localStorage.setItem("user", JSON.stringify(mockUser));
+      localStorage.setItem("isLoggedIn", "true");
 
-      if (!response.ok) {
-        // Handle API validation errors
-        if (data) {
-          setErrors(data);
-        } else {
-          setErrors({ general: ['Something went wrong. Please try again.'] });
-        }
-        return;
-      }
+      setTimeout(() => {
+        router.push("/");
+      }, 1500);
 
-      // On successful login
-      if (data.message === "Login successful") {
-        // Save tokens and user data
-        setLoginSuccess(true);
-        setTimeout(() => {
-          storeTokens(data.token.access, data.token.refresh);
-          localStorage.setItem('access_token', data.token.access);
-          localStorage.setItem('refresh_token', data.token.refresh);
-          localStorage.setItem('user', JSON.stringify(data.user));
-          router.push('/');
-        }, 2000);
-        // Redirect to dashboard or home page
-      }
-    } catch (error) {
-      console.error('Login error:', error);
-      setErrors({ general: ['Network error. Please try again.'] });
-    } finally {
       setIsLoading(false);
-    }
+    }, 1000);
   };
+
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+
+  //   // Validate form
+  //   const newErrors = {};
+
+  //   if (!formData.email) {
+  //     newErrors.email = ['Email is required'];
+  //   } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+  //     newErrors.email = ['Email is invalid'];
+  //   }
+
+  //   if (!formData.password) {
+  //     newErrors.password = ['Password is required'];
+  //   }
+
+  //   if (Object.keys(newErrors).length > 0) {
+  //     setErrors(newErrors);
+  //     return;
+  //   }
+
+  //   setIsLoading(true);
+
+  //   const formdata = new FormData();
+
+  //   try {
+  //     const response = await fetch(`${BASE_API_URL}api/login/`, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //       },
+  //       body: JSON.stringify({
+  //         email: formData.email,
+  //         password: formData.password
+  //       })
+  //     });
+
+  //     const data = await response.json();
+
+  //     if (!response.ok) {
+  //       // Handle API validation errors
+  //       if (data) {
+  //         setErrors(data);
+  //       } else {
+  //         setErrors({ general: ['Something went wrong. Please try again.'] });
+  //       }
+  //       return;
+  //     }
+
+  //     // On successful login
+  //     if (data.message === "Login successful") {
+  //       // Save tokens and user data
+  //       setLoginSuccess(true);
+  //       setTimeout(() => {
+  //         storeTokens(data.token.access, data.token.refresh);
+  //         localStorage.setItem('access_token', data.token.access);
+  //         localStorage.setItem('refresh_token', data.token.refresh);
+  //         localStorage.setItem('user', JSON.stringify(data.user));
+  //         router.push('/');
+  //       }, 2000);
+  //       // Redirect to dashboard or home page
+  //     }
+  //   } catch (error) {
+  //     console.error('Login error:', error);
+  //     setErrors({ general: ['Network error. Please try again.'] });
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
 
   return (
     <>
@@ -126,13 +175,13 @@ export default function LoginPage() {
         </div>
       )}
 
-      {router?.query?.signup === 'success' && (
+      {router?.query?.signup === "success" && (
         <div className="mt-4 p-3 bg-green-100 text-green-700 rounded">
           Signup successful! Please login with your credentials.
         </div>
       )}
 
-      <form className="grid gap-5 mt-6">
+      <form className="grid gap-5 mt-6" onSubmit={handleSubmit}>
         <label>
           <p className="!text-md mb-2 font-thin">Email</p>
           <input
@@ -140,8 +189,9 @@ export default function LoginPage() {
             name="email"
             value={formData.email}
             onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.email ? 'border border-red-500' : ''
-              }`}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
+              errors.email ? "border border-red-500" : ""
+            }`}
             placeholder="Enter your email..."
           />
           {errors.email && (
@@ -155,15 +205,13 @@ export default function LoginPage() {
             name="password"
             value={formData.password}
             onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.password ? 'border border-red-500' : ''
-              }`}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
+              errors.password ? "border border-red-500" : ""
+            }`}
             placeholder="********"
           />
           {errors.password && (
             <p className="text-red-500 text-sm mt-1">{errors.password[0]}</p>
-          )}
-          {errors.non_field_errors && (
-            <p className="text-red-500 text-sm mt-1">{errors.non_field_errors[0]}</p>
           )}
         </label>
 
@@ -176,11 +224,7 @@ export default function LoginPage() {
           className="btn !w-full mt-2 flex justify-center items-center"
           disabled={isLoading}
         >
-          {isLoading ? (
-            'Loading...'
-          ) : (
-            'Log in'
-          )}
+          {isLoading ? "Loading..." : "Log in"}
         </button>
       </form>
 

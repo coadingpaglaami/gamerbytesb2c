@@ -1,36 +1,58 @@
 'use client'
 
 import { Logo } from '@/utils/image';
-import { Search, ShoppingCart, User, X } from 'lucide-react';
+import { Search, ShoppingCart, User, X, LogOut, Package, User as UserIcon, Settings } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Navbar() {
-  const cartItems = 3; // This would typically come from your state/cart context
+  const cartItems = 3;
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(''); 
-  const router = useRouter()
-  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userData, setUserData] = useState(null);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    // Check if user is logged in
+    const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    setIsLoggedIn(loggedIn);
+    
+    if (loggedIn) {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      setUserData(user);
+    }
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    
-    // Always redirect to /search?q=query regardless of current page
     router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('isLoggedIn');
+    setIsLoggedIn(false);
+    setUserData(null);
+    setShowDropdown(false);
+    router.push('/');
+  };
+
   return (
-    <nav className="fixed mx-auto top-0 left-0 py-5 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">
+    <nav className="fixed mx-auto top-0 left-0 right-0 z-50 py-5 bg-[#963EC8]">
       <div className="mx-auto px-4 max-w-[1440px] sm:px-6 lg:px-8">
         {/* Desktop Layout */}
         <div className="hidden md:flex items-center justify-between h-16">
           {/* Logo on the left */}
           <div className="flex-shrink-0 flex items-center">
             <Link href="/" className="text-xl !font-bold text-white dark:text-white">
-              <Image src={Logo} className='rounded-lg w-15'/>
+              <Image src={Logo} className='rounded-lg w-15' alt="Logo"/>
             </Link>
           </div>
 
@@ -46,12 +68,12 @@ export default function Navbar() {
                 </div>
                 <input
                   id="search"
-                  name="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  name="search"
                   className="block w-full pl-10 focus:ring-0 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-full !bg-white dark:bg-gray-800/50  dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none sm:text-sm"
                   placeholder="Search"
-                  type="search"
+                  type="text"
                 />
               </div>
             </div>
@@ -75,11 +97,76 @@ export default function Navbar() {
             </div>
 
             {/* Login/Account */}
-            <div className="ml-4">
-              <Link href="/login" className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white">
-                <User className="h-6 w-6 text-white" />
-                <span className="text-xs mt-1 text-white">Login</span>
-              </Link>
+            <div className="ml-4 relative">
+              {isLoggedIn ? (
+                <div className="flex flex-col items-center">
+                  <button 
+                    onClick={() => setShowDropdown(!showDropdown)}
+                    className="flex flex-col items-center"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
+                      {userData?.avatar ? (
+                        <Image 
+                          src={userData.avatar} 
+                          alt="User Avatar" 
+                          width={32} 
+                          height={32} 
+                          className="rounded-full"
+                        />
+                      ) : (
+                        <UserIcon className="h-5 w-5 text-purple-600" />
+                      )}
+                    </div>
+                    <span className="text-xs mt-1 text-white">Account</span>
+                  </button>
+                  
+                  {/* Dropdown menu */}
+                  {showDropdown && (
+                    <div className="absolute top-full right-0 mt-2 bg-white rounded-md shadow-lg py-1 z-50">
+                      <div className="px-4 py-2 border-b border-gray-100">
+                        <p className="text-sm font-medium text-gray-900">{userData?.name || 'User'}</p>
+                        <p className="text-xs text-gray-500">{userData?.email}</p>
+                      </div>
+                      <Link 
+                        href="/profile" 
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setShowDropdown(false)}
+                      >
+                        <UserIcon className="h-4 w-4 mr-2" />
+                        Profile
+                      </Link>
+                      <Link 
+                        href="/order-history" 
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setShowDropdown(false)}
+                      >
+                        <Package className="h-4 w-4 mr-2" />
+                        Order History
+                      </Link>
+                      <Link 
+                        href="/order-tracking" 
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setShowDropdown(false)}
+                      >
+                        <Settings className="h-4 w-4 mr-2" />
+                        Order Tracking
+                      </Link>
+                      <button
+                        onClick={handleLogout}
+                        className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        <LogOut className="h-4 w-4 mr-2" />
+                        Logout
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link href="/login" className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white">
+                  <User className="h-6 w-6 text-white" />
+                  <span className="text-xs mt-1 text-white">Login</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -92,7 +179,7 @@ export default function Navbar() {
               {/* Logo */}
               <div className="flex-shrink-0">
                 <Link href="/" className="text-lg font-bold text-white dark:text-white">
-                  <Image src={Logo} className='rounded-lg w-15'/>
+                  <Image src={Logo} className='rounded-lg w-15' alt="Logo"/>
                 </Link>
               </div>
 
@@ -118,9 +205,73 @@ export default function Navbar() {
                 </Link>
 
                 {/* Login/Account */}
-                <Link href="/login">
-                  <User className="h-6 w-6 text-white" />
-                </Link>
+                {isLoggedIn ? (
+                  <div className="relative">
+                    <button 
+                      onClick={() => setShowDropdown(!showDropdown)}
+                      className="text-white"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
+                        {userData?.avatar ? (
+                          <Image 
+                            src={userData.avatar} 
+                            alt="User Avatar" 
+                            width={32} 
+                            height={32} 
+                            className="rounded-full"
+                          />
+                        ) : (
+                          <UserIcon className="h-5 w-5 text-purple-600" />
+                        )}
+                      </div>
+                    </button>
+                    
+                    {/* Dropdown menu */}
+                    {showDropdown && (
+                      <div className="absolute top-full right-0 mt-2 bg-white rounded-md shadow-lg py-1 z-50">
+                        <div className="px-4 py-2 border-b border-gray-100">
+                          <p className="text-sm font-medium text-gray-900">{userData?.name || 'User'}</p>
+                          <p className="text-xs text-gray-500">{userData?.email}</p>
+                        </div>
+                        <Link 
+                          href="/profile" 
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          onClick={() => setShowDropdown(false)}
+                        >
+                          <UserIcon className="h-4 w-4 mr-2" />
+                          Profile
+                        </Link>
+                        <Link 
+                          href="/order-history" 
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          onClick={() => setShowDropdown(false)}
+                        >
+                          <Package className="h-4 w-4 mr-2" />
+                          Order History
+                        </Link>
+                        <Link 
+                          href="/order-tracking" 
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          onClick={() => setShowDropdown(false)}
+                        >
+                          <Settings className="h-4 w-4 mr-2" />
+                          Order Tracking
+                        </Link>
+                        <button
+                          onClick={handleLogout}
+                          className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          <LogOut className="h-4 w-4 mr-2" />
+                          Logout
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <Link href="/login">
+                    <User className="h-6 w-6 text-white" />
+                  </Link>
+                )}
               </div>
             </div>
           )}

@@ -69,6 +69,9 @@ export default function SignupPage() {
       return;
     }
 
+    window.location.href = '/login?signup=success'
+
+
     setIsLoading(true);
     setErrors({}); // Clear previous errors
 
@@ -125,7 +128,7 @@ export default function SignupPage() {
         </div>
       )}
 
-      <form className="grid gap-5 mt-6">
+      <form className="grid gap-5 mt-6" onSubmit={handleSubmit}>
         <label>
           <p className="!text-md mb-2 font-thin">Full Name</p>
           <input
