@@ -4,6 +4,8 @@ import React from 'react';
 import { Star, Clock, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ProductCard } from '../Reuseable/ProductCard';
+import {motion} from 'framer-motion'
+
 
 // Dummy product data
 const products = [
@@ -139,32 +141,54 @@ const Countdown = () => {
 
 export default function LimitedDeals() {
     return (
-        <div className="max-w-[1440px] mx-auto py-8 px-4">
-            {/* Header with countdown and view all button */}
-            <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
-                <div className="flex items-center gap-4">
-                    <h3 className="text-2xl font-bold ">Limited Time Deals</h3>
-                    <Countdown />
-                </div>
+        <motion.div 
+  className="max-w-[1440px] mx-auto py-8 px-4"
+  initial={{ opacity: 0, y: 30 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  viewport={{ once: true, margin: "-100px" }}
+  transition={{ duration: 0.7 }}
+>
+  {/* Header with countdown and view all button */}
+  <motion.div 
+    className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4"
+    initial={{ opacity: 0, y: 20 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.6, delay: 0.2 }}
+  >
+    <div className="flex items-center gap-4">
+      <h3 className="text-2xl font-bold">Limited Time Deals</h3>
+      <Countdown />
+    </div>
+  </motion.div>
 
-                {/* <Link href={'limited-deals'} className="flex items-center text-sm text-white font-medium hover:text-primary-dark">
-                    View All <ChevronRight size={16} className="ml-1" />
-                </Link> */}
-            </div>
+  {/* Products grid */}
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+    {products.map((product, index) => (
+      <motion.div
+        key={product.id}
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.5, delay: index * 0.1 }}
+      >
+        <ProductCard product={product} />
+      </motion.div>
+    ))}
+  </div>
 
-            {/* Products grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-                {products.map(product => (
-                    <ProductCard key={product.id} product={product} />
-                ))}
-            </div>
-
-            {/* Load more button */}
-            <div className="text-center">
-                <Link href={'/load-more'} className="btn-secondary">
-                    Load More
-                </Link>
-            </div>
-        </div>
+  {/* Load more button */}
+  <motion.div 
+    className="text-center"
+    initial={{ opacity: 0 }}
+    whileInView={{ opacity: 1 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.5, delay: 0.4 }}
+  >
+    <Link href={'/load-more'} className="btn-secondary">
+      Load More
+    </Link>
+  </motion.div>
+</motion.div>
     );
 }

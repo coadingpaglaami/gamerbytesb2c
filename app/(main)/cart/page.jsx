@@ -522,7 +522,7 @@ export default function ShoppingCart() {
             <div className="mb-2">
               <label
                 htmlFor="promo"
-                className="block text-sm font-medium  mb-1"
+                className="block mb-2 text-sm font-medium"
               >
                 Promo Code
               </label>

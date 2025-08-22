@@ -1,16 +1,25 @@
-'use client'
+"use client";
 
-import { Logo } from '@/utils/image';
-import { Search, ShoppingCart, User, X, LogOut, Package, User as UserIcon, Settings } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { Logo } from "@/utils/image";
+import {
+  Search,
+  ShoppingCart,
+  User,
+  X,
+  LogOut,
+  Package,
+  User as UserIcon,
+  Settings,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 
 export default function Navbar() {
   const cartItems = 3;
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -18,11 +27,11 @@ export default function Navbar() {
 
   useEffect(() => {
     // Check if user is logged in
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    const loggedIn = localStorage.getItem("isLoggedIn") === "true";
     setIsLoggedIn(loggedIn);
-    
+
     if (loggedIn) {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
       setUserData(user);
     }
   }, []);
@@ -34,25 +43,35 @@ export default function Navbar() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("isLoggedIn");
     setIsLoggedIn(false);
     setUserData(null);
     setShowDropdown(false);
-    router.push('/');
+    router.push("/");
   };
 
   return (
-    <nav className="fixed mx-auto top-0 left-0 py-5 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">
+    <nav className="fixed mx-auto top-0 left-0 py-2 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">
       <div className="mx-auto px-4 max-w-[1440px] sm:px-6 lg:px-8">
         {/* Desktop Layout */}
-        <div className="hidden md:flex items-center justify-between h-16">
+        <div className="hidden md:flex items-center justify-between h-16 gap-5">
           {/* Logo on the left */}
-          <div className="flex-shrink-0 flex items-center">
-            <Link href="/" className="text-xl !font-bold text-white dark:text-white">
-              <Image src={Logo} className='rounded-lg w-15' alt="Logo"/>
+          <div className="flex-shrink-0">
+            <Link href="/" className="flex items-center space-x-4">
+              {/* Existing Logo Image */}
+              <Image
+                src={Logo}
+                alt="Game Bytes Logo"
+                className="w-14 h-14 rounded-2xl object-cover shadow-md"
+              />
+
+              {/* Text beside the logo */}
+              <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
+                Game <span className="text-indigo-600">Bytes</span>
+              </span>
             </Link>
           </div>
 
@@ -83,7 +102,10 @@ export default function Navbar() {
           <div className="flex items-center">
             {/* Cart with badge */}
             <div className="ml-4 relative">
-              <Link href="/cart" className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white">
+              <Link
+                href="/cart"
+                className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white"
+              >
                 <div className="relative">
                   <ShoppingCart className="h-6 w-6 text-white" />
                   {cartItems > 0 && (
@@ -100,17 +122,17 @@ export default function Navbar() {
             <div className="ml-4 relative">
               {isLoggedIn ? (
                 <div className="flex flex-col items-center">
-                  <button 
+                  <button
                     onClick={() => setShowDropdown(!showDropdown)}
                     className="flex flex-col items-center"
                   >
                     <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
                       {userData?.avatar ? (
-                        <Image 
-                          src={userData.avatar} 
-                          alt="User Avatar" 
-                          width={32} 
-                          height={32} 
+                        <Image
+                          src={userData.avatar}
+                          alt="User Avatar"
+                          width={32}
+                          height={32}
                           className="rounded-full"
                         />
                       ) : (
@@ -119,32 +141,36 @@ export default function Navbar() {
                     </div>
                     <span className="text-xs mt-1 text-white">Account</span>
                   </button>
-                  
+
                   {/* Dropdown menu */}
                   {showDropdown && (
                     <div className="absolute top-full right-0 mt-2 bg-white rounded-md shadow-lg py-1 z-50">
                       <div className="px-4 py-2 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900">{userData?.name || 'User'}</p>
-                        <p className="text-xs text-gray-500">{userData?.email}</p>
+                        <p className="text-sm font-medium text-gray-900">
+                          {userData?.name || "User"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {userData?.email}
+                        </p>
                       </div>
-                      <Link 
-                        href="/profile" 
+                      <Link
+                        href="/profile"
                         className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                         onClick={() => setShowDropdown(false)}
                       >
                         <UserIcon className="h-4 w-4 mr-2" />
                         Profile
                       </Link>
-                      <Link 
-                        href="/order-history" 
+                      <Link
+                        href="/order-history"
                         className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                         onClick={() => setShowDropdown(false)}
                       >
                         <Package className="h-4 w-4 mr-2" />
                         Order History
                       </Link>
-                      <Link 
-                        href="/order-tracking" 
+                      <Link
+                        href="/order-tracking"
                         className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                         onClick={() => setShowDropdown(false)}
                       >
@@ -162,7 +188,10 @@ export default function Navbar() {
                   )}
                 </div>
               ) : (
-                <Link href="/login" className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white">
+                <Link
+                  href="/login"
+                  className="flex flex-col items-center  dark:text-gray-300 hover: dark:hover:text-white"
+                >
                   <User className="h-6 w-6 text-white" />
                   <span className="text-xs mt-1 text-white">Login</span>
                 </Link>
@@ -178,8 +207,18 @@ export default function Navbar() {
             <div className="flex items-center justify-between h-16">
               {/* Logo */}
               <div className="flex-shrink-0">
-                <Link href="/" className="text-lg font-bold text-white dark:text-white">
-                  <Image src={Logo} className='rounded-lg w-15' alt="Logo"/>
+                <Link href="/" className="flex items-center space-x-4">
+                  {/* Existing Logo Image */}
+                  <Image
+                    src={Logo}
+                    alt="Game Bytes Logo"
+                    className="w-14 h-14 rounded-2xl object-cover shadow-md"
+                  />
+
+                  {/* Text beside the logo */}
+                  <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
+                    Game <span className="text-indigo-600">Bytes</span>
+                  </span>
                 </Link>
               </div>
 
@@ -207,17 +246,17 @@ export default function Navbar() {
                 {/* Login/Account */}
                 {isLoggedIn ? (
                   <div className="relative">
-                    <button 
+                    <button
                       onClick={() => setShowDropdown(!showDropdown)}
                       className="text-white"
                     >
                       <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
                         {userData?.avatar ? (
-                          <Image 
-                            src={userData.avatar} 
-                            alt="User Avatar" 
-                            width={32} 
-                            height={32} 
+                          <Image
+                            src={userData.avatar}
+                            alt="User Avatar"
+                            width={32}
+                            height={32}
                             className="rounded-full"
                           />
                         ) : (
@@ -225,32 +264,36 @@ export default function Navbar() {
                         )}
                       </div>
                     </button>
-                    
+
                     {/* Dropdown menu */}
                     {showDropdown && (
                       <div className="absolute top-full right-0 mt-2 bg-white rounded-md shadow-lg py-1 z-50">
                         <div className="px-4 py-2 border-b border-gray-100">
-                          <p className="text-sm font-medium text-gray-900">{userData?.name || 'User'}</p>
-                          <p className="text-xs text-gray-500">{userData?.email}</p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {userData?.name || "User"}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {userData?.email}
+                          </p>
                         </div>
-                        <Link 
-                          href="/profile" 
+                        <Link
+                          href="/profile"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                           onClick={() => setShowDropdown(false)}
                         >
                           <UserIcon className="h-4 w-4 mr-2" />
                           Profile
                         </Link>
-                        <Link 
-                          href="/order-history" 
+                        <Link
+                          href="/order-history"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                           onClick={() => setShowDropdown(false)}
                         >
                           <Package className="h-4 w-4 mr-2" />
                           Order History
                         </Link>
-                        <Link 
-                          href="/order-tracking" 
+                        <Link
+                          href="/order-tracking"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                           onClick={() => setShowDropdown(false)}
                         >
@@ -278,7 +321,10 @@ export default function Navbar() {
 
           {/* Mobile Header - Search State */}
           {isMobileSearchOpen && (
-            <form onSubmit={handleSubmit} className="flex items-center h-16 space-x-3">
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center h-16 space-x-3"
+            >
               {/* Search Input */}
               <div className="flex-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">

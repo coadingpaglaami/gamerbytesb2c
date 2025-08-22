@@ -1,30 +1,39 @@
 import { Star } from "lucide-react";
 import Link from "next/link";
+import {motion} from 'framer-motion'
+
 
 export const ProductCard = ({ product }) => {
-
-    async function addToCart(){
-        //todo
-        window.location.href = '/cart'
-    }
-    async function buyNow(){
-        //todo
-        window.location.href = '/cart'
-    }
+  async function addToCart() {
+    //todo
+    window.location.href = "/cart";
+  }
+  async function buyNow() {
+    //todo
+    window.location.href = "/cart";
+  }
 
   return (
-    <div className="rounded-lg overflow-hidden h-full transition-shadow">
-      <div className="h-full grid">
+    <motion.div
+      className="rounded-lg overflow-hidden h-full transition-shadow bg-white/10 backdrop-blur-md border border-white/20"
+      initial={{ opacity: 0, scale: 0.9 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      whileHover={{ y: -5, transition: { duration: 0.2 } }}
+    >
+      <div className="h-full grid p-4">
         <Link href={`/products/${product.id}`}>
-          <img
+          <motion.img
             src={product.image}
             alt={product.name}
             className="w-full h-48 object-cover rounded-lg mb-4"
+            whileHover={{ scale: 1.05 }}
+            transition={{ duration: 0.3 }}
           />
           <h5 className="font-medium mb-1">{product.name}</h5>
 
           <div className="flex items-center mb-2">
-            Featured Products
             <div className="flex items-center mr-2">
               <Star size={16} className="fill-yellow-400 text-yellow-400" />
               <span className="ml-1 text-sm font-medium">
@@ -49,14 +58,24 @@ export const ProductCard = ({ product }) => {
         </Link>
 
         <div className="flex gap-2">
-          <button onClick={buyNow} className="btn flex-1 py-2 text-sm font-medium">
+          <motion.button
+            onClick={buyNow}
+            className="btn flex-1 py-2 text-sm font-medium"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
             Buy Now
-          </button>
-          <button onClick={addToCart} className="btn-secondary text-sm font-medium">
+          </motion.button>
+          <motion.button
+            onClick={addToCart}
+            className="btn-secondary text-sm font-medium"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
             Add to Cart
-          </button>
+          </motion.button>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
