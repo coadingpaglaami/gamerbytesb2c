@@ -80,7 +80,7 @@ const AnalyticsDashboard = () => {
 
   return (
     <div className="bg-gray-900 min-h-screen p-6 text-white">
-      <div className="max-w-[1440px] mx-auto">
+      <div className="max-w-[1920px] mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <h1 className="!text-2xl font-bold">Analytics Dashboard</h1>

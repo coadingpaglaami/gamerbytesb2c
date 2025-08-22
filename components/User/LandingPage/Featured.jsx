@@ -104,7 +104,7 @@ const products = [
 export default function Featured() {
     return (
         <motion.div 
-  className="max-w-[1440px] mx-auto py-8 px-4"
+  className="max-w-[1920px] mx-auto py-8 px-4"
   initial={{ opacity: 0, y: 30 }}
   whileInView={{ opacity: 1, y: 0 }}
   viewport={{ once: true, margin: "-100px" }}

@@ -25,7 +25,7 @@ export default function layout({ children }) {
                 className={`${jetbrains_mono.variable} antialiased mx-auto`}
             >
                 <Navbar />
-                <div className="max-w-[1440px] mx-auto mt-28">
+                <div className="max-w-[1920px] mx-auto mt-28">
                     {children}
                 </div>
             </body>

@@ -80,7 +80,7 @@ export default function GamingCategories() {
     <section className="pt-8 relative">
       <div className="px-4 sm:px-6">
         <motion.div
-          className="max-w-[1440px] mx-auto relative"
+          className="max-w-[1920px] mx-auto relative"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -121,23 +121,23 @@ export default function GamingCategories() {
                 {categories.map((category, index) => {
                   const IconComponent = category.icon;
                   return (
-                    <motion.div
-                      key={category.id}
-                      initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{
-                        duration: 0.5,
-                        delay: index * 0.1,
-                        ease: "easeOut",
-                      }}
-                      whileHover={{
-                        y: -8,
-                        scale: 1.05,
-                        transition: { duration: 0.2, ease: "easeOut" },
-                      }}
-                      whileTap={{ scale: 0.98 }}
-                    >
+                   <motion.div
+  key={category.id}
+  initial={{ opacity: 0, y: 30, scale: 0.9 }}
+  animate={{ opacity: 1, y: 0, scale: 1 }} 
+  transition={{
+    duration: 0.5,
+    delay: index * 0.1,
+    ease: "easeOut",
+  }}
+  whileHover={{
+    y: -8,
+    scale: 1.05,
+    transition: { duration: 0.2, ease: "easeOut" },
+  }}
+  whileTap={{ scale: 0.98 }}
+>
+
                       <Link
                         href={`/category/${category.name}`}
                         className="flex-shrink-0 w-36 px-4 py-3 rounded-xl hover:shadow-md transition-all cursor-pointer block"

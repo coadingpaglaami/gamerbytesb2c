@@ -55,7 +55,7 @@ export default function Navbar() {
 
   return (
     <nav className="fixed mx-auto top-0 left-0 py-2 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">
-      <div className="mx-auto px-4 max-w-[1440px] sm:px-6 lg:px-8">
+      <div className="mx-auto px-4 max-w-[1920px] sm:px-6 lg:px-8">
         {/* Desktop Layout */}
         <div className="hidden md:flex items-center justify-between h-16 gap-5">
           {/* Logo on the left */}

@@ -43,7 +43,7 @@ export default function CTA() {
 
   {/* Content overlay */}
   <motion.div 
-    className="relative z-10 text-black w-full mx-auto max-w-[1440px]"
+    className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
     initial={{ opacity: 0, y: 20 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true }}

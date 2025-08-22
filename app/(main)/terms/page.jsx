@@ -3,7 +3,7 @@ import React from 'react';
 
 export default function TermsAndConditions() {
     return (
-        <div className="max-w-[1440px] mx-auto p-4 sm:p-6">
+        <div className="max-w-[1920px] mx-auto p-4 sm:p-6">
             <h3 className="text-3xl font-bold mb-6 text-start">Terms & Conditions</h3>
 
             <div className="p-6 sm:p-8 rounded-lg border border-gray-200 shadow-sm">

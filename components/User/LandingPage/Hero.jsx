@@ -146,7 +146,7 @@ export default function HeroSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.2 }}
-        className="relative z-10 text-black w-full mx-auto max-w-[1440px]"
+        className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
       >
         <div className="max-w-2xl grid gap-6 px-4">
           <motion.h1

@@ -30,7 +30,7 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 py-8 min-h-screen">
+    <div className="max-w-[1920px] mx-auto px-4 py-8 min-h-screen">
       {/* Breadcrumbs */}
       <nav className="mb-6">
         <ol className="flex items-center space-x-2 text-gray-400">

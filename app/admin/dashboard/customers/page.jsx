@@ -95,7 +95,7 @@ const CustomerManagement = () => {
   };
 
   return (
-    <div className="max-w-[1440px] bg-gray-900 mx-auto px-4 py-8">
+    <div className="max-w-[1920px] bg-gray-900 mx-auto px-4 py-8">
       <h4 className="text-2xl font-bold mb-6">Customer Management</h4>
 
       {/* Search and Filter Bar */}
