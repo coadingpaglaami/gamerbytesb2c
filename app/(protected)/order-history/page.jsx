@@ -10,6 +10,8 @@ import {
 } from "react-icons/fi";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { motion, AnimatePresence } from 'framer-motion';
+
 
 const OrderTrackingPage = () => {
   const [activeFilter, setActiveFilter] = useState("all");
@@ -90,253 +92,354 @@ const OrderTrackingPage = () => {
   };
 
   return (
-    <div className="p-4 md:p-6 text-gray-100">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-        <h3 className="text-2xl font-bold mb-4 md:mb-0">Order History</h3>
-        <a
-          href="#"
-          className="flex items-center text-primary hover:text-primary-dark transition"
+    <motion.div 
+    className="p-4 md:p-6 text-gray-100"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.6 }}
+>
+    {/* Header */}
+    <motion.div 
+        className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.1 }}
+    >
+        <motion.h3 
+            className="text-xl font-bold mb-4 md:mb-0"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
         >
-          <FiHelpCircle className="mr-2" />
-          Help and Support
-        </a>
-      </div>
+            Order History
+        </motion.h3>
+        <motion.a
+            href="#"
+            className="flex items-center text-primary hover:text-primary-dark transition text-sm"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            whileHover={{ scale: 1.05, x: -3 }}
+        >
+            <FiHelpCircle className="mr-2" size={16} />
+            Help and Support
+        </motion.a>
+    </motion.div>
 
-      {/* Filters and Search */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setActiveFilter("all")}
-            className={`px-4 py-2 rounded-lg ${
-              activeFilter === "all"
-                ? "bg-primary text-white"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            All
-          </button>
-          <button
-            onClick={() => setActiveFilter("delivered")}
-            className={`px-4 py-2 rounded-lg ${
-              activeFilter === "delivered"
-                ? "bg-green-600 text-white"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            Delivered
-          </button>
-          <button
-            onClick={() => setActiveFilter("pending")}
-            className={`px-4 py-2 rounded-lg ${
-              activeFilter === "pending"
-                ? "bg-yellow-600 text-white"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            Pending
-          </button>
-          <button
-            onClick={() => setActiveFilter("returned")}
-            className={`px-4 py-2 rounded-lg ${
-              activeFilter === "returned"
-                ? "bg-red-600 text-white"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            Returned
-          </button>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-          <div className="relative flex-1">
-            <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search orders..."
-              className="w-full !text-white pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="relative">
-            <button
-              onClick={() => setShowDatePicker(!showDatePicker)}
-              className="flex items-center px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition"
-            >
-              <FiCalendar className="mr-2" />
-              {startDate && endDate
-                ? `${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`
-                : "Select Date Range"}
-            </button>
-
-            {showDatePicker && (
-              <div className="absolute right-0 mt-2 z-10 bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2">
-                <DatePicker
-                  selectsRange
-                  startDate={startDate}
-                  endDate={endDate}
-                  onChange={handleDateChange}
-                  isClearable
-                  inline
-                  className="border-0"
-                />
-                <div className="flex justify-end mt-2">
-                  <button
-                    onClick={() => setShowDatePicker(false)}
-                    className="px-3 py-1 bg-primary rounded hover:bg-primary-dark"
-                  >
-                    Apply
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Orders Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-700">
-        <table className="min-w-full divide-y divide-gray-700">
-          <thead className="bg-gray-800">
-            <tr>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
-              >
-                Order ID
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
-              >
-                Product Name
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
-              >
-                Arrival Date
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
-              >
-                Route
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
-              >
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-gray-900 divide-y divide-gray-700">
-            {currentOrders.length > 0 ? (
-              currentOrders.map((order, index) => (
-                <tr key={index} className="hover:bg-gray-800 transition">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    {order.id}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    {order.productName}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    {order.arrivalDate}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    {order.route}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-semibold ${order.statusColor}`}
-                    >
-                      {order.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan="5"
-                  className="px-6 py-4 text-center text-sm text-gray-400"
+    {/* Filters and Search */}
+    <motion.div 
+        className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.2 }}
+    >
+        <motion.div 
+            className="flex flex-wrap gap-2"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+        >
+            {[
+                { key: "all", label: "All", bgClass: "bg-primary" },
+                { key: "delivered", label: "Delivered", bgClass: "bg-green-600" },
+                { key: "pending", label: "Pending", bgClass: "bg-yellow-600" },
+                { key: "returned", label: "Returned", bgClass: "bg-red-600" }
+            ].map((filter, index) => (
+                <motion.button
+                    key={filter.key}
+                    onClick={() => setActiveFilter(filter.key)}
+                    className={`px-4 py-2 rounded-lg text-sm transition-all duration-200 ${
+                        activeFilter === filter.key
+                            ? `${filter.bgClass} text-white`
+                            : "bg-gray-800 hover:bg-gray-700"
+                    }`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: 0.4 + (index * 0.1) }}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
                 >
-                  No orders found matching your criteria
-                </td>
-              </tr>
-            )}
-          </tbody>
+                    {filter.label}
+                </motion.button>
+            ))}
+        </motion.div>
+
+        <motion.div 
+            className="flex flex-col sm:flex-row gap-3 w-full md:w-auto"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+        >
+            <div className="relative flex-1">
+                <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.6 }}
+                >
+                    <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                </motion.div>
+                <motion.input
+                    type="text"
+                    placeholder="Search orders..."
+                    className="w-full !text-white text-sm pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    whileFocus={{ scale: 1.02, borderColor: "rgb(59, 130, 246)" }}
+                />
+            </div>
+
+            <div className="relative">
+                <motion.button
+                    onClick={() => setShowDatePicker(!showDatePicker)}
+                    className="flex items-center px-4 py-2 text-sm bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition"
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                >
+                    <FiCalendar className="mr-2" size={16} />
+                    {startDate && endDate
+                        ? `${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`
+                        : "Select Date Range"}
+                </motion.button>
+
+                <AnimatePresence>
+                    {showDatePicker && (
+                        <motion.div 
+                            className="absolute right-0 mt-2 z-10 bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2"
+                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <DatePicker
+                                selectsRange
+                                startDate={startDate}
+                                endDate={endDate}
+                                onChange={handleDateChange}
+                                isClearable
+                                inline
+                                className="border-0"
+                            />
+                            <div className="flex justify-end mt-2">
+                                <motion.button
+                                    onClick={() => setShowDatePicker(false)}
+                                    className="px-3 py-1 text-sm bg-primary rounded hover:bg-primary-dark transition"
+                                    whileHover={{ scale: 1.05 }}
+                                    whileTap={{ scale: 0.95 }}
+                                >
+                                    Apply
+                                </motion.button>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        </motion.div>
+    </motion.div>
+
+    {/* Orders Table */}
+    <motion.div 
+        className="overflow-x-auto rounded-lg border border-gray-700 hide-scrollbar"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.4 }}
+    >
+        <table className="min-w-full divide-y divide-gray-700">
+            <motion.thead 
+                className="bg-gray-800"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.5 }}
+            >
+                <tr>
+                    {["Order ID", "Product Name", "Arrival Date", "Route", "Status"].map((header, index) => (
+                        <motion.th
+                            key={header}
+                            scope="col"
+                            className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider"
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.3, delay: 0.6 + (index * 0.05) }}
+                        >
+                            {header}
+                        </motion.th>
+                    ))}
+                </tr>
+            </motion.thead>
+            <tbody className="bg-gray-900 divide-y divide-gray-700">
+                <AnimatePresence mode="wait">
+                    {currentOrders.length > 0 ? (
+                        currentOrders.map((order, index) => (
+                            <motion.tr 
+                                key={order.id} 
+                                className="hover:bg-gray-800 transition"
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: 20 }}
+                                whileHover={{ 
+                                    backgroundColor: "rgba(55, 65, 81, 0.8)",
+                                    scale: 1.01 
+                                }}
+                            >
+                                <motion.td 
+                                    className="px-6 py-4 whitespace-nowrap text-sm font-medium"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                >
+                                    {order.id}
+                                </motion.td>
+                                <motion.td 
+                                    className="px-6 py-4 whitespace-nowrap text-sm"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                >
+                                    {order.productName}
+                                </motion.td>
+                                <motion.td 
+                                    className="px-6 py-4 whitespace-nowrap text-sm"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                >
+                                    {order.arrivalDate}
+                                </motion.td>
+                                <motion.td 
+                                    className="px-6 py-4 whitespace-nowrap text-sm"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                >
+                                    {order.route}
+                                </motion.td>
+                                <motion.td 
+                                    className="px-6 py-4 whitespace-nowrap"
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                >
+                                    <motion.span
+                                        className={`px-2 py-1 rounded-full text-xs font-semibold ${order.statusColor}`}
+                                        whileHover={{ scale: 1.1 }}
+                                        transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                                    >
+                                        {order.status}
+                                    </motion.span>
+                                </motion.td>
+                            </motion.tr>
+                        ))
+                    ) : (
+                        <motion.tr
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                        >
+                            <td
+                                colSpan="5"
+                                className="px-6 py-4 text-center text-sm text-gray-400"
+                            >
+                                No orders found matching your criteria
+                            </td>
+                        </motion.tr>
+                    )}
+                </AnimatePresence>
+            </tbody>
         </table>
-      </div>
+    </motion.div>
 
-      {/* Pagination */}
-      <div className="flex flex-col md:flex-row justify-between items-center mt-4">
-        <div className="mb-4 md:mb-0">
-          <p className="text-sm text-gray-400">
-            Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
-            {Math.min(currentPage * itemsPerPage, filteredOrders.length)} of{" "}
-            {filteredOrders.length} entries
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            className={`p-2 rounded-lg ${
-              currentPage === 1
-                ? "bg-gray-800 text-gray-600 cursor-not-allowed"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            <FiChevronLeft />
-          </button>
-
-          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            let pageNum;
-            if (totalPages <= 5) {
-              pageNum = i + 1;
-            } else if (currentPage <= 3) {
-              pageNum = i + 1;
-            } else if (currentPage >= totalPages - 2) {
-              pageNum = totalPages - 4 + i;
-            } else {
-              pageNum = currentPage - 2 + i;
-            }
-
-            return (
-              <button
-                key={i}
-                onClick={() => setCurrentPage(pageNum)}
-                className={`w-10 h-10 rounded-lg ${
-                  currentPage === pageNum
-                    ? "bg-primary text-white"
-                    : "bg-gray-800 hover:bg-gray-700"
+    {/* Pagination */}
+    <motion.div 
+        className="flex flex-col md:flex-row justify-between items-center mt-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.6 }}
+    >
+        <motion.div 
+            className="mb-4 md:mb-0"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.7 }}
+        >
+            <p className="text-xs text-gray-400">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+                {Math.min(currentPage * itemsPerPage, filteredOrders.length)} of{" "}
+                {filteredOrders.length} entries
+            </p>
+        </motion.div>
+        
+        <motion.div 
+            className="flex items-center gap-2"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.8 }}
+        >
+            <motion.button
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className={`p-2 rounded-lg transition-all duration-200 ${
+                    currentPage === 1
+                        ? "bg-gray-800 text-gray-600 cursor-not-allowed"
+                        : "bg-gray-800 hover:bg-gray-700"
                 }`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
+                whileHover={currentPage !== 1 ? { scale: 1.1 } : {}}
+                whileTap={currentPage !== 1 ? { scale: 0.9 } : {}}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.85 }}
+            >
+                <FiChevronLeft size={16} />
+            </motion.button>
 
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-            className={`p-2 rounded-lg ${
-              currentPage === totalPages
-                ? "bg-gray-800 text-gray-600 cursor-not-allowed"
-                : "bg-gray-800 hover:bg-gray-700"
-            }`}
-          >
-            <FiChevronRight />
-          </button>
-        </div>
-      </div>
-    </div>
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                if (totalPages <= 5) {
+                    pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                    pageNum = i + 1;
+                } else if (currentPage >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                } else {
+                    pageNum = currentPage - 2 + i;
+                }
+
+                return (
+                    <motion.button
+                        key={i}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`w-10 h-10 rounded-lg text-sm transition-all duration-200 ${
+                            currentPage === pageNum
+                                ? "bg-primary text-white"
+                                : "bg-gray-800 hover:bg-gray-700"
+                        }`}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.9 + (i * 0.05) }}
+                        whileHover={{ scale: 1.1, y: -2 }}
+                        whileTap={{ scale: 0.9 }}
+                        layout
+                    >
+                        {pageNum}
+                    </motion.button>
+                );
+            })}
+
+            <motion.button
+                onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
+                disabled={currentPage === totalPages}
+                className={`p-2 rounded-lg transition-all duration-200 ${
+                    currentPage === totalPages
+                        ? "bg-gray-800 text-gray-600 cursor-not-allowed"
+                        : "bg-gray-800 hover:bg-gray-700"
+                }`}
+                whileHover={currentPage !== totalPages ? { scale: 1.1 } : {}}
+                whileTap={currentPage !== totalPages ? { scale: 0.9 } : {}}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 1.1 }}
+            >
+                <FiChevronRight size={16} />
+            </motion.button>
+        </motion.div>
+    </motion.div>
+</motion.div>
   );
 };
 

@@ -73,7 +73,7 @@ export default function Navbar() {
 
               {/* Text beside the logo */}
               <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
-                Game <span className="text-indigo-600">Bytes</span>
+                Gamer <span className="text-indigo-600">Bytes</span>
               </span>
             </Link>
           </div>
@@ -220,7 +220,7 @@ export default function Navbar() {
 
                   {/* Text beside the logo */}
                   <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
-                    Game <span className="text-indigo-600">Bytes</span>
+                    Gamer <span className="text-indigo-600">Bytes</span>
                   </span>
                 </Link>
               </div>

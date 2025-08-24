@@ -116,7 +116,7 @@ export default function HeroSection() {
   };
 
   return (
-    <div className="relative py-48 h-fit flex items-center overflow-hidden">
+    <div className="relative py-44 h-fit flex items-center overflow-hidden">
       {/* Background image */}
       <motion.div
         initial={{ scale: 1.1 }}

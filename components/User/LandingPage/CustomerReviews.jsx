@@ -90,7 +90,7 @@ const reviews = [
 
 const ReviewCard = ({ review }) => {
   return (
-    <div className="border border-green-100 rounded-lg p-6">
+    <div className="border h-full border-green-100 rounded-lg p-6">
       <div className="flex items-start gap-4 mb-4">
         <img
           src={review.image}

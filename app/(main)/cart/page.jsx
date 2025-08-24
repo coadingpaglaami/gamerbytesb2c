@@ -264,7 +264,7 @@ export default function ShoppingCart() {
       price: 99.9,
       color: "Black",
       size: "Not available",
-      image: "https://picsum.photos/300/200",
+      image: "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       quantity: 1,
       selected: true,
     },
@@ -274,7 +274,7 @@ export default function ShoppingCart() {
       price: 129.9,
       color: "White",
       size: "Standard",
-      image: "https://picsum.photos/300/200",
+      image: "https://images.unsplash.com/photo-1566478989037-eec170784d0b?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       quantity: 2,
       selected: true,
     },
@@ -284,7 +284,7 @@ export default function ShoppingCart() {
       price: 59.9,
       color: "Gray",
       size: "Medium",
-      image: "https://picsum.photos/300/200",
+      image: "https://images.unsplash.com/photo-1528279027-68f0d7fce9f1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       quantity: 1,
       selected: false,
     },
@@ -412,9 +412,23 @@ export default function ShoppingCart() {
         </button>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8 mb-10">
+      <div className="flex flex-col lg:flex-row gap-8 mb-10 ">
         {/* Cart Items Section */}
-        <div className="w-full lg:w-2/3">
+        <div className="w-full lg:w-2/3 relative">
+        {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
           <div className="rounded-lg shadow-sm w-full mb-4">
             <div className="flex items-center px-6 py-4 border-b border-gray-700">
               <input
@@ -482,7 +496,7 @@ export default function ShoppingCart() {
             ))}
           </div>
 
-          <button className="hidden lg:flex items-center gap-2 !px-5 btn-secondary text-btn">
+          <button className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
             <ArrowLeft size={18} />
             <p className="text-white">Continue Shopping</p>
           </button>
@@ -490,7 +504,22 @@ export default function ShoppingCart() {
 
         {/* Order Summary Section */}
         <div className="w-full lg:w-1/3">
-          <div className="p-6 rounded-lg shadow-sm bg-gray-800">
+          <div className="p-6 rounded-lg shadow-sm relative">
+
+            {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-xl font-bold mb-6">Order Summary</h4>
 
             <div className="space-y-4 mb-6">
@@ -546,10 +575,10 @@ export default function ShoppingCart() {
             </button>
 
             <div className="mt-4 text-xs text-center text-gray-400">
-              <p className="flex items-center justify-center gap-1">
-                <Lock size={12} /> Secure fast shipping • Easy returns • 30-day
+              <small className="flex text-xs items-center justify-center gap-1">
+                Secure fast shipping • Easy returns • 30-day
                 guarantee
-              </p>
+              </small>
             </div>
           </div>
         </div>
@@ -579,7 +608,21 @@ export default function ShoppingCart() {
       <div className="flex flex-col lg:flex-row gap-8 mb-10">
         {/* Checkout Items Section */}
         <div className="w-full lg:w-2/3">
-          <div className="rounded-lg shadow-sm w-full mb-4 bg-gray-800 p-6">
+          <div className="rounded-lg shadow-sm w-full mb-4 p-6 relative">
+            {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-lg font-bold mb-4">Selected Items</h4>
 
             {selectedItems.map((item) => (
@@ -622,11 +665,25 @@ export default function ShoppingCart() {
 
         {/* Order Summary Section */}
         <div className="w-full lg:w-1/3">
-          <div className="p-6 rounded-lg shadow-sm bg-gray-800">
+          <div className="p-6 rounded-lg shadow-sm relative">
+            {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-xl font-bold mb-6">Order Summary</h4>
 
             {selectedAddress && (
-              <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+              <div className="mb-6 p-4 border border-gray-300 rounded-lg">
                 <div className="flex justify-between items-start mb-2">
                   <h5 className="font-medium">Shipping to:</h5>
                   <button
@@ -716,7 +773,21 @@ export default function ShoppingCart() {
       <div className="flex flex-col lg:flex-row gap-8 mb-10">
         {/* Payment Methods Section */}
         <div className="w-full lg:w-2/3">
-          <div className="rounded-lg shadow-sm w-full mb-4 bg-gray-800 p-6">
+          <div className="rounded-lg shadow-sm w-full mb-4 relative p-6">
+            {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-lg font-bold mb-6">Select Payment Method</h4>
 
             <PaymentMethodCard
@@ -752,10 +823,24 @@ export default function ShoppingCart() {
 
         {/* Order Summary Section */}
         <div className="w-full lg:w-1/3">
-          <div className="p-6 rounded-lg shadow-sm bg-gray-800">
+          <div className="p-6 rounded-lg shadow-sm relative">
+            {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-xl font-bold mb-6">Order Summary</h4>
 
-            <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+            <div className="mb-6 p-4 border border-gray-300 rounded-lg">
               <h5 className="font-medium mb-2">Shipping to:</h5>
               <div className="text-sm">
                 <p>{selectedAddress.fullName}</p>
@@ -820,7 +905,21 @@ export default function ShoppingCart() {
         <p className="text-lg text-gray-400">Thank you for your order</p>
       </div>
 
-      <div className="bg-gray-800 rounded-lg p-6 mb-8">
+      <div className="relative rounded-lg p-6 mb-8">
+        {/* Background gradient circles - positioned at bottom */}
+      <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+        <div 
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#657e5f' }}
+        />
+        <div 
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          style={{ backgroundColor: '#74488d' }}
+        />
+      </div>
+      
+      {/* Glass morphism overlay */}
+      <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
         <h2 className="text-xl font-bold mb-6">Order Details</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">

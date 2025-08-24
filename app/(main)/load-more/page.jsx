@@ -156,6 +156,7 @@ export default function SearchPage() {
               {products.map((product, index) => (
                 <ProductCard 
                   key={index}
+                  imageId={(index % 15) + 1}
                   product={product}
                   className="hover:scale-[1.02] transition-transform duration-300 hover:shadow-lg"
                 />

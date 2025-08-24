@@ -65,8 +65,8 @@ const AnalyticsDashboard = () => {
 
   // Top Selling Products
   const topProducts = [
-    { name: 'Wireless Headphones', category: 'Electronics', sold: 145 },
-    { name: 'Smart Watch', category: 'Wearables', sold: 982 },
+    { name: 'Red Cola', category: 'Electronics', sold: 145 },
+    { name: 'Cakes', category: 'Wearables', sold: 982 },
   ];
 
   // Customers by Location

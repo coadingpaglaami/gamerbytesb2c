@@ -23,7 +23,18 @@ export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const router = useRouter();
+
+   const handleSearchClick = () => {
+    setIsSearchExpanded(true);
+  };
+
+  const handleSearchBlur = () => {
+    if (!searchQuery) {
+      setIsSearchExpanded(false);
+    }
+  };
 
   useEffect(() => {
     // Check if user is logged in
@@ -70,7 +81,7 @@ export default function Navbar() {
 
               {/* Text beside the logo */}
               <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
-                Game <span className="text-indigo-600">Bytes</span>
+                Gamer <span className="text-indigo-600">Bytes</span>
               </span>
             </Link>
           </div>
@@ -217,7 +228,7 @@ export default function Navbar() {
 
                   {/* Text beside the logo */}
                   <span className="text-2xl font-bold tracking-wide text-gray-100 dark:text-white">
-                    Game <span className="text-indigo-600">Bytes</span>
+                    Gamer <span className="text-indigo-600">Bytes</span>
                   </span>
                 </Link>
               </div>

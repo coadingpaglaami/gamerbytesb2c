@@ -2,6 +2,7 @@
 
 import Head from 'next/head';
 import React, { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion';
 
 import {
     Facebook,
@@ -17,30 +18,50 @@ export default function page({ params }) {
     const [activeTab, setActiveTab] = useState('description');
     const [quantity, setQuantity] = useState(1);
     const [selectedColor, setSelectedColor] = useState('Red');
-    const [selectedImage, setSelectedImage] = useState('https://picsum.photos/300/200?text=Main+Image');
+    const [selectedImage, setSelectedImage] = useState('/products-image/2.jpg');
+    const [newReviewRating, setNewReviewRating] = useState(0);
+    const [newReviewText, setNewReviewText] = useState('');
+    const [newReviewName, setNewReviewName] = useState('');
 
     const product = {
         id: 'PRD-2023-0456',
-        name: 'Premium Wireless Headphones',
+        name: 'Strawberry Cake Slice',
         inStock: true,
-        brand: 'AudioMaster',
-        category: 'Electronics > Audio > Headphones',
-        price: 199.99,
-        colors: ['Red', 'Black', 'Blue', 'White'],
+        brand: 'SweetBite',
+        category: 'Food > Cake > Strawberry',
+        price: 4.99,
+        colors: [], // Not applicable
         location: 'Warehouse A, New York',
-        description: 'Experience crystal-clear sound with our Premium Wireless Headphones. Featuring active noise cancellation, 30-hour battery life, and ultra-comfortable ear cushions for extended listening sessions.',
+        description: 'A delicious slice of our fresh strawberry cake, made with real strawberries and creamy frosting. Perfect for dessert lovers.',
         reviews: [
-            { id: 1, user: 'John D.', rating: 5, comment: 'Amazing sound quality!' },
-            { id: 2, user: 'Sarah M.', rating: 4, comment: 'Very comfortable but a bit pricey.' }
+            { id: 1, user: 'John D.', rating: 5, comment: 'Delicious and fresh!' },
+            { id: 2, user: 'Sarah M.', rating: 4, comment: 'Great taste, but a bit too sweet for me.' }
         ]
     };
 
+
+
+
     const thumbnailImages = [
-        'https://picsum.photos/300/201',
-        'https://picsum.photos/300/202',
-        'https://picsum.photos/300/203',
-        'https://picsum.photos/300/200',
+        '/products-image/2.jpg',
+        '/products-image/3.jpg',
+        '/products-image/4.jpg',
+        '/products-image/5.jpg',
     ];
+
+    const handleSubmitReview = () => {
+        // Add your review submission logic here
+        console.log('Submitting review:', {
+            rating: newReviewRating,
+            comment: newReviewText,
+            user: newReviewName
+        });
+
+        // Reset form
+        setNewReviewRating(0);
+        setNewReviewText('');
+        setNewReviewName('');
+    };
 
     const handleQuantityChange = (action) => {
         if (action === 'increment') {
@@ -57,203 +78,461 @@ export default function page({ params }) {
             </Head>
 
             <main className='px-4'>
-                <div className="flex flex-col md:flex-row gap-8">
-                    {/* Left side - Product Images */}
-                    <div className="md:w-1/2">
-                        <div className="p-4 rounded-lg shadow-md mb-4">
-                            <img
+                <motion.div
+                    className="flex flex-col md:flex-row gap-8 relative px-4"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                >
+                    {/* Background gradient circles - positioned at bottom */}
+                    <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+                        <motion.div
+                            className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+                            style={{ backgroundColor: '#657e5f' }}
+                            animate={{
+                                scale: [1, 1.1, 1],
+                                opacity: [0.7, 0.9, 0.7]
+                            }}
+                            transition={{
+                                duration: 4,
+                                repeat: Infinity,
+                                ease: "easeInOut"
+                            }}
+                        />
+                        <motion.div
+                            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+                            style={{ backgroundColor: '#74488d' }}
+                            animate={{
+                                scale: [1, 1.2, 1],
+                                opacity: [0.7, 0.8, 0.7]
+                            }}
+                            transition={{
+                                duration: 5,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                                delay: 1
+                            }}
+                        />
+                    </div>
+
+                    {/* Glass morphism overlay */}
+                    <motion.div
+                        className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 1 }}
+                    />
+
+                    <motion.div
+                        className="sm:py-6"
+                        initial={{ opacity: 0, x: -50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.6, delay: 0.2 }}
+                    >
+                        {/* Main image */}
+                        <motion.div
+                            className="relative rounded-lg overflow-hidden border border-gray-500 mb-4 aspect-square md:h-96"
+                            whileHover={{ scale: 1.02 }}
+                            transition={{ type: "spring", stiffness: 300 }}
+                        >
+                            <motion.img
+                                key={selectedImage}
                                 src={selectedImage}
                                 alt={product.name}
-                                className="w-full h-auto rounded-lg object-cover"
+                                className="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ duration: 0.3 }}
                             />
-                        </div>
-                        <div className="flex gap-2 overflow-x-auto pb-2">
+                        </motion.div>
+
+                        {/* Thumbnail images */}
+                        <motion.div
+                            className="flex gap-3 overflow-x-auto py-2 px-1"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: 0.4 }}
+                        >
                             {thumbnailImages.map((img, index) => (
-                                <div
+                                <motion.div
                                     key={index}
-                                    className="flex-shrink-0 w-20 h-20 cursor-pointer border-2 border-transparent hover:border-blue-500 rounded"
+                                    className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${selectedImage === img
+                                        ? 'border-blue-500'
+                                        : 'border-gray-200 hover:border-gray-400'
+                                        }`}
                                     onClick={() => setSelectedImage(img)}
+                                    whileHover={{ scale: 1.1, y: -2 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.3,
+                                        delay: 0.5 + index * 0.1,
+                                        type: "spring",
+                                        stiffness: 400
+                                    }}
                                 >
                                     <img
                                         src={img}
                                         alt={`Thumbnail ${index + 1}`}
-                                        className="w-full h-full object-cover rounded"
+                                        className="w-full h-full object-cover"
                                     />
-                                </div>
+                                </motion.div>
                             ))}
-                        </div>
-                    </div>
+                        </motion.div>
+                    </motion.div>
 
                     {/* Right side - Product Details */}
-                    <div className="md:w-1/2">
-                        <div className="p-6 rounded-lg shadow-md">
+                    <motion.div
+                        className="w-full"
+                        initial={{ opacity: 0, x: 50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.6, delay: 0.3 }}
+                    >
+                        <div className="py-6 rounded-lg">
                             {/* Name and Stock Status */}
-                            <div className="flex justify-between items-start mb-2">
-                                <h3 className="text-2xl font-bold ">{product.name}</h3>
-                                <span className={`px-2 py-1 text-sm rounded ${product.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            <motion.div
+                                className="flex justify-between items-start mb-2"
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5, delay: 0.4 }}
+                            >
+                                <motion.h3
+                                    className="text-2xl font-bold"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ duration: 0.5, delay: 0.5 }}
+                                >
+                                    {product.name}
+                                </motion.h3>
+                                <motion.span
+                                    className={`px-2 py-1 text-sm rounded ${product.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
+                                    initial={{ scale: 0 }}
+                                    animate={{ scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 500, delay: 0.6 }}
+                                >
                                     {product.inStock ? 'In Stock' : 'Out of Stock'}
-                                </span>
-                            </div>
+                                </motion.span>
+                            </motion.div>
 
                             {/* Product ID */}
-                            <p className=" text-sm mb-4">Product ID: {product.id}</p>
+                            <motion.p
+                                className="text-sm mb-4"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.5, delay: 0.6 }}
+                            >
+                                Product ID: {product.id}
+                            </motion.p>
 
                             {/* Share Icons */}
-                            <div className="flex gap-3 mb-4">
+                            <motion.div
+                                className="flex gap-3 mb-4"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5, delay: 0.7 }}
+                            >
                                 <span className="">Share:</span>
-                                <a href="#" className=" hover:text-white transition-colors">
-                                    <Facebook size={20} />
-                                </a>
-                                <a href="#" className=" hover:text-white transition-colors">
-                                    <Instagram size={20} />
-                                </a>
-                                <a href="#" className=" hover:text-white transition-colors">
-                                    <Youtube size={20} />
-                                </a>
-                                <a href="#" className=" hover:text-white transition-colors">
-                                    <Twitter size={20} />
-                                </a>
-                                <a href="#" className=" hover:text-white transition-colors">
-                                    <Linkedin size={20} />
-                                </a>
-                            </div>
+                                {[Facebook, Instagram, Youtube, Twitter, Linkedin].map((Icon, index) => (
+                                    <motion.a
+                                        key={index}
+                                        href="#"
+                                        className="hover:text-white transition-colors"
+                                        whileHover={{ scale: 1.2, rotate: 5 }}
+                                        whileTap={{ scale: 0.9 }}
+                                        initial={{ opacity: 0, x: -10 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ duration: 0.3, delay: 0.8 + index * 0.1 }}
+                                    >
+                                        <Icon size={20} />
+                                    </motion.a>
+                                ))}
+                            </motion.div>
 
                             {/* Price */}
-                            <div className="mb-4">
-                                <span className="text-xl font-bold ">${product.price.toFixed(2)}</span>
-                            </div>
+                            <motion.div
+                                className="mb-4"
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 300, delay: 0.8 }}
+                            >
+                                <span className="text-xl font-bold">${product.price.toFixed(2)}</span>
+                            </motion.div>
 
                             {/* Quantity Selector */}
-                            <div className="mb-6">
-                                <label className="block  mb-2">Quantity:</label>
+                            <motion.div
+                                className="mb-6"
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5, delay: 0.9 }}
+                            >
+                                <label className="block mb-2">Quantity:</label>
                                 <div className="flex items-center rounded">
-                                    <button
+                                    <motion.button
                                         onClick={() => handleQuantityChange('decrement')}
                                         className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
+                                        whileHover={{ scale: 1.1 }}
+                                        whileTap={{ scale: 0.9 }}
                                     >
                                         -
-                                    </button>
-                                    <span className="px-4 py-1 bg-gray-900 text-white">
+                                    </motion.button>
+                                    <motion.span
+                                        className="px-4 py-1 bg-gray-900 text-white"
+                                        key={quantity}
+                                        initial={{ scale: 0.8 }}
+                                        animate={{ scale: 1 }}
+                                        transition={{ type: "spring", stiffness: 500 }}
+                                    >
                                         {quantity}
-                                    </span>
-                                    <button
+                                    </motion.span>
+                                    <motion.button
                                         onClick={() => handleQuantityChange('increment')}
                                         className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
+                                        whileHover={{ scale: 1.1 }}
+                                        whileTap={{ scale: 0.9 }}
                                     >
                                         +
-                                    </button>
+                                    </motion.button>
                                 </div>
-                            </div>
+                            </motion.div>
 
-                            {/* Location */}
-                            <div className="flex justify-between mb-4">
-                                <span className="">Location:</span>
-                                <span className="">{product.location}</span>
-                            </div>
-
-                            {/* Brand */}
-                            <div className="flex justify-between mb-4">
-                                <span className="">Brand:</span>
-                                <span className="">{product.brand}</span>
-                            </div>
-
-                            {/* Category */}
-                            <div className="flex justify-between mb-4">
-                                <span className="">Category:</span>
-                                <span className="">{product.category}</span>
-                            </div>
+                            {/* Product Details */}
+                            {[
+                                { label: 'Location', value: product.location },
+                                { label: 'Brand', value: product.brand },
+                                { label: 'Category', value: product.category }
+                            ].map((item, index) => (
+                                <motion.div
+                                    key={item.label}
+                                    className="flex justify-between mb-4"
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    transition={{ duration: 0.5, delay: 1 + index * 0.1 }}
+                                >
+                                    <span className="">{item.label}:</span>
+                                    <span className="">{item.value}</span>
+                                </motion.div>
+                            ))}
 
                             {/* Available Colors */}
-                            <div className="mb-6">
-                                <label className="block  mb-2">Available Colors:</label>
+                            <motion.div
+                                className="mb-6"
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5, delay: 1.3 }}
+                            >
+                                <label className="block mb-2">Available Colors:</label>
                                 <div className="flex gap-2">
-                                    {product.colors.map(color => (
-                                        <button
+                                    {product.colors.map((color, index) => (
+                                        <motion.button
                                             key={color}
                                             className={`w-8 h-8 rounded-full border-2 ${selectedColor === color ? 'border-blue-500' : 'border-gray-200'}`}
                                             style={{ backgroundColor: color.toLowerCase() }}
                                             onClick={() => setSelectedColor(color)}
                                             title={color}
+                                            whileHover={{ scale: 1.2, y: -2 }}
+                                            whileTap={{ scale: 0.9 }}
+                                            initial={{ opacity: 0, scale: 0 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            transition={{
+                                                type: "spring",
+                                                stiffness: 500,
+                                                delay: 1.4 + index * 0.1
+                                            }}
                                         />
                                     ))}
                                 </div>
-                            </div>
+                            </motion.div>
 
                             {/* Action Buttons */}
-                            <div className="flex gap-4">
-                                <button className="btn">
+                            <motion.div
+                                className="flex flex-col md:flex-row gap-4 w-full md:max-w-xl"
+                                initial={{ opacity: 0, y: 30 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.6, delay: 1.5 }}
+                            >
+                                <motion.button
+                                    className="btn !w-full md:w-auto"
+                                    whileHover={{
+                                        scale: 1.05,
+                                        boxShadow: "0 10px 25px rgba(0,0,0,0.2)"
+                                    }}
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={{ type: "spring", stiffness: 400 }}
+                                >
                                     Buy Now
-                                </button>
-                                <button className="btn-secondary">
-                                    Add to Cart
-                                </button>
-                            </div>
+                                </motion.button>
+                                <motion.button
+                                    className="btn-secondary !w-full md:w-auto"
+                                    whileHover={{
+                                        scale: 1.05,
+                                        boxShadow: "0 10px 25px rgba(0,0,0,0.1)"
+                                    }}
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={{ type: "spring", stiffness: 400 }}
+                                >
+                                    Add Cart
+                                </motion.button>
+                            </motion.div>
                         </div>
-                    </div>
-                </div>
+                    </motion.div>
+                </motion.div>
 
                 {/* Tabs Section */}
-                <div className="mt-8 rounded-lg shadow-md">
+                <motion.div
+                    className="mt-8 rounded-lg shadow-md"
+                    initial={{ opacity: 0, y: 40 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 1.6 }}
+                >
                     <div className="border-b border-gray-200">
                         <nav className="flex">
-                            <button
-                                onClick={() => setActiveTab('description')}
-                                className={`py-4 px-6 font-medium ${activeTab === 'description' ? 'text-blue-600 border-b-2 border-blue-600' : ' hover:'}`}
-                            >
-                                Product Description
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('reviews')}
-                                className={`py-4 px-6 font-medium ${activeTab === 'reviews' ? 'text-blue-600 border-b-2 border-blue-600' : ' hover:'}`}
-                            >
-                                Customer Reviews ({product.reviews.length})
-                            </button>
+                            {[
+                                { key: 'description', label: 'Product Description' },
+                                { key: 'reviews', label: `Customer Reviews (${product.reviews.length})` }
+                            ].map((tab, index) => (
+                                <motion.button
+                                    key={tab.key}
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className={`py-4 px-6 font-medium ${activeTab === tab.key ? 'text-blue-600 border-b-2 border-blue-600' : 'hover:'}`}
+                                    whileHover={{ y: -2 }}
+                                    whileTap={{ y: 0 }}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.3, delay: 1.7 + index * 0.1 }}
+                                >
+                                    {tab.label}
+                                </motion.button>
+                            ))}
                         </nav>
                     </div>
 
-                    <div className="p-6">
-                        {activeTab === 'description' ? (
-                            <div>
-                                <h2 className="text-xl font-semibold mb-4">Product Details</h2>
-                                <p className="">{product.description}</p>
-                                <ul className="mt-4 list-disc pl-5 ">
-                                    <li className="mb-2">Active Noise Cancellation technology</li>
-                                    <li className="mb-2">30-hour battery life with quick charge</li>
-                                    <li className="mb-2">Bluetooth 5.0 with 30ft range</li>
-                                    <li className="mb-2">Built-in microphone for calls</li>
-                                    <li>Soft memory foam ear cushions</li>
-                                </ul>
-                            </div>
-                        ) : (
-                            <div>
-                                {product.reviews.length > 0 ? (
-                                    product.reviews.map(review => (
-                                        <div key={review.id} className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">
-                                            <div className="flex items-center mb-2">
-                                                <div className="flex text-yellow-400">
-                                                    {[...Array(5)].map((_, i) => (
-                                                        <svg
-                                                            key={i}
-                                                            className={`w-5 h-5 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`}
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                        >
-                                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                                        </svg>
-                                                    ))}
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={activeTab}
+                            className="p-6"
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -20 }}
+                            transition={{ duration: 0.4 }}
+                        >
+                            {activeTab === 'description' ? (
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ duration: 0.5 }}
+                                >
+                                    <motion.h2
+                                        className="text-xl font-semibold mb-4"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.4, delay: 0.1 }}
+                                    >
+                                        Product Details
+                                    </motion.h2>
+                                    <motion.p
+                                        className=""
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.4, delay: 0.2 }}
+                                    >
+                                        {product.description}
+                                    </motion.p>
+                                    <motion.ul
+                                        className="mt-4 list-disc pl-5"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        transition={{ duration: 0.5, delay: 0.3 }}
+                                    >
+                                        {[
+                                            'Made with fresh strawberries',
+                                            'Moist sponge with rich cream frosting',
+                                            'Individually packaged for freshness',
+                                            'No artificial flavors or preservatives',
+                                            'Perfect for birthdays, tea time, or dessert cravings'
+                                        ].map((item, index) => (
+                                            <motion.li
+                                                key={index}
+                                                className="mb-2"
+                                                initial={{ opacity: 0, x: -10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ duration: 0.3, delay: 0.4 + index * 0.1 }}
+                                            >
+                                                {item}
+                                            </motion.li>
+                                        ))}
+                                    </motion.ul>
+                                </motion.div>
+                            ) : (
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ duration: 0.5 }}
+                                >
+                                    {product.reviews.length > 0 ? (
+                                        product.reviews.map((review, index) => (
+                                            <motion.div
+                                                key={review.id}
+                                                className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0"
+                                                initial={{ opacity: 0, y: 20 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ duration: 0.4, delay: index * 0.1 }}
+                                            >
+                                                <div className="flex items-center mb-2">
+                                                    <div className="flex text-yellow-400">
+                                                        {[...Array(5)].map((_, i) => (
+                                                            <motion.svg
+                                                                key={i}
+                                                                className={`w-5 h-5 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`}
+                                                                fill="currentColor"
+                                                                viewBox="0 0 20 20"
+                                                                initial={{ opacity: 0, scale: 0 }}
+                                                                animate={{ opacity: 1, scale: 1 }}
+                                                                transition={{
+                                                                    duration: 0.3,
+                                                                    delay: 0.1 + index * 0.1 + i * 0.05,
+                                                                    type: "spring",
+                                                                    stiffness: 500
+                                                                }}
+                                                            >
+                                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                                            </motion.svg>
+                                                        ))}
+                                                    </div>
+                                                    <motion.span
+                                                        className="ml-2"
+                                                        initial={{ opacity: 0, x: -10 }}
+                                                        animate={{ opacity: 1, x: 0 }}
+                                                        transition={{ duration: 0.3, delay: 0.2 + index * 0.1 }}
+                                                    >
+                                                        {review.user}
+                                                    </motion.span>
                                                 </div>
-                                                <span className="ml-2 ">{review.user}</span>
-                                            </div>
-                                            <p className="">{review.comment}</p>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p className="">No reviews yet. Be the first to review this product!</p>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
+                                                <motion.p
+                                                    className=""
+                                                    initial={{ opacity: 0, y: 10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    transition={{ duration: 0.3, delay: 0.3 + index * 0.1 }}
+                                                >
+                                                    {review.comment}
+                                                </motion.p>
+                                            </motion.div>
+                                        ))
+                                    ) : (
+                                        <motion.p
+                                            className=""
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ duration: 0.5 }}
+                                        >
+                                            No reviews yet. Be the first to review this product!
+                                        </motion.p>
+                                    )}
+                                </motion.div>
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
+                </motion.div>
             </main>
         </div>
     )

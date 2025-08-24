@@ -37,9 +37,9 @@ export default function Dashboard() {
 
   const activities = [
     { type: 'order', user: 'Sundar Pichai', item: '', time: '2 Hours ago' },
-    { type: 'return', user: 'Sundar Pichai', item: 'RGB Headphone', time: '2 Hours ago' },
-    { type: 'review', user: 'Lucky', item: 'RGB Keyboard', time: '2 Hours ago' },
-    { type: 'review', user: 'Lucky', item: 'RGB Keyboard', time: '3 Hours ago' },
+    { type: 'return', user: 'Sundar Pichai', item: 'Red Cola', time: '2 Hours ago' },
+    { type: 'review', user: 'Lucky', item: 'Cake', time: '2 Hours ago' },
+    { type: 'review', user: 'Lucky', item: 'HOT Chips', time: '3 Hours ago' },
   ];
 
   const bestSellers = [

@@ -51,74 +51,90 @@ const Sidebar = () => {
         <>
             {/* Backdrop for mobile */}
             {isMobile && !isCollapsed && (
-    <div
-        className="fixed inset-0 bg-[black]/70 z-[55]"
-        onClick={closeSidebar}
-    />
-)}
+                <div
+                    className="fixed inset-0 bg-[black]/70 z-[55]"
+                    onClick={closeSidebar}
+                />
+            )}
 
             {/* Sidebar */}
             <div className={`sticky top-0 h-screen z-[60]`}> {/* Changed to z-40 */}
-<aside className={`h-screen border-r border-gray-700 text-white transition-all duration-300 ease-in-out bg-gray-900 ${isCollapsed ? 'w-20' : 'w-64'} ${isMobile && !isCollapsed ? "fixed inset-y-0 left-0 z-[60]" : ""}`}>                    <div className="flex flex-col h-full p-4">
-                        {/* Logo/Collapse Button */}
-                        <div className={`flex items-center h-16 mb-8 border-b border-gray-700 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
-                            {!isCollapsed && <Image src={Logo} className='rounded-lg w-15'/>}
-                            <button
-                                onClick={toggleSidebar}
-                                className="p-2 rounded-md hover:bg-gray-800 text-white"
-                                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                            >
-                                {isMobile && !isCollapsed ? (
-                                    <X size={20} /> // Show X icon when expanded on mobile
-                                ) : isCollapsed ? (
-                                    <ChevronRight size={20} />
-                                ) : (
-                                    <ChevronLeft size={20} />
-                                )}
-                            </button>
-                        </div>
+                <aside className={`h-screen border-r border-gray-700 text-white transition-all duration-300 ease-in-out bg-gray-900 ${isCollapsed ? 'w-20' : 'w-64'} ${isMobile && !isCollapsed ? "fixed inset-y-0 left-0 z-[60]" : ""}`}>                    <div className="flex flex-col h-full p-4">
+                    {/* Logo/Collapse Button */}
+                    <div className={`flex items-center h-16 mb-8 border-b border-gray-700 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+                        {!isCollapsed && (
+                            <div className="flex-shrink-0">
+                                <Link href="/" className="flex items-center space-x-4">
+                                    {/* Existing Logo Image */}
+                                    <Image
+                                        src={Logo}
+                                        alt="Game Bytes Logo"
+                                        className="w-10 h-10 rounded-2xl object-cover shadow-md"
+                                    />
 
-                        {/* Navigation Links */}
-                        <nav className="flex-1">
-                            <ul className="space-y-2">
-                                {navItems.map((item) => (
-                                    <li key={item.name}>
-                                        <Link
-                                            href={item.href}
-                                            className={`
+                                    {/* Text beside the logo */}
+                                    <span className="text-md font-bold tracking-wide text-gray-100 dark:text-white">
+                                        Gamer <span className="text-indigo-600">Bytes</span>
+                                    </span>
+                                </Link>
+                            </div>
+                        )}
+                        <button
+                            onClick={toggleSidebar}
+                            className="p-2 rounded-md hover:bg-gray-800 text-white"
+                            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        >
+                            {isMobile && !isCollapsed ? (
+                                <X size={20} /> // Show X icon when expanded on mobile
+                            ) : isCollapsed ? (
+                                <ChevronRight size={20} />
+                            ) : (
+                                <ChevronLeft size={20} />
+                            )}
+                        </button>
+                    </div>
+
+                    {/* Navigation Links */}
+                    <nav className="flex-1">
+                        <ul className="space-y-2">
+                            {navItems.map((item) => (
+                                <li key={item.name}>
+                                    <Link
+                                        href={item.href}
+                                        className={`
                                                 flex items-center p-3 rounded-lg 
                                                 hover:bg-gray-800 transition-colors
                                                 ${pathname === item.href ?
-                                                    'bg-gray-800 text-white font-medium' :
-                                                    'text-gray-300'
-                                                }
+                                                'bg-gray-800 text-white font-medium' :
+                                                'text-gray-300'
+                                            }
                                             `}
-                                            title={isCollapsed ? item.name : ''}
-                                            onClick={isMobile ? closeSidebar : undefined}
-                                        >
-                                            <span className="mr-3">{item.icon}</span>
-                                            {!isCollapsed && <span>{item.name}</span>}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
+                                        title={isCollapsed ? item.name : ''}
+                                        onClick={isMobile ? closeSidebar : undefined}
+                                    >
+                                        <span className="mr-3">{item.icon}</span>
+                                        {!isCollapsed && <span>{item.name}</span>}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
 
-                        {/* Admin Profile */}
-                        <Link href={'/admin/dashboard/profile'} className="mt-auto pt-4 border-t border-gray-700">
-                            <div className={`flex items-center p-2 rounded-lg hover:bg-gray-800 transition-colors ${isCollapsed ? 'justify-center' : ''}`}>
-                                <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
-                                    <User size={20} className="text-gray-300" />
-                                </div>
-                                {!isCollapsed && (
-                                    <div className="ml-3">
-                                        <p className="text-sm font-medium">Admin Name</p>
-                                        <p className="text-xs text-gray-400">admin@example.com</p>
-                                    </div>
-                                )}
+                    {/* Admin Profile */}
+                    <Link href={'/admin/dashboard/profile'} className="mt-auto pt-4 border-t border-gray-700">
+                        <div className={`flex items-center p-2 rounded-lg hover:bg-gray-800 transition-colors ${isCollapsed ? 'justify-center' : ''}`}>
+                            <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
+                                <User size={20} className="text-gray-300" />
                             </div>
-                        </Link>
-                    </div>
+                            {!isCollapsed && (
+                                <div className="ml-3">
+                                    <p className="text-sm font-medium">Admin Name</p>
+                                    <p className="text-xs text-gray-400">admin@example.com</p>
+                                </div>
+                            )}
+                        </div>
+                    </Link>
+                </div>
                 </aside>
             </div>
         </>
