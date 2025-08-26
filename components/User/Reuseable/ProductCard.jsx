@@ -26,19 +26,19 @@ export const ProductCard = ({ product, imageId }) => {
     >
       {/* Background gradient circles - positioned at bottom */}
       <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
-        <div 
+        <div
           className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
           style={{ backgroundColor: '#657e5f' }}
         />
-        <div 
+        <div
           className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
           style={{ backgroundColor: '#74488d' }}
         />
       </div>
-      
+
       {/* Glass morphism overlay */}
       <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
-      
+
       <div className="flex flex-col flex-1 p-4 relative z-0">
         <Link href={`/products/${product.id}`} className="flex flex-col flex-1">
           <motion.img
@@ -84,23 +84,23 @@ export const ProductCard = ({ product, imageId }) => {
         </Link>
 
         <div className="flex flex-col sm:flex-row gap-2 mt-auto">
-  <motion.button
-    onClick={buyNow}
-    className="btn !w-full sm:w-1/2 py-2 text-sm font-medium"
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.95 }}
-  >
-    Buy Now
-  </motion.button>
-  <motion.button
-    onClick={addToCart}
-    className="btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium"
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.95 }}
-  >
-    Add Cart
-  </motion.button>
-</div>
+          <motion.button
+            onClick={buyNow}
+            className="btn !w-full sm:w-1/2 py-2 text-sm font-medium"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Buy Now
+          </motion.button>
+          <motion.button
+            onClick={addToCart}
+            className="btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Add Cart
+          </motion.button>
+        </div>
 
       </div>
     </motion.div>

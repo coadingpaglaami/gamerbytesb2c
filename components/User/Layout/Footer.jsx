@@ -86,6 +86,7 @@ export default function Footer() {
           </motion.div>
 
           {/* Middle Column - Customer Support */}
+          <div className="mx-auto">
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
@@ -123,12 +124,22 @@ export default function Footer() {
             <div className="pt-2">
               <h4 className="mb-2 font-bold">Contact Us</h4>
               <ul className="space-y-1">
-                <li>support@gamebyte.com</li>
-                <li>+1 (555) 123-4567</li>
-                <li>Office Hours: Mon-Thu 9AM-6PM</li>
+                <li><a
+          href="mailto:romer@aidistribution.com"
+          className="hover:underline"
+        >
+          romer@aidistribution.com
+        </a></li>
+                <li>
+                   <a href="tel:+13157670368" className="hover:underline">
+          +1 (315) 767-0368
+        </a>
+                </li>
+                <li>Office Hours: Mon-Fri, 9am-5pm EST</li>
               </ul>
             </div>
           </motion.div>
+          </div>
 
           {/* Right Column - AI Platform */}
           <motion.div
