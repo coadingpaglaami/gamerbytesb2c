@@ -265,13 +265,13 @@ const OrderTrackingPage = () => {
                     ))}
                 </tr>
             </motion.thead>
-            <tbody className="bg-gray-900 divide-y divide-gray-700">
+            <tbody className="divide-y divide-gray-700">
                 <AnimatePresence mode="wait">
                     {currentOrders.length > 0 ? (
                         currentOrders.map((order, index) => (
                             <motion.tr 
                                 key={order.id} 
-                                className="hover:bg-gray-800 transition"
+                                className="transition"
                                 initial={{ opacity: 0, x: -20 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: 20 }}

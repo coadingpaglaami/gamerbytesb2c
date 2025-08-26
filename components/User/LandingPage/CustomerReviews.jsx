@@ -130,7 +130,7 @@ const ReviewCard = ({ review }) => {
 export default function CustomerReviews() {
   return (
     <motion.section
-      className="max-w-[1920px] mx-auto px-4 py-12 mb-32"
+      className="max-w-[1920px] mx-auto px-4 py-16"
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
       viewport={{ once: true }}

@@ -5,24 +5,25 @@ import { CardSim, Linkedin } from 'lucide-react';
 import { notFound, useSearchParams } from 'next/navigation';
 import React from 'react'
 import Link from 'next/link';
+import CustomCheckbox from '@/components/CustomCheckbox';
 
 export default function SearchPage() {
-  const currentPage = 1; 
-    const totalPages = 20; 
-  
+  const currentPage = 1;
+  const totalPages = 20;
+
   // Sample product data - replace with your actual data
   const products = Array(10).fill({
-      id: 1,
-      name: 'RGB Mouse Pad',
-      price: 99.90,
-      color: 'Black',
-      totalRatings: 150,
-      discount: 10,
-      description: 'High-quality RGB mouse pad with customizable lighting effects.',
-      rating: 4.5,
-      size: 'Not available',
-      image: 'https://picsum.photos/300/200'
-    });
+    id: 1,
+    name: 'RGB Mouse Pad',
+    price: 99.90,
+    color: 'Black',
+    totalRatings: 150,
+    discount: 10,
+    description: 'High-quality RGB mouse pad with customizable lighting effects.',
+    rating: 4.5,
+    size: 'Not available',
+    image: 'https://picsum.photos/300/200'
+  });
 
 
   return (
@@ -40,10 +41,10 @@ export default function SearchPage() {
         </ol>
       </nav>
 
-      <div className="flex flex-col md:flex-row gap-8">
+      <div className="flex flex-col xl:flex-row gap-8">
         {/* Filters Section - Left */}
-        <section className="w-full md:w-1/4">
-          <div className="p-6 rounded-xl bg-gray-800 border border-gray-700 shadow-lg sticky top-32 transition-all duration-300 hover:shadow-primary/10">
+        <section className="w-full xl:w-1/4">
+          <div className="p-6 rounded-xl min-w-[300px] border border-gray-700 shadow-lg sticky top-32 transition-all duration-300 hover:shadow-primary/10">
             <h4 className="text-xl font-bold mb-6 flex items-center gap-2 text-white">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-primary">
                 <line x1="4" y1="21" x2="4" y2="14"></line>
@@ -58,7 +59,7 @@ export default function SearchPage() {
               </svg>
               Filters
             </h4>
-            
+
             <div className="mb-8">
               <h5 className="font-semibold mb-4 text-gray-300 flex items-center justify-between">
                 Category
@@ -69,16 +70,7 @@ export default function SearchPage() {
                   <li key={category}>
                     <label className="flex items-center gap-3 group cursor-pointer">
                       <div className="relative">
-                        <input 
-                          type="checkbox" 
-                          className="sr-only peer" 
-                          defaultChecked={Math.random() > 0.5}
-                        />
-                        <div className="w-5 h-5 rounded bg-gray-700 peer-checked:bg-primary transition-all duration-200 flex items-center justify-center border border-gray-600 peer-checked:border-primary">
-                          <svg className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
+                        <CustomCheckbox defaultChecked={Math.random() > 0.5} />
                       </div>
                       <span className="text-gray-400 group-hover:text-gray-200 transition-colors duration-200">{category}</span>
                     </label>
@@ -88,26 +80,22 @@ export default function SearchPage() {
             </div>
 
             <div className="mb-8">
-              <h3 className="font-semibold mb-4 text-gray-300">Customer ratings</h3>
+              <h4 className="font-semibold mb-4 text-gray-300">Ratings</h4>
               <ul className="space-y-3">
                 {[5, 4, 3, 2, 1].map((rating) => (
                   <li key={rating}>
                     <label className="flex items-center gap-3 group cursor-pointer">
                       <div className="relative">
-                        <input 
-                          type="checkbox" 
-                          className="sr-only peer" 
+                        {/* <input
+                          type="checkbox"
+                          className='peer-checked:bg-red-500'
                           defaultChecked={rating === 5 || rating === 4}
-                        />
-                        <div className="w-5 h-5 rounded bg-gray-700 peer-checked:bg-primary transition-all duration-200 flex items-center justify-center border border-gray-600 peer-checked:border-primary">
-                          <svg className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
+                        /> */}
+                        <CustomCheckbox defaultChecked={rating === 5 || rating === 4} />
                       </div>
                       <div className="flex items-center">
                         {[...Array(5)].map((_, i) => (
-                          <svg 
+                          <svg
                             key={i}
                             className={`w-4 h-4 ${i < rating ? 'text-yellow-400' : 'text-gray-600'}`}
                             fill="currentColor"
@@ -126,21 +114,13 @@ export default function SearchPage() {
 
             <button className="mt-2 w-full bg-primary hover:bg-primary/90 text-white py-3 px-4 rounded-lg transition-all duration-300 font-medium flex items-center justify-center gap-2 shadow-lg hover:shadow-primary/20 active:scale-95">
               Apply Filters
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                <line x1="8" y1="6" x2="21" y2="6"></line>
-                <line x1="8" y1="12" x2="21" y2="12"></line>
-                <line x1="8" y1="18" x2="21" y2="18"></line>
-                <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                <line x1="3" y1="18" x2="3.01" y2="18"></line>
-              </svg>
             </button>
           </div>
         </section>
 
         {/* Results Section - Right */}
-        <section className="w-full md:w-3/4">
-          
+        <section className="w-full xl:w-3/4">
+
 
           {products.length === 0 ? (
             <div className="text-center py-16 rounded-xl bg-gray-800/50 border border-gray-700 backdrop-blur-sm">
@@ -152,9 +132,9 @@ export default function SearchPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
               {products.map((product, index) => (
-                <ProductCard 
+                <ProductCard
                   key={index}
                   imageId={(index % 15) + 1}
                   product={product}
@@ -165,71 +145,71 @@ export default function SearchPage() {
           )}
 
           <div className="flex justify-end items-center gap-2 mt-8 mb-10">
-                {/* Previous button */}
-                <button className="p-2 text-ash border border-ash rounded">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                </button>
+            {/* Previous button */}
+            <button className="p-2 text-ash border border-ash rounded">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+            </button>
 
-                {/* Always show first page */}
-                <button
-                    className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 1 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                >
-                    1
-                </button>
+            {/* Always show first page */}
+            <button
+              className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 1 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
+            >
+              1
+            </button>
 
-                {/* Show second page if not too far */}
-                {currentPage < 4 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 2 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        2
-                    </button>
-                )}
+            {/* Show second page if not too far */}
+            {currentPage < 4 && (
+              <button
+                className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 2 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
+              >
+                2
+              </button>
+            )}
 
-                {/* Show third page if not too far */}
-                {currentPage < 4 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 3 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        3
-                    </button>
-                )}
+            {/* Show third page if not too far */}
+            {currentPage < 4 && (
+              <button
+                className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 3 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
+              >
+                3
+              </button>
+            )}
 
-                {/* Show ellipsis if needed */}
-                {currentPage > 3 && currentPage < totalPages - 2 && (
-                    <span className="px-2 text-ash">...</span>
-                )}
+            {/* Show ellipsis if needed */}
+            {currentPage > 3 && currentPage < totalPages - 2 && (
+              <span className="px-2 text-ash">...</span>
+            )}
 
-                {/* Show current page if in middle range */}
-                {currentPage > 3 && currentPage < totalPages - 2 && (
-                    <button className="w-10 h-10 flex items-center justify-center border border-green bg-green/20 text-green rounded">
-                        {currentPage}
-                    </button>
-                )}
+            {/* Show current page if in middle range */}
+            {currentPage > 3 && currentPage < totalPages - 2 && (
+              <button className="w-10 h-10 flex items-center justify-center border border-green bg-green/20 text-green rounded">
+                {currentPage}
+              </button>
+            )}
 
-                {/* Show ellipsis if needed */}
-                {currentPage < totalPages - 2 && (
-                    <span className="px-2 text-ash">...</span>
-                )}
+            {/* Show ellipsis if needed */}
+            {currentPage < totalPages - 2 && (
+              <span className="px-2 text-ash">...</span>
+            )}
 
-                {/* Show last few pages */}
-                {totalPages > 1 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === totalPages ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        {totalPages}
-                    </button>
-                )}
+            {/* Show last few pages */}
+            {totalPages > 1 && (
+              <button
+                className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === totalPages ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
+              >
+                {totalPages}
+              </button>
+            )}
 
-                {/* Next button */}
-                <button className="p-2 text-ash border border-ash rounded">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                    </svg>
-                </button>
-            </div>
+            {/* Next button */}
+            <button className="p-2 text-ash border border-ash rounded">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+              </svg>
+            </button>
+          </div>
         </section>
       </div>
     </div>

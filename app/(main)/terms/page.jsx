@@ -12,7 +12,7 @@ export default function TermsAndConditions() {
                     <div className="flex items-center mb-3 gap-3">
                         <ShoppingCart className="text-blue-600 w-5 h-5" strokeWidth={2} />
 
-                        <h2 className="text-xl font-semibold">1. Ordering Process</h2>
+                        <h5 className="text-xl font-semibold">1. Ordering Process</h5>
                     </div>
                     <ul className="space-y-2 pl-2">
                         <li className="flex gap-2">
@@ -31,7 +31,7 @@ export default function TermsAndConditions() {
                 <div className="mb-8">
                     <div className="flex items-center mb-3 gap-3">
                         <CreditCard className="text-blue-600 w-5 h-5" strokeWidth={2} />
-                        <h2 className="text-xl font-semibold">2. Payment Terms</h2>
+                        <h5 className="text-xl font-semibold">2. Payment Terms</h5>
                     </div>
                     <ul className="space-y-2 pl-2">
                         <li className="flex gap-2">
@@ -50,7 +50,7 @@ export default function TermsAndConditions() {
                 <div className="mb-8">
                     <div className="flex items-center mb-3 gap-3">
                         <RefreshCw className="text-blue-600 w-5 h-5" strokeWidth={2} />
-                        <h2 className="text-xl font-semibold">3. Returns & Refunds</h2>
+                        <h5 className="text-xl font-semibold">3. Returns & Refunds</h5>
                     </div>
                     <ul className="space-y-2 pl-2">
                         <li className="flex gap-2">
@@ -69,7 +69,7 @@ export default function TermsAndConditions() {
                 <div className="mb-8">
                     <div className="flex items-center mb-3 gap-3">
                         <Shield className="text-blue-600 w-5 h-5" strokeWidth={2} />
-                        <h2 className="text-xl font-semibold">4. Data Privacy</h2>
+                        <h5 className="text-xl font-semibold">4. Data Privacy</h5>
                     </div>
                     <ul className="space-y-2 pl-2">
                         <li className="flex gap-2">
@@ -85,7 +85,7 @@ export default function TermsAndConditions() {
                 <div>
                     <div className="flex items-center mb-3 gap-3">
                         <Truck className="text-blue-600 w-5 h-5" strokeWidth={2} />
-                        <h2 className="text-xl font-semibold">5. Shipping Policy</h2>
+                        <h5 className="text-xl font-semibold">5. Shipping Policy</h5>
                     </div>
                     <ul className="space-y-2 pl-2">
                         <li className="flex gap-2">

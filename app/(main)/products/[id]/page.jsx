@@ -270,14 +270,14 @@ export default function page({ params }) {
                                 <div className="flex items-center rounded">
                                     <motion.button
                                         onClick={() => handleQuantityChange('decrement')}
-                                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
+                                        className="border border-gray-400 rounded-tl-md rounded-bl-md px-3 py-1 transition text-white"
                                         whileHover={{ scale: 1.1 }}
                                         whileTap={{ scale: 0.9 }}
                                     >
                                         -
                                     </motion.button>
                                     <motion.span
-                                        className="px-4 py-1 bg-gray-900 text-white"
+                                        className="px-4 py-1 border-t border-b border-gray-400 text-white"
                                         key={quantity}
                                         initial={{ scale: 0.8 }}
                                         animate={{ scale: 1 }}
@@ -287,7 +287,7 @@ export default function page({ params }) {
                                     </motion.span>
                                     <motion.button
                                         onClick={() => handleQuantityChange('increment')}
-                                        className="bg-gray-800 px-3 py-1 hover:bg-gray-700 transition text-white"
+                                        className="border border-gray-400 rounded-tr-md rounded-br-md px-3 py-1 transition text-white"
                                         whileHover={{ scale: 1.1 }}
                                         whileTap={{ scale: 0.9 }}
                                     >
@@ -394,7 +394,7 @@ export default function page({ params }) {
                                 <motion.button
                                     key={tab.key}
                                     onClick={() => setActiveTab(tab.key)}
-                                    className={`py-4 px-6 font-medium ${activeTab === tab.key ? 'text-blue-600 border-b-2 border-blue-600' : 'hover:'}`}
+                                    className={`py-4 px-6 font-medium ${activeTab === tab.key ? 'text-white' : 'text-gray-500'}`}
                                     whileHover={{ y: -2 }}
                                     whileTap={{ y: 0 }}
                                     initial={{ opacity: 0, y: 10 }}

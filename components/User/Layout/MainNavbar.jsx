@@ -102,7 +102,7 @@ export default function Navbar() {
           </form>
 
           {/* Icons on the right */}
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
             {/* Cart with badge */}
             <div className="ml-4 relative">
               <Link

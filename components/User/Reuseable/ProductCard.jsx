@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Heart, Star } from "lucide-react";
 import Link from "next/link";
 import { motion } from 'framer-motion'
 
@@ -24,14 +24,24 @@ export const ProductCard = ({ product, imageId }) => {
       transition={{ duration: 0.5 }}
       whileHover={{ y: -20, transition: { duration: 0.2 } }}
     >
+      {/* Heart icon in top right corner */}
+      <div className="absolute top-3 right-3 z-20">
+        <button
+          className="p-2 rounded-full bg-black/30 backdrop-blur-sm hover:bg-red-500 transition-colors"
+          onClick={() => console.log('Favorite clicked')}
+        >
+          <Heart size={18} className="text-white" />
+        </button>
+      </div>
+
       {/* Background gradient circles - positioned at bottom */}
       <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
         <div
-          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+          className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-50 h-50 rounded-full opacity-80 blur-xl"
           style={{ backgroundColor: '#657e5f' }}
         />
         <div
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-50 h-50 rounded-full opacity-80 blur-xl"
           style={{ backgroundColor: '#74488d' }}
         />
       </div>
@@ -101,7 +111,6 @@ export const ProductCard = ({ product, imageId }) => {
             Add Cart
           </motion.button>
         </div>
-
       </div>
     </motion.div>
   );
