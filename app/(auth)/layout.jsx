@@ -11,8 +11,8 @@ import "../globals.css";
 import Image from "next/image";
 import { AuthBg } from "@/utils/image";
 import { checkAuth } from "@/utils/cookie-server";
-import { redirect } from "next/navigation";
 import Link from "next/link";
+import { headers } from "next/headers";
 
 // meta info
 export const metadata = {
@@ -22,7 +22,16 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const auth = await checkAuth();
-  // if(auth) redirect('/')
+  const headersList = headers();
+  const pathname = headersList.get('x-nextjs-pathname') || headersList.get('referer')?.split('?')[0] || '/';
+
+
+  if(pathname.split("/")[pathname.split("/").length - 1] == 'signup'){
+    return(
+      <>{children}</>
+    )
+  }
+
   return (
     <html lang="en">
       <body
@@ -56,7 +65,7 @@ export default async function RootLayout({ children }) {
         </Link>
 
         {/* Centered Content */}
-        <div className="relative scale-[0.85] z-20 text-white max-w-[800px] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">
+        <div className="relative z-20 text-white max-w-[800px] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">
           {children}
         </div>
       </body>

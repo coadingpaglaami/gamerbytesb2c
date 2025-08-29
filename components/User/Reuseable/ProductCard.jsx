@@ -17,7 +17,7 @@ export const ProductCard = ({ product, imageId }) => {
 
   return (
     <motion.div
-      className="rounded-lg overflow-hidden h-full transition-shadow border border-white/20 shadow-lg flex flex-col relative"
+      className="rounded-lg overflow-hidden border border-gray-400 h-full transition-shadow shadow-lg flex flex-col relative"
       initial={{ opacity: 0, scale: 0.9 }}
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true }}
@@ -54,7 +54,7 @@ export const ProductCard = ({ product, imageId }) => {
           <motion.img
             src={imageUrl}
             alt={product.name}
-            className="w-full h-48 object-cover rounded-lg mb-4"
+            className="w-full h-48 object-cover border rounded-lg mb-4"
             whileHover={{ scale: 1.05 }}
             transition={{ duration: 0.3 }}
             loading="lazy"
