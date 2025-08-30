@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from 'framer-motion';
 import React, { useState } from "react";
+import { BASE_API_URL } from "@/utils/static";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,56 +36,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    // Validate form
-    const newErrors = {};
-
-    if (!formData.email) {
-      newErrors.email = ["Email is required"];
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = ["Email is invalid"];
-    }
-
-    if (!formData.password) {
-      newErrors.password = ["Password is required"];
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    setIsLoading(true);
-
-    // Simulate API call delay
-    setTimeout(() => {
-      // Simulate successful login
-      setLoginSuccess(true);
-
-      // Create mock user data
-      const mockUser = {
-        id: 1,
-        name: "Demo User",
-        email: formData.email,
-        avatar: "/avater.webp",
-      };
-
-      // Store mock data in localStorage
-      localStorage.setItem("access_token", "mock_access_token");
-      localStorage.setItem("refresh_token", "mock_refresh_token");
-      localStorage.setItem("user", JSON.stringify(mockUser));
-      localStorage.setItem("isLoggedIn", "true");
-
-      setTimeout(() => {
-        router.push("/");
-      }, 1500);
-
-      setIsLoading(false);
-    }, 1000);
-  };
-
   // const handleSubmit = async (e) => {
   //   e.preventDefault();
 
@@ -92,13 +43,13 @@ export default function LoginPage() {
   //   const newErrors = {};
 
   //   if (!formData.email) {
-  //     newErrors.email = ['Email is required'];
+  //     newErrors.email = ["Email is required"];
   //   } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-  //     newErrors.email = ['Email is invalid'];
+  //     newErrors.email = ["Email is invalid"];
   //   }
 
   //   if (!formData.password) {
-  //     newErrors.password = ['Password is required'];
+  //     newErrors.password = ["Password is required"];
   //   }
 
   //   if (Object.keys(newErrors).length > 0) {
@@ -108,52 +59,102 @@ export default function LoginPage() {
 
   //   setIsLoading(true);
 
-  //   const formdata = new FormData();
+  //   // Simulate API call delay
+  //   setTimeout(() => {
+  //     // Simulate successful login
+  //     setLoginSuccess(true);
 
-  //   try {
-  //     const response = await fetch(`${BASE_API_URL}api/login/`, {
-  //       method: 'POST',
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //       },
-  //       body: JSON.stringify({
-  //         email: formData.email,
-  //         password: formData.password
-  //       })
-  //     });
+  //     // Create mock user data
+  //     const mockUser = {
+  //       id: 1,
+  //       name: "Demo User",
+  //       email: formData.email,
+  //       avatar: "/avater.webp",
+  //     };
 
-  //     const data = await response.json();
+  //     // Store mock data in localStorage
+  //     localStorage.setItem("access_token", "mock_access_token");
+  //     localStorage.setItem("refresh_token", "mock_refresh_token");
+  //     localStorage.setItem("user", JSON.stringify(mockUser));
+  //     localStorage.setItem("isLoggedIn", "true");
 
-  //     if (!response.ok) {
-  //       // Handle API validation errors
-  //       if (data) {
-  //         setErrors(data);
-  //       } else {
-  //         setErrors({ general: ['Something went wrong. Please try again.'] });
-  //       }
-  //       return;
-  //     }
+  //     setTimeout(() => {
+  //       router.push("/");
+  //     }, 1500);
 
-  //     // On successful login
-  //     if (data.message === "Login successful") {
-  //       // Save tokens and user data
-  //       setLoginSuccess(true);
-  //       setTimeout(() => {
-  //         storeTokens(data.token.access, data.token.refresh);
-  //         localStorage.setItem('access_token', data.token.access);
-  //         localStorage.setItem('refresh_token', data.token.refresh);
-  //         localStorage.setItem('user', JSON.stringify(data.user));
-  //         router.push('/');
-  //       }, 2000);
-  //       // Redirect to dashboard or home page
-  //     }
-  //   } catch (error) {
-  //     console.error('Login error:', error);
-  //     setErrors({ general: ['Network error. Please try again.'] });
-  //   } finally {
   //     setIsLoading(false);
-  //   }
+  //   }, 1000);
   // };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Validate form
+    const newErrors = {};
+
+    if (!formData.email) {
+      newErrors.email = ['Email is required'];
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      newErrors.email = ['Email is invalid'];
+    }
+
+    if (!formData.password) {
+      newErrors.password = ['Password is required'];
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setIsLoading(true);
+
+    const formdata = new FormData();
+
+    try {
+      const response = await fetch(`${BASE_API_URL}api/login/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Handle API validation errors
+        if (data) {
+          setErrors(data);
+        } else {
+          setErrors({ general: ['Something went wrong. Please try again.'] });
+        }
+        return;
+      }
+
+      // On successful login
+      if (data.message === "Login successful") {
+        // Save tokens and user data
+        setLoginSuccess(true);
+        setTimeout(() => {
+          storeTokens(data.token.access, data.token.refresh);
+          localStorage.setItem('access_token', data.token.access);
+          localStorage.setItem('refresh_token', data.token.refresh);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          router.push('/');
+        }, 2000);
+        // Redirect to dashboard or home page
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      setErrors({ general: ['Network error. Please try again.'] });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
       <motion.div

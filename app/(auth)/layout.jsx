@@ -22,15 +22,6 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const auth = await checkAuth();
-  const headersList = headers();
-  const pathname = headersList.get('x-nextjs-pathname') || headersList.get('referer')?.split('?')[0] || '/';
-
-
-  if(pathname.split("/")[pathname.split("/").length - 1] == 'signup'){
-    return(
-      <>{children}</>
-    )
-  }
 
   return (
     <html lang="en">
