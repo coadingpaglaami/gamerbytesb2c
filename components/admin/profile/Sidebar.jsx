@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X, Bell, User2, MessageSquare, LogOut, Home } from 'lucide-react';
 import { Logo } from '@/utils/image';
 import Image from 'next/image';
+import { clearTokens } from '@/utils/cookies';
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -109,7 +110,10 @@ const Sidebar = () => {
                         </nav>
 
                         {/* Admin Profile */}
-                        <div className={`mt-auto pt-4 border-t border-gray-700 flex items-center gap-4 ${isCollapsed ? 'justify-center ' : 'justify-start  pl-3'}`}>
+                        <div onClick={()=>{
+                            clearTokens()
+                            window.location.href = '/'
+                        }} className={`mt-auto pt-4 border-t border-gray-700 flex items-center gap-4 ${isCollapsed ? 'justify-center ' : 'justify-start  pl-3'}`}>
                             <LogOut />
                            {!isCollapsed && (
                              <span>Logout</span>

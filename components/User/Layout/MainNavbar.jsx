@@ -1,5 +1,6 @@
 "use client";
 
+import { clearTokens } from "@/utils/cookies";
 import { Logo } from "@/utils/image";
 import {
   Search,
@@ -10,6 +11,7 @@ import {
   Package,
   User as UserIcon,
   Settings,
+  Layers,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -43,6 +45,7 @@ export default function Navbar() {
     localStorage.removeItem("user");
     localStorage.removeItem("isLoggedIn");
     setIsLoggedIn(false);
+    clearTokens()
     setUserData(null);
     setShowDropdown(false);
     router.push("/");
@@ -147,7 +150,7 @@ export default function Navbar() {
 
                   {/* Dropdown menu */}
                   {showDropdown && (
-                    <div className="absolute top-full right-0 mt-2 bg-white rounded-md shadow-lg py-1 z-50">
+                    <div className="absolute top-full right-0 mt-2 min-w-[12rem] bg-white rounded-md shadow-lg py-1 z-50">
                       <div className="px-4 py-2 border-b border-gray-100">
                         <p className="text-sm font-medium text-gray-900">
                           {userData?.name || "User"}
@@ -164,6 +167,16 @@ export default function Navbar() {
                         <UserIcon className="h-4 w-4 mr-2" />
                         Profile
                       </Link>
+                      {userData.role == 'admin' && (
+                        <Link
+                          href="/admin/dashboard"
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          onClick={() => setShowDropdown(false)}
+                        >
+                          <Layers className="h-4 w-4 mr-2" />
+                          Dashboard
+                        </Link>
+                      )}
                       <Link
                         href="/order-history"
                         className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"

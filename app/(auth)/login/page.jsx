@@ -140,10 +140,11 @@ export default function LoginPage() {
         // Save tokens and user data
         setLoginSuccess(true);
         setTimeout(() => {
-          storeTokens(data.token.access, data.token.refresh);
+          storeTokens(data.token.access, data.token.refresh, JSON.stringify(data.user));
           localStorage.setItem('access_token', data.token.access);
           localStorage.setItem('refresh_token', data.token.refresh);
           localStorage.setItem('user', JSON.stringify(data.user));
+          localStorage.setItem("isLoggedIn", "true")
           router.push('/');
         }, 2000);
         // Redirect to dashboard or home page

@@ -2,8 +2,13 @@ import Sidebar from "@/components/admin/Layout/Sidebar";
 import React from "react";
 import "../../globals.css";
 import Header from "@/components/admin/Layout/Header";
+import { checkAuthAdmin } from "@/utils/cookie-server";
+import { redirect } from "next/navigation";
 
-export default function Layout({ children }) {
+export default async function Layout({ children }) {
+  const auth = await checkAuthAdmin();
+
+  if (!auth) redirect('/')
   return (
     <html>
       <body>

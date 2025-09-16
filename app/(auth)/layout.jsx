@@ -13,6 +13,7 @@ import { AuthBg } from "@/utils/image";
 import { checkAuth } from "@/utils/cookie-server";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 // meta info
 export const metadata = {
@@ -23,6 +24,7 @@ export const metadata = {
 export default async function RootLayout({ children }) {
   const auth = await checkAuth();
 
+  if(auth) redirect('/')
   return (
     <html lang="en">
       <body

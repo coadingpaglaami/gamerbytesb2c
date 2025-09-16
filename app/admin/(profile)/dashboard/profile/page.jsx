@@ -1,6 +1,10 @@
 'use client'
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { getTokens } from '@/utils/cookies';
+import { BASE_API_URL } from '@/utils/static';
+import { Loader } from 'lucide-react';
+import { useAdminNotification } from '@/context/AdminNotificationContext';
 
 export default function ProfilePage() {
   const [profileImage, setProfileImage] = useState(null);
@@ -11,8 +15,10 @@ export default function ProfilePage() {
     jobTitle: '',
     bio: ''
   });
+  const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+  const { showMessage } = useAdminNotification();
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -34,32 +40,99 @@ export default function ProfilePage() {
     }));
   };
 
+  async function getAdminProfileInfo() {
+    setLoading(true);
+    try {
+      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"
+        }
+      });
+      
+      if (!res.ok) {
+        throw new Error('Failed to fetch profile');
+      }
+      
+      const data = await res.json();
+      
+      setFormData({
+        firstName: data.first_name || '',
+        lastName: data.last_name || '',
+        jobTitle: data.job_title || '',
+        bio: data.bio || '',
+      });
+      
+      if (data.image_url) {
+        setPreviewImage(data.image_url);
+      }
+      
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      showMessage('error', error.message || "Can't get admin profile");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
+
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      console.log({ ...formData, profileImage });
-      alert('Profile updated successfully!');
+      const form = new FormData();
+      form.append("first_name", formData.firstName);
+      form.append("last_name", formData.lastName);
+      form.append("bio", formData.bio);
+      form.append("job_title", formData.jobTitle);
+
+      if (profileImage) {
+        form.append('image', profileImage);
+      }
+      
+      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
+        method: "PUT",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+        },
+        body: form
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Failed to update profile');
+      }
+
+      const result = await res.json();
+      showMessage('success', 'Profile updated successfully!');
+      getAdminProfileInfo(); // Refresh profile data
+      
     } catch (error) {
       console.error('Error updating profile:', error);
-      alert('Failed to update profile. Please try again.');
+      showMessage('error', error.message || 'Failed to update profile. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  useEffect(() => {
+    getAdminProfileInfo();
+  }, []);
+
+  if (loading) {
+    return <Loader />;
+  }
+
   return (
     <div className="p-6">
       <div className="bg-gray-800 rounded-xl shadow-lg overflow-hidden border border-gray-700">
         {/* Header */}
-        <div className="bg-gradient-to-r border-b border-gray-500 p-6 text-white">
+        <div className=" border-b border-gray-500 p-6 text-white">
           <h5 className="text-3xl font-bold">Profile Settings</h5>
-          <p className="">Manage your personal information and preferences</p>
+          <p className="opacity-90">Manage your personal information and preferences</p>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="p-6 space-y-8">
           {/* Profile Image Section */}
           <div className="flex flex-col md:flex-row items-start gap-8">
@@ -71,9 +144,6 @@ export default function ProfilePage() {
                     alt="Profile" 
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-white text-sm font-medium">Change</span>
-                  </div>
                 </div>
                 <button 
                   type="button"
@@ -195,13 +265,13 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-md hover:from-cyan-700 hover:to-blue-700 transition focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 focus:ring-offset-gray-800 ${isSubmitting ? ' cursor-not-allowed' : ''}`}
+              className={`px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-md hover:from-cyan-700 hover:to-blue-700 transition focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
             >
               {isSubmitting ? (
                 <>
                   <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   Saving...
                 </>

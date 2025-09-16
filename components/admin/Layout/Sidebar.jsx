@@ -7,11 +7,19 @@ import { usePathname } from 'next/navigation';
 import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Logo } from '@/utils/image';
 import Image from 'next/image';
+import { getTokenData, getUser } from '@/utils/cookies';
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
     const pathname = usePathname();
+    const [userData, setUserData] = useState({})
+
+    useEffect(()=>{
+        setUserData((JSON.parse(getUser()?.user)))
+    }, [])
+
+    console.log(userData)
 
     useEffect(() => {
         const handleResize = () => {
@@ -128,8 +136,8 @@ const Sidebar = () => {
                             </div>
                             {!isCollapsed && (
                                 <div className="ml-3">
-                                    <p className="text-sm font-medium">Admin Name</p>
-                                    <p className="text-xs text-gray-400">admin@example.com</p>
+                                    <p className="text-sm font-medium">{userData.name}</p>
+                                    <p className="text-xs text-gray-400">{userData.email}</p>
                                 </div>
                             )}
                         </div>

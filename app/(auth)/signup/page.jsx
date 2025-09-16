@@ -37,6 +37,7 @@ export default function SignupPage() {
   };
 
   const handleSubmit = async (e) => {
+
     e.preventDefault();
 
     // Validate form
@@ -71,25 +72,22 @@ export default function SignupPage() {
       return;
     }
 
-    window.location.href = "/login?signup=success";
-
     setIsLoading(true);
     setErrors({}); // Clear previous errors
 
     try {
+      // Create FormData object
+      const formDataToSend = new FormData();
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('email', formData.email);
+      formDataToSend.append('password', formData.password);
+      formDataToSend.append('confirm_password', formData.confirm_password);
+
       const response = await fetch(`${BASE_API_URL}api/signup/`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-          confirm_password: formData.confirm_password,
-        }),
+        // Remove Content-Type header - browser will set it automatically with boundary
+        body: formDataToSend,
       });
-
       const data = await response.json();
 
       if (!response.ok) {
@@ -127,192 +125,191 @@ export default function SignupPage() {
 
   return (
     <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.6 }}
-  >
-    <motion.h2 
-      className="text-center font-bold text-2xl"
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.2 }}
-    >
-      Create Your Account
-    </motion.h2>
-
-    <AnimatePresence>
-      {errors.general && (
-        <motion.div 
-          className="mt-4 p-3 bg-red-100 text-red-700 rounded"
-          initial={{ opacity: 0, scale: 0.9, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: -10 }}
-          transition={{ type: "spring", stiffness: 500 }}
-        >
-          {errors.general[0]}
-        </motion.div>
-      )}
-    </AnimatePresence>
-
-    <motion.form 
-      className="grid gap-5 mt-6" 
-      onSubmit={handleSubmit}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.3 }}
+      transition={{ duration: 0.6 }}
     >
-      {[
-        { name: 'name', type: 'text', placeholder: 'Enter your full name...', label: 'Full Name' },
-        { name: 'email', type: 'email', placeholder: 'Enter your email...', label: 'Email' },
-        { name: 'password', type: 'password', placeholder: '********', label: 'Password' },
-        { name: 'confirm_password', type: 'password', placeholder: '********', label: 'Confirm Password' }
-      ].map((field, index) => (
-        <motion.label
-          key={field.name}
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4, delay: 0.4 + index * 0.1 }}
-        >
-          <motion.p 
-            className="!text-md mb-2 font-thin"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3, delay: 0.5 + index * 0.1 }}
-          >
-            {field.label}
-          </motion.p>
-          <motion.input
-            type={field.type}
-            name={field.name}
-            value={formData[field.name]}
-            onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-              errors[field.name] ? "border border-red-500" : ""
-            }`}
-            placeholder={field.placeholder}
-            whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
-            transition={{ type: "spring", stiffness: 300 }}
-          />
-          <AnimatePresence>
-            {errors[field.name] && (
-              <motion.p 
-                className="text-red-500 text-sm mt-1"
-                initial={{ opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -5 }}
-                transition={{ duration: 0.3 }}
-              >
-                {errors[field.name][0]}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </motion.label>
-      ))}
-
-      <motion.label 
-        className="flex items-start gap-2 text-sm mt-2"
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, delay: 0.8 }}
+      <motion.h2
+        className="text-center font-bold text-2xl"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <motion.input
-          type="checkbox"
-          checked={termsAgreed}
-          onChange={(e) => setTermsAgreed(e.target.checked)}
-          className="mt-1"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-        />
-        <span className="text-white/80">
-          I agree to the{" "}
-          <Link href="/terms" className="underline">
-            Terms and Conditions
-          </Link>
-        </span>
-      </motion.label>
+        Create Your Account
+      </motion.h2>
 
       <AnimatePresence>
-        {errors.terms && (
-          <motion.p 
-            className="text-red-500 text-sm -mt-3"
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
-            transition={{ duration: 0.3 }}
+        {errors.general && (
+          <motion.div
+            className="mt-4 p-3 bg-red-100 text-red-700 rounded"
+            initial={{ opacity: 0, scale: 0.9, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -10 }}
+            transition={{ type: "spring", stiffness: 500 }}
           >
-            {errors.terms[0]}
-          </motion.p>
+            {errors.general[0]}
+          </motion.div>
         )}
       </AnimatePresence>
 
-      <motion.button
-        type="submit"
-        className="btn !w-full mt-2 flex justify-center items-center"
-        disabled={isLoading}
+      <motion.form
+        className="grid gap-5 mt-6"
+        onSubmit={handleSubmit}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.9 }}
-        whileHover={{ 
-          scale: 1.02,
-          boxShadow: "0 10px 30px rgba(0,0,0,0.2)"
-        }}
-        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
       >
-        {isLoading ? "Loading..." : "Sign Up"}
-      </motion.button>
-    </motion.form>
+        {[
+          { name: 'name', type: 'text', placeholder: 'Enter your full name...', label: 'Full Name' },
+          { name: 'email', type: 'email', placeholder: 'Enter your email...', label: 'Email' },
+          { name: 'password', type: 'password', placeholder: '********', label: 'Password' },
+          { name: 'confirm_password', type: 'password', placeholder: '********', label: 'Confirm Password' }
+        ].map((field, index) => (
+          <motion.label
+            key={field.name}
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.4 + index * 0.1 }}
+          >
+            <motion.p
+              className="!text-md mb-2 font-thin"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3, delay: 0.5 + index * 0.1 }}
+            >
+              {field.label}
+            </motion.p>
+            <motion.input
+              type={field.type}
+              name={field.name}
+              value={formData[field.name]}
+              onChange={handleChange}
+              className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors[field.name] ? "border border-red-500" : ""
+                }`}
+              placeholder={field.placeholder}
+              whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
+              transition={{ type: "spring", stiffness: 300 }}
+            />
+            <AnimatePresence>
+              {errors[field.name] && (
+                <motion.p
+                  className="text-red-500 text-sm mt-1"
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {errors[field.name][0]}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </motion.label>
+        ))}
 
-    {/* Divider */}
-    <motion.div 
-      className="flex items-center gap-3 my-4"
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, delay: 1 }}
-    >
-      <hr className="flex-grow border-white" />
-      <span className="text-sm text-white">OR</span>
-      <hr className="flex-grow border-white" />
-    </motion.div>
+        <motion.label
+          className="flex items-start gap-2 text-sm mt-2"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.8 }}
+        >
+          <motion.input
+            type="checkbox"
+            checked={termsAgreed}
+            onChange={(e) => setTermsAgreed(e.target.checked)}
+            className="mt-1"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+          />
+          <span className="text-white/80">
+            I agree to the{" "}
+            <Link href="/terms" className="underline">
+              Terms and Conditions
+            </Link>
+          </span>
+        </motion.label>
 
-    {/* Social Buttons */}
-    <motion.div 
-      className="flex gap-4 justify-center items-center py-4"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 1.1 }}
-    >
-      <motion.div 
-        className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-        whileHover={{ scale: 1.1, y: -2 }}
-        whileTap={{ scale: 0.95 }}
-        initial={{ opacity: 0, scale: 0 }}
+        <AnimatePresence>
+          {errors.terms && (
+            <motion.p
+              className="text-red-500 text-sm -mt-3"
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.3 }}
+            >
+              {errors.terms[0]}
+            </motion.p>
+          )}
+        </AnimatePresence>
+
+        <motion.button
+          type="submit"
+          className="btn !w-full mt-2 flex justify-center items-center"
+          disabled={isLoading}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.9 }}
+          whileHover={{
+            scale: 1.02,
+            boxShadow: "0 10px 30px rgba(0,0,0,0.2)"
+          }}
+          whileTap={{ scale: 0.98 }}
+        >
+          {isLoading ? "Loading..." : "Sign Up"}
+        </motion.button>
+      </motion.form>
+
+      {/* Divider */}
+      <motion.div
+        className="flex items-center gap-3 my-4"
+        initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, delay: 1 }}
       >
-        <Icon icon="flat-color-icons:google" width="35" height="35" />
+        <hr className="flex-grow border-white" />
+        <span className="text-sm text-white">OR</span>
+        <hr className="flex-grow border-white" />
       </motion.div>
-      <motion.div 
-        className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-        whileHover={{ scale: 1.1, y: -2 }}
-        whileTap={{ scale: 0.95 }}
-        initial={{ opacity: 0, scale: 0 }}
-        animate={{ opacity: 1, scale: 1 }}
-      >
-        <Icon icon="logos:apple" width="35" height="35" />
-      </motion.div>
-    </motion.div>
 
-    {/* Login link */}
-    <motion.p 
-      className="text-center text-sm"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 1.4 }}
-    >
-      Already have an account?{" "}
-      <Link href="/login" className="text-green">
-        Sign in
-      </Link>
-    </motion.p>
-  </motion.div>
+      {/* Social Buttons */}
+      <motion.div
+        className="flex gap-4 justify-center items-center py-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 1.1 }}
+      >
+        <motion.div
+          className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+          whileHover={{ scale: 1.1, y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          <Icon icon="flat-color-icons:google" width="35" height="35" />
+        </motion.div>
+        <motion.div
+          className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+          whileHover={{ scale: 1.1, y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          <Icon icon="logos:apple" width="35" height="35" />
+        </motion.div>
+      </motion.div>
+
+      {/* Login link */}
+      <motion.p
+        className="text-center text-sm"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 1.4 }}
+      >
+        Already have an account?{" "}
+        <Link href="/login" className="text-green">
+          Sign in
+        </Link>
+      </motion.p>
+    </motion.div>
   );
 }
