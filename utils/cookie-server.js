@@ -1,6 +1,6 @@
 // utils/ssrAuth.js
 import { cookies } from 'next/headers'
-import {jwtDecode} from 'jwt-decode'
+import { jwtDecode } from 'jwt-decode'
 
 async function isTokenValid(token) {
     try {
@@ -48,14 +48,14 @@ export async function checkAuthAdmin() {
 
     console.log(userData.role)
 
-    if(userData.role != 'admin') return false
+    if (userData.role != 'admin') return false
 
     return isAccessValid || isRefreshValid
 }
 
 export async function getUserTokens() {
     const cookieStore = await cookies()
-    
+
     return {
         access_token: cookieStore.get('access_token')?.value || null,
         refresh_token: cookieStore.get('refresh_token')?.value || null

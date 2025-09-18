@@ -48,7 +48,7 @@ export default function Navbar() {
     <nav className="fixed mx-auto top-0 left-0 right-0 z-50 py-2 bg-[#963EC8]">
       <div className="mx-auto px-4 max-w-[1920px] sm:px-6 lg:px-8">
         {/* Desktop Layout */}
-        <div className="hidden md:flex items-center justify-between h-16">
+        <div className="hidden md:flex items-center justify-between h-16 gap-5">
           {/* Logo on the left */}
           <div className="flex-shrink-0">
             <Link href="/" className="flex items-center space-x-4">
@@ -149,7 +149,7 @@ export default function Navbar() {
 
         {/* Mobile Layout */}
         <div className="md:hidden">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-16 gap-5">
             {/* Logo */}
             <div className="flex-shrink-0">
               <Link href="/" className="flex items-center space-x-4">

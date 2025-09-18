@@ -36,14 +36,37 @@ export default function ProductManagementPage() {
   // Product form state
   const [productData, setProductData] = useState({
     title: '',
-    code: '',
     category: '',
-    colors: [],
-    stock: 0,
-    status: 'active',
+    code: '',
     price: 0,
-    description: ''
+    discount: 0,
+    status: 'active',
+    stock: 0,
+    colors: [],
+    description: '',
+    productType: 'regular', // 'regular' or 'limitedDeal'
+    dealPrice: 0,
+    regularPriceAfterDeal: 0,
+    dealDays: 0,
+    dealHours: 0,
+    dealMinutes: 0
   });
+
+  const [newCategoryIconFile, setNewCategoryIconFile] = useState(null);
+  const [newCategoryIconPreview, setNewCategoryIconPreview] = useState('');
+
+  const handleIconUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        alert('File size must be less than 2MB');
+        return;
+      }
+
+      setNewCategoryIconFile(file);
+      setNewCategoryIconPreview(URL.createObjectURL(file));
+    }
+  };
 
   // Fetch products
   const getProducts = async (page = 1) => {
@@ -928,21 +951,62 @@ export default function ProductManagementPage() {
                         </div>
 
                         {showNewCategoryInput && (
-                          <div className="flex gap-2 mt-2">
-                            <input
-                              type="text"
-                              value={newCategoryName}
-                              onChange={(e) => setNewCategoryName(e.target.value)}
-                              placeholder="Enter new category name"
-                              className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                            />
-                            <button
-                              type="button"
-                              onClick={handleCreateCategory}
-                              className="px-3 py-2 bg-[#41E3E6] text-gray-900 rounded-md hover:bg-[#38C8CB] transition-colors font-medium"
-                            >
-                              Create
-                            </button>
+                          <div className="space-y-3 mt-2 p-4 bg-gray-750 rounded-lg border border-gray-600">
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={newCategoryName}
+                                onChange={(e) => setNewCategoryName(e.target.value)}
+                                placeholder="Enter new category name"
+                                className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleCreateCategory}
+                                className="px-3 py-2 bg-[#41E3E6] text-gray-900 rounded-md hover:bg-[#38C8CB] transition-colors font-medium"
+                              >
+                                Create
+                              </button>
+                            </div>
+
+                            {/* Icon Upload */}
+                            <div className="space-y-2">
+                              <label className="block text-sm font-medium text-gray-300">
+                                Category Icon
+                              </label>
+
+                              <div className="flex items-center gap-3">
+                                {/* Icon Preview */}
+                                {newCategoryIconPreview ? (
+                                  <div className="flex items-center justify-center w-12 h-12 bg-gray-700 rounded-md border border-gray-600 overflow-hidden">
+                                    <img
+                                      src={newCategoryIconPreview}
+                                      alt="Category icon"
+                                      className="w-8 h-8 object-contain"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-center w-12 h-12 bg-gray-700 rounded-md border border-gray-600 text-gray-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                      <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                    </svg>
+                                  </div>
+                                )}
+
+                                {/* Upload Button */}
+                                <label className="px-3 py-2 bg-gray-600 text-gray-300 rounded-md hover:bg-gray-500 transition-colors cursor-pointer">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleIconUpload}
+                                    className="hidden"
+                                  />
+                                  Upload Icon
+                                </label>
+
+                                <span className="text-xs text-gray-400">PNG, JPG up to 2MB</span>
+                              </div>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -972,6 +1036,39 @@ export default function ProductManagementPage() {
                     </div>
                   </div>
 
+                  {/* Product Type */}
+                  <div className="space-y-4">
+                    <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
+                      Product Type
+                    </h4>
+
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="productType"
+                          value="regular"
+                          checked={productData.productType === 'regular'}
+                          onChange={() => setProductData({ ...productData, productType: 'regular' })}
+                          className="text-[#41E3E6] focus:ring-[#41E3E6]"
+                        />
+                        <span className="text-gray-300">Regular Product</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="productType"
+                          value="limitedDeal"
+                          checked={productData.productType === 'limitedDeal'}
+                          onChange={() => setProductData({ ...productData, productType: 'limitedDeal' })}
+                          className="text-[#41E3E6] focus:ring-[#41E3E6]"
+                        />
+                        <span className="text-gray-300">Limited Time Deal</span>
+                      </label>
+                    </div>
+                  </div>
+
                   {/* Pricing & Stock */}
                   <div className="space-y-4">
                     <h4 className="text-lg font-medium text-gray-200 border-b border-gray-700 pb-2">
@@ -998,6 +1095,26 @@ export default function ProductManagementPage() {
                       </div>
 
                       <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          Discount (%)
+                        </label>
+                        <div className="relative">
+                          <span className="absolute right-3 top-2 text-gray-400">%</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={productData.discount || 0}
+                            onChange={(e) => setProductData({
+                              ...productData,
+                              discount: parseInt(e.target.value) || 0
+                            })}
+                            className="w-full pr-10 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
                         <label className="block text-sm font-medium text-gray-300 mb-2">Status</label>
                         <select
                           value={productData.status}
@@ -1008,20 +1125,119 @@ export default function ProductManagementPage() {
                           <option value="inactive">Inactive</option>
                         </select>
                       </div>
+                    </div>
 
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Stock <span className="text-red-400">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={productData.stock}
-                          onChange={(e) => setProductData({ ...productData, stock: parseInt(e.target.value) || 0 })}
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                          required
-                        />
+                    {/* Limited Deal Pricing */}
+                    {productData.productType === 'limitedDeal' && (
+                      <div className="mt-4 p-4 bg-gray-750 rounded-lg border border-gray-600">
+                        <h5 className="text-md font-medium text-gray-200 mb-3">Limited Deal Pricing</h5>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              Deal Price <span className="text-red-400">*</span>
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-2 text-gray-400">$</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={productData.dealPrice || ''}
+                                onChange={(e) => setProductData({
+                                  ...productData,
+                                  dealPrice: parseFloat(e.target.value) || 0
+                                })}
+                                className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                                required
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              Regular Price After Deal
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-2 text-gray-400">$</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={productData.regularPriceAfterDeal || productData.price}
+                                onChange={(e) => setProductData({
+                                  ...productData,
+                                  regularPriceAfterDeal: parseFloat(e.target.value) || 0
+                                })}
+                                className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-4">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Deal Duration
+                          </label>
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Days</label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={productData.dealDays || 0}
+                                onChange={(e) => setProductData({
+                                  ...productData,
+                                  dealDays: parseInt(e.target.value) || 0
+                                })}
+                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Hours</label>
+                              <input
+                                type="number"
+                                min="0"
+                                max="23"
+                                value={productData.dealHours || 0}
+                                onChange={(e) => setProductData({
+                                  ...productData,
+                                  dealHours: parseInt(e.target.value) || 0
+                                })}
+                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Minutes</label>
+                              <input
+                                type="number"
+                                min="0"
+                                max="59"
+                                value={productData.dealMinutes || 0}
+                                onChange={(e) => setProductData({
+                                  ...productData,
+                                  dealMinutes: parseInt(e.target.value) || 0
+                                })}
+                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              />
+                            </div>
+                          </div>
+                        </div>
                       </div>
+                    )}
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Stock <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={productData.stock}
+                        onChange={(e) => setProductData({ ...productData, stock: parseInt(e.target.value) || 0 })}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                        required
+                      />
                     </div>
                   </div>
 

@@ -1,6 +1,10 @@
 'use client'
 
-import React, { useState, useRef } from 'react';
+import Loader from '@/components/Loader';
+import { useAdminNotification } from '@/context/AdminNotificationContext';
+import { getTokens } from '@/utils/cookies';
+import { BASE_API_URL } from '@/utils/static';
+import React, { useState, useRef, useEffect } from 'react';
 
 export default function ProfilePage() {
   const [profileImage, setProfileImage] = useState(null);
@@ -14,6 +18,8 @@ export default function ProfilePage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+  const { showMessage } = useAdminNotification()
+  const [loading, setLoading] = useState(true);
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -35,22 +41,92 @@ export default function ProfilePage() {
     }));
   };
 
+  async function getAdminProfileInfo() {
+    setLoading(true);
+    try {
+      const res = await fetch(BASE_API_URL + "api/company-profile/1/", {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch profile');
+      }
+
+      const data = await res.json();
+
+      setFormData({
+
+        companyName: data.company_name || '',
+        industryType: data.industry_type || '',
+        email: data.company_email || '',
+        phone: data.company_phone || '',
+        address: data.company_address || ''
+      });
+
+      if (data.image) {
+        setPreviewImage(data.image);
+      }
+
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      showMessage('error', error.message || "Can't get admin profile");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
+
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      console.log({ ...formData, profileImage });
-      alert('Profile updated successfully!');
+      const form = new FormData();
+      form.append("company_name", formData.companyName);
+      form.append("industry_type", formData.industryType);
+      form.append("company_email", formData.email);
+      form.append("company_address", formData.address);
+
+      if (profileImage) {
+        form.append('image', profileImage);
+      }
+
+      const res = await fetch(BASE_API_URL + "api/company-profile/1/", {
+        method: "PATCH",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+        },
+        body: form
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Failed to update profile');
+      }
+
+      const result = await res.json();
+      showMessage('success', 'Profile updated successfully!');
+      getAdminProfileInfo(); // Refresh profile data
+
     } catch (error) {
       console.error('Error updating profile:', error);
-      alert('Failed to update profile. Please try again.');
+      showMessage('error', error.message || 'Failed to update profile. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    console.log("hello world")
+    getAdminProfileInfo();
+  }, []);
+
+  if (loading) {
+    return <Loader />;
+  }
 
   return (
     <div className="p-6">
@@ -60,23 +136,20 @@ export default function ProfilePage() {
           <h5 className="text-3xl font-bold">Company Settings</h5>
           <p className="">Manage your company information and preferences</p>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="p-6 space-y-8">
           {/* Profile Image Section */}
           <div className="flex flex-col md:flex-row items-start gap-8">
             <div className="flex flex-col items-center">
               <div className="relative group">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-gray-700 shadow-lg relative">
-                  <img 
-                    src={previewImage || "https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?ixlib=rb-1.2.1&auto=format&fit=crop&w=300&q=80"} 
-                    alt="Profile" 
+                  <img
+                    src={previewImage || "https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?ixlib=rb-1.2.1&auto=format&fit=crop&w=300&q=80"}
+                    alt="Profile"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-white text-sm font-medium">Change</span>
-                  </div>
                 </div>
-                <button 
+                <button
                   type="button"
                   onClick={() => fileInputRef.current.click()}
                   className="absolute -bottom-2 -right-2 bg-cyan-500 text-white rounded-full p-2 hover:bg-cyan-600 transition-all shadow-md hover:shadow-lg"
@@ -86,8 +159,8 @@ export default function ProfilePage() {
                     <path fillRule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
                   </svg>
                 </button>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   ref={fileInputRef}
                   onChange={handleImageChange}
                   className="hidden"
@@ -95,12 +168,12 @@ export default function ProfilePage() {
                 />
               </div>
             </div>
-            
+
             <div className="flex-1">
               <h5 className="text-xl font-semibold text-gray-200">Company Logo</h5>
               <p className="text-gray-400">We recommend using an image of at least 300x300 pixels in .jpg or .png format</p>
               <div className="mt-4 flex gap-3">
-                <button 
+                <button
                   type="button"
                   onClick={() => fileInputRef.current.click()}
                   className="px-4 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 hover:bg-gray-600 transition"
@@ -108,7 +181,7 @@ export default function ProfilePage() {
                   Upload New
                 </button>
                 {previewImage && (
-                  <button 
+                  <button
                     type="button"
                     onClick={() => {
                       setPreviewImage(null);
@@ -129,7 +202,7 @@ export default function ProfilePage() {
           {/* Personal Information */}
           <div className="space-y-6">
             <h4 className="text-xl font-semibold text-gray-200">Company Name</h4>
-            
+
             {/* Name Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>

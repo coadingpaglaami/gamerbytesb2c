@@ -33,6 +33,12 @@ export const clearTokens = () => {
     Cookies.remove('access_token')
     Cookies.remove('refresh_token')
     Cookies.remove('user')
+    Cookies.remove("isLoggedIn")
+
+    localStorage.removeItem("access_token")
+    localStorage.removeItem("refresh_token")
+    localStorage.removeItem("user")
+    localStorage.removeItem("isLoggedIn")
 }
 
 

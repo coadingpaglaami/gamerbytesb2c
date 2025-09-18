@@ -3,8 +3,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
-import { Loader } from 'lucide-react';
 import { useAdminNotification } from '@/context/AdminNotificationContext';
+import Loader from '@/components/Loader';
 
 export default function ProfilePage() {
   const [profileImage, setProfileImage] = useState(null);
@@ -43,7 +43,7 @@ export default function ProfilePage() {
   async function getAdminProfileInfo() {
     setLoading(true);
     try {
-      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
+      const res = await fetch(BASE_API_URL + "api/admin-profiles/2/", {
         method: "GET",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,
@@ -91,7 +91,7 @@ export default function ProfilePage() {
         form.append('image', profileImage);
       }
       
-      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
+      const res = await fetch(BASE_API_URL + "api/admin-profiles/2/", {
         method: "PUT",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,

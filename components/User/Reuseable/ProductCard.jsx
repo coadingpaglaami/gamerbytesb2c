@@ -1,18 +1,96 @@
 import { Heart, Star } from "lucide-react";
 import Link from "next/link";
-import { motion } from 'framer-motion'
+import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { getTokens } from "@/utils/cookies";
+import { BASE_API_URL } from "@/utils/static";
+import { useUserNotification } from "@/context/UserNotificationContext";
 
 export const ProductCard = ({ product, imageId }) => {
   // Generate random image URL between 1-15
-  const imageUrl = `/products-image/${imageId}.jpg`;
+  const imageUrl = product.image ;
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
+  const { showMessage } = useUserNotification()
 
   async function addToCart() {
-    //todo
-    window.location.href = "/cart";
+    setIsAddingToCart(true);
+    try {
+      // Get access token (you'll need to implement getTokens() function)
+      const tokens = getTokens(); // This should be implemented in your auth context
+      const accessToken = tokens?.access_token;
+
+      if (!accessToken) {
+        // Redirect to login if not authenticated
+        window.location.href = "/login";
+        return;
+      }
+
+      const response = await fetch(BASE_API_URL + 'api/cart/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          product_id: product.id.toString(),
+          quantity: 1
+        })
+      });
+
+      if (response.ok) {
+        // Show success feedback (you could add a toast notification here)
+        console.log('Product added to cart successfully');
+        showMessage("success", 'Product added to cart successfully')
+
+      } else {
+        const error = await response.json()
+        console.log(error.detail[0])
+        throw new Error(error.detail[0] || 'Failed to add product to cart');
+      }
+    } catch (error) {
+      showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
+    } finally {
+      setIsAddingToCart(false);
+    }
   }
+
   async function buyNow() {
-    //todo
-    window.location.href = "/cart";
+    setIsBuyingNow(true);
+    try {
+      // First add to cart
+      const tokens = getTokens();
+      const accessToken = tokens?.access_token;
+
+      if (!accessToken) {
+        window.location.href = "/login";
+        return;
+      }
+
+      const response = await fetch(BASE_API_URL + 'api/cart/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          product_id: product.id.toString(),
+          quantity: 1
+        })
+      });
+
+      if (response.ok) {
+        // Then redirect to cart page
+        window.location.href = "/cart";
+      } else {
+        throw new Error('Failed to add product to cart');
+      }
+    } catch (error) {
+      console.error('Error in buy now:', error);
+      alert('Failed to process your request. Please try again.');
+    } finally {
+      setIsBuyingNow(false);
+    }
   }
 
   return (
@@ -54,7 +132,7 @@ export const ProductCard = ({ product, imageId }) => {
           <motion.img
             src={imageUrl}
             alt={product.name}
-            className="w-full h-48 object-cover border rounded-lg mb-4"
+            className="w-full h-48 object-contain border rounded-lg mb-4"
             whileHover={{ scale: 1.05 }}
             transition={{ duration: 0.3 }}
             loading="lazy"
@@ -86,9 +164,16 @@ export const ProductCard = ({ product, imageId }) => {
               <span className="text-lg font-bold text-white">
                 ${product.price.toFixed(2)}
               </span>
-              <span className="ml-2 text-sm text-gray-300 line-through">
-                -{product.discount}%
-              </span>
+              {product.originalPrice && (
+                <span className="ml-2 text-sm text-gray-300 line-through">
+                  ${product.originalPrice.toFixed(2)}
+                </span>
+              )}
+              {product.discount > 0 && (
+                <span className="ml-2 text-sm text-green-400">
+                  -{product.discount}%
+                </span>
+              )}
             </div>
           </div>
         </Link>
@@ -96,19 +181,35 @@ export const ProductCard = ({ product, imageId }) => {
         <div className="flex flex-col sm:flex-row gap-2 mt-auto">
           <motion.button
             onClick={buyNow}
-            className="btn !w-full sm:w-1/2 py-2 text-sm font-medium"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            disabled={isBuyingNow}
+            className="btn !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            whileHover={{ scale: isBuyingNow ? 1 : 1.05 }}
+            whileTap={{ scale: isBuyingNow ? 1 : 0.95 }}
           >
-            Buy Now
+            {isBuyingNow ? (
+              <div className="flex items-center justify-center">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                Processing...
+              </div>
+            ) : (
+              'Buy Now'
+            )}
           </motion.button>
           <motion.button
             onClick={addToCart}
-            className="btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            disabled={isAddingToCart}
+            className="btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            whileHover={{ scale: isAddingToCart ? 1 : 1.05 }}
+            whileTap={{ scale: isAddingToCart ? 1 : 0.95 }}
           >
-            Add Cart
+            {isAddingToCart ? (
+              <div className="flex items-center justify-center">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                Adding...
+              </div>
+            ) : (
+              'Add Cart'
+            )}
           </motion.button>
         </div>
       </div>

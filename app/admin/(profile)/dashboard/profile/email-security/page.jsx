@@ -1,16 +1,22 @@
 'use client'
 
-import React, { useState } from 'react';
+import Loader from '@/components/Loader';
+import { useAdminNotification } from '@/context/AdminNotificationContext';
+import { getTokens } from '@/utils/cookies';
+import { BASE_API_URL } from '@/utils/static';
+import React, { useEffect, useState } from 'react';
 
 export default function AccountSettingsPage() {
-  // Email states
+ // Email states
   const [emailData, setEmailData] = useState({
-    primary: 'user@example.com',
+    primary: '',
     backup: '',
     marketing: true,
     productUpdates: true,
     securityAlerts: true
   });
+
+  const [loading, setLoading] = useState(true)
 
   // Password states
   const [passwordData, setPasswordData] = useState({
@@ -22,6 +28,7 @@ export default function AccountSettingsPage() {
   const [isEmailSaving, setIsEmailSaving] = useState(false);
   const [isPasswordSaving, setIsPasswordSaving] = useState(false);
 
+  const {showMessage} = useAdminNotification();
   const handleEmailChange = (e) => {
     const { name, value, type, checked } = e.target;
     setEmailData(prev => ({
@@ -29,6 +36,55 @@ export default function AccountSettingsPage() {
       [name]: type === 'checkbox' ? checked : value
     }));
   };
+
+  async function handleUpdateBackupEmail() {
+    setLoading(true)
+    try {
+      const response = await fetch(BASE_API_URL + 'api/email-preferences/', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getTokens().access_token}`
+        },
+        body: JSON.stringify({
+          backup_email: emailData.backup
+        })
+      });
+      const data = await response.json();
+      if (response.status !== 200) throw new Error(data.detail || 'Failed to update email preferences');
+        getPrimaryBackupEmails()
+
+    } catch (error) {
+      console.log(error)
+    }finally{
+      setLoading(false)
+    }
+  }
+
+  async function getPrimaryBackupEmails() {
+    setLoading(true)
+    try {
+      const response = await fetch(BASE_API_URL + 'api/email-preferences/', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getTokens().access_token}`
+        }
+      });
+
+      const data = await response.json();
+      if (response.status !== 200) throw new Error(data.detail || 'Failed to fetch email preferences');
+      setEmailData((prev) => ({
+        ...prev,
+        primary: data.primary_email || '',
+        backup: data.backup_email || '',
+      }));
+    } catch (error) {
+      console.log(error)
+    }finally{
+      setLoading(false)
+    }
+  }
 
   const handlePasswordChange = (e) => {
     const { name, value } = e.target;
@@ -41,7 +97,7 @@ export default function AccountSettingsPage() {
   const saveEmailPreferences = async (e) => {
     e.preventDefault();
     setIsEmailSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
+    await handleUpdateBackupEmail(e)
     setIsEmailSaving(false);
     // In a real app, you would show a success message here
   };
@@ -49,11 +105,48 @@ export default function AccountSettingsPage() {
   const updatePassword = async (e) => {
     e.preventDefault();
     setIsPasswordSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
-    setPasswordData({ current: '', new: '', confirm: '' });
+    setLoading(true)
+
+    try {
+      const response = await fetch(BASE_API_URL + 'api/change-password/', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getTokens().access_token}`
+        },
+        body: JSON.stringify({
+          current_password: passwordData.current,
+          new_password: passwordData.new,
+          confirm_new_password: passwordData.confirm
+        })
+      });
+      const data = await response.json();
+      if (response.status !== 200) alert(data.current_password)
+      else {
+        showMessage("success", 'Password updated successfully', 'success');
+        setPasswordData({ current: '', new: '', confirm: '' });
+      }
+    } catch (error) {
+      console.log(error)
+    }finally{
+      setLoading(false)
+    }
+
+    // setPasswordData({ current: '', new: '', confirm: '' });
     setIsPasswordSaving(false);
     // In a real app, you would show a success message here
   };
+
+
+
+
+  useEffect(() => {
+    getPrimaryBackupEmails()
+  }, [])
+
+  if(loading){
+   return <Loader />
+  }
 
   return (
     <div className="p-4 space-y-6">
@@ -71,12 +164,13 @@ export default function AccountSettingsPage() {
               </label>
               <input
                 type="email"
+                disabled
                 id="primaryEmail"
                 name="primary"
                 value={emailData.primary}
                 onChange={handleEmailChange}
                 required
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-gray-200 focus:outline-none focus:ring-1 focus:ring-[#41E3E6]"
+                className="w-full px-3 py-2 bg-gray-700 !text-gray-400 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-[#41E3E6]"
               />
             </div>
 

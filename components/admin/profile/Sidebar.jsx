@@ -113,7 +113,7 @@ const Sidebar = () => {
                         <div onClick={()=>{
                             clearTokens()
                             window.location.href = '/'
-                        }} className={`mt-auto pt-4 border-t border-gray-700 flex items-center gap-4 ${isCollapsed ? 'justify-center ' : 'justify-start  pl-3'}`}>
+                        }} className={`mt-auto cursor-pointer pt-4 border-t border-gray-700 flex items-center gap-4 ${isCollapsed ? 'justify-center ' : 'justify-start  pl-3'}`}>
                             <LogOut />
                            {!isCollapsed && (
                              <span>Logout</span>
