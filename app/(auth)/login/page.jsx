@@ -128,10 +128,12 @@ export default function LoginPage() {
       if (!response.ok) {
         // Handle API validation errors
         if (data) {
-          setErrors(data);
+          setErrors({general: data.non_field_errors});
         } else {
           setErrors({ general: ['Something went wrong. Please try again.'] });
         }
+
+        console.log(errors)
         return;
       }
 
@@ -148,6 +150,8 @@ export default function LoginPage() {
           router.push('/');
         }, 2000);
         // Redirect to dashboard or home page
+      }else{
+        setErrors({password: data.non_field_errors[0]})
       }
     } catch (error) {
       console.error('Login error:', error);

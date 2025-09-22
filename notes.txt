@@ -1,0 +1,20 @@
+need backend implementation
+
+1. promotion routes
+3. after product update it send color as a string not array
+4. product update new image add and delete previuously added image issue
+5. featrued product in landing page
+7. landing page customer review
+8. buy now need to get shipping id from backend instead of full shipping details
+9. proifle update not working error: {"detail":"Error updating profile: 'list' object has no attribute 'name'"}
+10. cart item delete gives 500 status but it deletes the cart item. but it should give me 200 after the cart item is deleted
+11. coupon
+12. google, facebook login
+13. ai chatbot
+14. product management searching filter issue
+15. admin personal profile + company profile id issue
+16. user messaging log with admin
+17. admin reply will send user id not message id in message and messaging logs formate. don't send anything on the replies array. all messages log will be individual object in reponse array
+18. unsupported media type json error while adding to cart
+19. review name not comming
+20. wishlist true/false getting from product data get

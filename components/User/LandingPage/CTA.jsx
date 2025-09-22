@@ -1,94 +1,221 @@
 'use client'
 
-import { CTABg } from "@/utils/image";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
-import {motion} from 'framer-motion'
-
+import { motion } from 'framer-motion'
+import { useEffect, useState } from "react";
+import { useUserNotification } from "@/context/UserNotificationContext";
+import { getUserData } from "@/utils/cookies";
 
 export default function CTA() {
-    return (
-        <motion.div 
-  className="relative py-48 h-fit flex items-center overflow-hidden"
-  initial={{ opacity: 0 }}
-  whileInView={{ opacity: 1 }}
-  viewport={{ once: true }}
-  transition={{ duration: 0.8 }}
->
-  {/* Background image */}
-  <motion.div
-    initial={{ scale: 1.1 }}
-    whileInView={{ scale: 1 }}
-    viewport={{ once: true }}
-    transition={{ duration: 1.2, ease: "easeOut" }}
-    className="absolute z-0 w-full h-full"
-  >
-    <Image
-      className="w-full h-full object-cover"
-      src={CTABg}
-      alt="Game Bytes Hero Section Background Image"
-      fill
-      priority
-    />
-  </motion.div>
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const { promotionData, setPromotionData, updatePromotion } = useUserNotification()
+  const [previewImage, setPreviewImage] = useState(null)
 
-  {/* Color overlay */}
-  <motion.div
-    initial={{ opacity: 0 }}
-    whileInView={{ opacity: 1 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.8 }}
-    className="absolute z-1 w-full h-full bg-black/10"
-  ></motion.div>
+  useEffect(() => {
+    const data = getUserData();
+    setIsAdmin(data?.role == 'admin');
+  }, []);
 
-  {/* Content overlay */}
-  <motion.div 
-    className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.8, delay: 0.2 }}
-  >
-    <div className="max-w-2xl grid gap-6 px-4">
-      <motion.h1 
-        className="font-bold leading-tight"
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
+  const handleSave = () => {
+    // Save content to backend or state management
+    updatePromotion()
+    setIsEditing(false);
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPromotionData({ ...promotionData, hero_image_2: file });
+        setPreviewImage(e.target.result)
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <motion.div 
+      className="relative py-48 h-fit flex items-center overflow-hidden"
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.8 }}
+    >
+      {isAdmin && (
+        <motion.button
+          className="absolute bottom-4 right-4 z-20 bg-primary text-white p-2 rounded-full shadow-lg hover:bg-opacity-90 transition-colors"
+          onClick={() => setIsEditing(true)}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          aria-label="Edit content"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </motion.button>
+      )}
+
+      {/* Background image */}
+      <motion.div
+        initial={{ scale: 1.1 }}
+        whileInView={{ scale: 1 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.4 }}
+        transition={{ duration: 1.2, ease: "easeOut" }}
+        className="absolute z-0 w-full h-full"
       >
-        <span className="text-white">GAMING GEAR </span>
-        <motion.span 
-          className="text-green"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.6 }}
-        >ADD-ONS</motion.span>
-      </motion.h1>
-      <motion.p 
-        className="text-lg text-white"
+        <img
+          className="w-full h-full object-cover"
+          src={previewImage || promotionData.hero_image_2 || "/landing-page/cta.jpg"}
+          alt="Game Bytes CTA Section Background Image"
+          fill
+          priority
+        />
+      </motion.div>
+
+      {/* Color overlay */}
+      <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.8 }}
-      >
-        Enjoy up to 60% off across all categories.
-      </motion.p>
-      <motion.button 
-        className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
-        initial={{ opacity: 0, y: 10 }}
+        transition={{ duration: 0.8 }}
+        className="absolute z-1 w-full h-full bg-black/10"
+      ></motion.div>
+
+      {/* Content overlay */}
+      <motion.div 
+        className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
+        initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 1 }}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.8, delay: 0.2 }}
       >
-        Shop now
-        <ArrowRight />
-      </motion.button>
-    </div>
-  </motion.div>
-</motion.div>
-    );
+        <div className="max-w-2xl grid gap-6 px-4">
+          <motion.h1 
+            className="font-bold leading-tight"
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+          >
+            <span className="text-white">{promotionData.first_title || "GAMING GEAR"}</span>
+            <br />
+            <motion.span 
+              className="text-green"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+            >
+              {promotionData.second_title || "ADD-ONS"}
+            </motion.span>
+          </motion.h1>
+          <motion.p 
+            className="text-lg text-white"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+          >
+            {promotionData.description || "Enjoy up to 60% off across all categories."}
+          </motion.p>
+          <motion.button 
+            className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 1 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => window.location.href = promotionData.product_link || "/"}
+          >
+            Shop now
+            <ArrowRight />
+          </motion.button>
+        </div>
+      </motion.div>
+
+      {/* Edit Modal */}
+      {isEditing && (
+        <div className="fixed inset-0 bg-[black]/50 admin flex items-center justify-center z-50 p-4">
+          <motion.div
+            className="bg-[black] p-6 rounded-lg w-full max-w-md"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <h2 className="text-xl font-bold mb-4">Edit CTA Content</h2>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">First Title</label>
+                <input
+                  type="text"
+                  value={promotionData.first_title}
+                  onChange={(e) => setPromotionData({ ...promotionData, first_title: e.target.value })}
+                  className="w-full p-2 border rounded"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Second Title</label>
+                <input
+                  type="text"
+                  value={promotionData.second_title}
+                  onChange={(e) => setPromotionData({ ...promotionData, second_title: e.target.value })}
+                  className="w-full p-2 border rounded"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Description</label>
+                <textarea
+                  value={promotionData.description}
+                  onChange={(e) => setPromotionData({ ...promotionData, description: e.target.value })}
+                  className="w-full p-2 border rounded"
+                  rows="3"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Product Link</label>
+                <input
+                  type="text"
+                  value={promotionData.product_link}
+                  onChange={(e) => setPromotionData({ ...promotionData, product_link: e.target.value })}
+                  className="w-full p-2 border rounded"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Background Image</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="w-full p-2 border rounded"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button
+                onClick={() => setIsEditing(false)}
+                className="px-4 py-2 text-gray-600 hover:text-gray-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                className="px-4 py-2 bg-primary text-white rounded hover:bg-opacity-90"
+              >
+                Save Changes
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </motion.div>
+  );
 }

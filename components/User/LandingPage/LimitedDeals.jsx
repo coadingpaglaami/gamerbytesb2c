@@ -1,139 +1,51 @@
 'use client'
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Star, Clock, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ProductCard } from '../Reuseable/ProductCard';
 import { motion } from 'framer-motion'
+import Loader from '@/components/Loader';
 
-
-// Dummy product data
-const products = [
-    {
-        id: 1,
-        name: 'Egg Poached Delight',
-        image: 'https://picsum.photos/300/200?text=Egg+Poached',
-        rating: 4.5,
-        totalRatings: 87,
-        description: 'Perfectly poached eggs served with a buttery toast.',
-        price: 5.99,
-        discount: 10,
-        originalPrice: 6.66
-    },
-    {
-        id: 2,
-        name: 'Strawberry Cake Slice',
-        image: 'https://picsum.photos/300/200?text=Strawberry+Cake',
-        rating: 4.7,
-        totalRatings: 102,
-        description: 'Moist sponge cake layered with fresh strawberries and cream.',
-        price: 4.99,
-        discount: 15,
-        originalPrice: 5.88
-    },
-    {
-        id: 3,
-        name: 'Fresh Strawberries Box',
-        image: 'https://picsum.photos/300/200?text=Strawberries',
-        rating: 4.6,
-        totalRatings: 140,
-        description: 'Juicy and sweet organic strawberries picked fresh.',
-        price: 3.49,
-        discount: 12,
-        originalPrice: 3.97
-    },
-    {
-        id: 4,
-        name: 'Seedless Grapes Pack',
-        image: 'https://picsum.photos/300/200?text=Grapes',
-        rating: 4.4,
-        totalRatings: 75,
-        description: 'Crisp, sweet, and ready-to-eat green seedless grapes.',
-        price: 2.99,
-        discount: 8,
-        originalPrice: 3.25
-    },
-    {
-        id: 5,
-        name: 'Homemade Veg Soup Bowl',
-        image: 'https://picsum.photos/300/200?text=Veg+Soup',
-        rating: 4.3,
-        totalRatings: 63,
-        description: 'Warm and hearty vegetable soup made with fresh ingredients.',
-        price: 6.99,
-        discount: 20,
-        originalPrice: 8.74
-    },
-    {
-        id: 6,
-        name: 'Fresh Vegetable Mix',
-        image: 'https://picsum.photos/300/200?text=Vegetables',
-        rating: 4.5,
-        totalRatings: 88,
-        description: 'A healthy mix of seasonal vegetables, washed and ready to cook.',
-        price: 7.99,
-        discount: 18,
-        originalPrice: 9.74
-    },
-    {
-        id: 7,
-        name: 'Glazed Donuts 6-Pack',
-        image: 'https://picsum.photos/300/200?text=Donuts',
-        rating: 4.8,
-        totalRatings: 132,
-        description: 'Soft and fluffy donuts glazed with a sweet sugar coating.',
-        price: 5.49,
-        discount: 10,
-        originalPrice: 6.10
-    },
-    {
-        id: 8,
-        name: 'Waffle Ice Cream Delight',
-        image: 'https://picsum.photos/300/200?text=Waffle+Ice+Cream',
-        rating: 4.9,
-        totalRatings: 151,
-        description: 'Crispy waffle topped with a scoop of creamy vanilla ice cream.',
-        price: 6.49,
-        discount: 14,
-        originalPrice: 7.55
-    }
-];
-
-
-
-const Countdown = () => {
-  const [timeLeft, setTimeLeft] = React.useState({
-    hours: 12,
-    minutes: 34
+const Countdown = ({ dealEnd }) => {
+  const [timeLeft, setTimeLeft] = useState({
+    hours: 0,
+    minutes: 0
   });
 
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        const minutes = prev.minutes - 1;
-        const hours = minutes < 0 ? prev.hours - 1 : prev.hours;
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date().getTime();
+      const endTime = new Date(dealEnd).getTime();
+      const difference = endTime - now;
 
-        return {
-          hours: hours < 0 ? 23 : hours,
-          minutes: minutes < 0 ? 59 : minutes
-        };
-      });
-    }, 60000);
+      if (difference > 0) {
+        const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+        
+        setTimeLeft({ hours, minutes });
+      } else {
+        setTimeLeft({ hours: 0, minutes: 0 });
+      }
+    };
+
+    calculateTimeLeft();
+    const timer = setInterval(calculateTimeLeft, 60000); // Update every minute
 
     return () => clearInterval(timer);
-  }, []);
+  }, [dealEnd]);
 
   return (
     <div className="flex items-center gap-2 text-sm bg-whitesmoke px-3 py-1 rounded-md">
-      <div className="flex items-center gap-1"> {/* Increased gap here */}
+      <div className="flex items-center gap-1">
         <span className="font-medium bg-[#D9D9D9] text-[black] p-2 rounded">
           {String(timeLeft.hours).padStart(2, '0').split("")[0]}
         </span>
         <span className="font-medium bg-[#D9D9D9] text-[black] p-2 rounded">
           {String(timeLeft.hours).padStart(2, '0').split("")[1]}
         </span>
-        </div>
-        <div className="flex items-center gap-1">
+      </div>
+      <div className="flex items-center gap-1">
         <span className="font-medium"></span>
         <span className="font-medium bg-[#D9D9D9] text-[black] p-2 rounded">
           {String(timeLeft.minutes).padStart(2, '0').split("")[0]}
@@ -146,8 +58,73 @@ const Countdown = () => {
   );
 };
 
-
 export default function LimitedDeals() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchLimitedDeals = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch('https://px6r97t4-8000.inc1.devtunnels.ms/b2c/api/products/limited-deals/');
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        // Transform API data to match the component's expected format
+        const transformedProducts = data.results.map((product, index) => ({
+          id: product.id,
+          name: product.title,
+          image: product.images[0] || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
+          rating: 4.5, // Default rating since API doesn't provide this
+          totalRatings: Math.floor(Math.random() * 100) + 50, // Random rating count
+          description: product.description,
+          price: parseFloat(product.limited_deal_price),
+          discount: product.discount,
+          originalPrice: parseFloat(product.price),
+          availableStock: product.available_stock,
+          productCode: product.product_code,
+          category: product.category_detail,
+          colors: product.colors,
+          dealStart: product.limited_deal_start,
+          dealEnd: product.limited_deal_end
+        }));
+        
+        setProducts(transformedProducts);
+      } catch (err) {
+        console.error('Error fetching limited deals:', err);
+        setError('Failed to load limited deals');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLimitedDeals();
+  }, []);
+
+  if (error) {
+    return (
+      <div className="max-w-[1920px] mx-auto py-8 px-4">
+        <div className="text-center">
+          <p className="text-red-600 text-lg">{error}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Get the first deal's end time for the countdown (assuming all deals have the same end time)
+  const dealEndTime = products.length > 0 ? products[0].dealEnd : null;
+
   return (
     <motion.div
       className="max-w-[1920px] mx-auto py-8 px-4"
@@ -166,13 +143,19 @@ export default function LimitedDeals() {
       >
         <div className="flex items-center gap-4">
           <h3 className="text-2xl font-bold">Limited Time Deals</h3>
-          <Countdown />
+          {/* {dealEndTime && <Countdown dealEnd={dealEndTime} />} */}
         </div>
       </motion.div>
 
       {/* Products grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-        {products.map((product, index) => (
+        {loading && (
+          <div className='mb-5'>
+
+            <Loader />
+          </div>
+        )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+          {!loading && products.map((product, index) => (
           <motion.div
             key={product.id}
             initial={{ opacity: 0, y: 20 }}

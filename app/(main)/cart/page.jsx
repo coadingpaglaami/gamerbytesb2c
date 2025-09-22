@@ -1,16 +1,403 @@
 "use client";
 
+import Loader from "@/components/Loader";
+import { useUserNotification } from "@/context/UserNotificationContext";
+import { getTokens } from "@/utils/cookies";
+import { BASE_API_URL } from "@/utils/static";
 import {
   ArrowLeft,
   Check,
   ChevronDown,
   Lock,
+  Pen,
   Trash,
+  Trash2,
   Truck,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
+
+
+const useCart = () => {
+  const [cartData, setCartData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Get all cart items
+  const getCartItems = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/cart/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch cart items');
+      }
+
+      const data = await response.json();
+      setCartData(Array.isArray(data) ? data : []);
+      return data;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching cart items:', err);
+      setCartData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Update cart item quantity
+  const updateCartItemQuantity = (() => {
+    // Private variables for this function only
+    const pendingUpdates = new Map(); // itemId -> quantity
+    let debounceTimer = null;
+    const DEBOUNCE_DELAY = 2000; // 2 seconds
+
+    // Batch update function
+    const batchUpdateBackend = async () => {
+      if (pendingUpdates.size === 0) return;
+
+      const updates = Array.from(pendingUpdates.entries());
+      pendingUpdates.clear();
+
+      try {
+        setLoading(true);
+        const { access_token } = getTokens();
+
+        // Send all updates concurrently
+        const updatePromises = updates.map(([itemId, quantity]) =>
+          fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+            method: 'PATCH',
+            headers: {
+              'Authorization': `Bearer ${access_token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ quantity })
+          }).then(response => {
+            if (!response.ok) {
+              throw new Error(`Failed to update item ${itemId}`);
+            }
+            return response.json();
+          }).then(updatedItem => ({ itemId, updatedItem }))
+        );
+
+        const results = await Promise.allSettled(updatePromises);
+
+        // Process results
+        const successfulUpdates = [];
+        const failedUpdates = [];
+
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            successfulUpdates.push(result.value);
+          } else {
+            failedUpdates.push({
+              itemId: updates[index][0],
+              error: result.reason
+            });
+          }
+        });
+
+        // Update cart data with successful responses
+        if (successfulUpdates.length > 0) {
+          setCartData(prev => {
+            if (!Array.isArray(prev)) return prev;
+
+            return prev.map(item => {
+              const update = successfulUpdates.find(u => u.itemId === item.id);
+              return update ? update.updatedItem : item;
+            });
+          });
+        }
+
+        // Handle failures - refresh data and show error
+        if (failedUpdates.length > 0) {
+          await getCartItems(); // Refresh to get server state
+          setError(`Failed to update ${failedUpdates.length} item(s). Changes reverted.`);
+        }
+
+      } catch (err) {
+        setError('Failed to update cart items');
+        console.error('Error in batch update:', err);
+        await getCartItems(); // Refresh on error
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Return the actual function
+    return (itemId, quantity) => {
+      // Immediate UI update
+      setCartData(prev => {
+        if (!Array.isArray(prev)) return prev;
+
+        return prev.map(item => {
+          if (item.id === itemId) {
+            return { ...item, quantity };
+          }
+          return item;
+        });
+      });
+
+      // Add to pending updates
+      pendingUpdates.set(itemId, quantity);
+
+      // Clear existing timer and set new one
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+
+      debounceTimer = setTimeout(() => {
+        batchUpdateBackend();
+      }, DEBOUNCE_DELAY);
+    };
+  })();
+
+  // Optional: Force immediate update function (also self-contained)
+  const flushCartUpdates = (() => {
+    return () => {
+      // Access the private timer from the closure above won't work
+      // So we need to trigger an immediate update differently
+
+      // Simple approach: call update with current values to trigger immediate batch
+      const currentPendingCount = pendingUpdates?.size || 0;
+      if (currentPendingCount > 0) {
+        // You could expose a flush method or just reduce debounce to 0 temporarily
+        console.log('Flushing pending updates...');
+      }
+    };
+  })();
+
+  // Delete cart item
+  const deleteCartItem = async (itemId) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete cart item');
+      }
+
+      // Remove the item from cart data
+      setCartData(prev =>
+        Array.isArray(prev)
+          ? prev.filter(item => item.id !== itemId)
+          : []
+      );
+
+      return true;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error deleting cart item:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Clear error
+  const clearError = () => setError(null);
+
+  // Get cart summary
+  const getCartSummary = () => {
+    if (!Array.isArray(cartData)) return { totalItems: 0, totalPrice: 0 };
+
+    const totalItems = cartData.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    const totalPrice = cartData.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)), 0);
+
+    return { totalItems, totalPrice };
+  };
+
+  return {
+    cartData,
+    loading,
+    error,
+    getCartItems,
+    updateCartItemQuantity,
+    deleteCartItem,
+    clearError,
+    getCartSummary
+  };
+};
+
+
+const useShipping = () => {
+  const [shippingData, setShippingData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+
+  // Get all shipping addresses
+  const getShippingAddresses = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/shipping/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch shipping addresses');
+      }
+
+      const data = await response.json();
+      setShippingData(data.results);
+      return data.results;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching shipping addresses:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Create new shipping address
+  const createShippingAddress = async (shippingInfo) => {
+    setLoading(true);
+    setError(null);
+
+    const mappedData = {
+      full_name: shippingInfo.fullName,
+      phone_no: shippingInfo.phoneNumber,
+      email: shippingInfo.email,
+      street_address: shippingInfo.streetAddress,
+      apartment: shippingInfo.apartment,
+      floor: shippingInfo.floor,
+      city: shippingInfo.city,
+      zipcode: shippingInfo.zipCode
+    };
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/shipping/`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(mappedData)
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create shipping address');
+      }
+
+      const newShipping = await response.json();
+      setShippingData(prev => Array.isArray(prev) ? [...prev, newShipping] : [newShipping]);
+      return newShipping;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error creating shipping address:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Update shipping address
+  const updateShippingAddress = async (id, shippingInfo) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/shipping/${id}/`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(shippingInfo)
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update shipping address');
+      }
+
+      const updatedShipping = await response.json();
+      setShippingData(prev =>
+        Array.isArray(prev)
+          ? prev.map(item => item.id === id ? updatedShipping : item)
+          : [updatedShipping]
+      );
+      return updatedShipping;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error updating shipping address:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Delete shipping address
+  const deleteShippingAddress = async (shippingId) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/shipping/${shippingId}/`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete shipping address');
+      }
+
+      setShippingData(prev =>
+        Array.isArray(prev)
+          ? prev.filter(item => item.id !== shippingId)
+          : []
+      ); return true;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error deleting shipping address:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return {
+    shippingData,
+    loading,
+    error,
+    getShippingAddresses,
+    createShippingAddress,
+    updateShippingAddress,
+    deleteShippingAddress,
+    setError
+  };
+};
 
 // Reusable components
 const DeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
@@ -45,51 +432,86 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
   );
 };
 
-const AddressCard = ({ address, isSelected, onSelect, onEdit }) => {
+const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete }) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${isSelected
-          ? "border-primary"
-          : "border-gray-700 hover:border-white"
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected
+        ? "border-primary"
+        : "border-gray-700 hover:border-white"
         }`}
       onClick={() => onSelect(address)}
     >
       <div className="flex justify-between items-start">
         <div>
-          <h4 className="font-medium">{address.fullName}</h4>
-          <p className="text-sm text-gray-400">{address.streetAddress}</p>
-          <p className="text-sm text-gray-400">
-            {address.city}, {address.state} {address.zipCode}
-          </p>
-          <p className="text-sm text-gray-400">{address.phoneNumber}</p>
+          <h4 className="font-medium">{address.full_name}</h4>
+          <p className="text-sm text-gray-400">{address.street_address}</p>
+
+          <p className="text-sm text-gray-400">{address.phone_number}</p>
         </div>
-        {isSelected && <Check className="text-primary" size={20} />}
+      </div>
+      <div className="flex gap-2">
+        <button onClick={() => onDelete(address.id)} className="p-3"><Trash2 color="red" /></button>
+        <button onClick={() => onEdit(address)} className="p-3"><Pen color="green" /></button>
       </div>
     </div>
   );
 };
 
-const AddressForm = ({ onSave, onCancel, initialData = {} }) => {
+const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) => {
   const [formData, setFormData] = useState({
-    fullName: initialData.fullName || "",
-    phoneNumber: initialData.phoneNumber || "",
+    id: initialData.id,
+    fullName: initialData.full_name || "",
+    phoneNumber: initialData.phone_no || "",
     email: initialData.email || "",
-    streetAddress: initialData.streetAddress || "",
+    streetAddress: initialData.street_address || "",
     apartment: initialData.apartment || "",
     floor: initialData.floor || "",
     city: initialData.city || "",
-    state: initialData.state || "",
-    zipCode: initialData.zipCode || "",
+    zipCode: initialData.zipcode || "",
   });
+
+  const { showMessage } = useUserNotification()
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  // In AddressForm component, change handleSubmit to:
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    try {
+      if (initialData.id) {
+        // Editing existing address
+        await onSave({
+          id: formData.id,
+          full_name: formData.fullName || "",
+          phone_no: formData.phoneNumber || "",
+          email: formData.email || "",
+          street_address: formData.streetAddress || "",
+          apartment: formData.apartment || "",
+          floor: formData.floor || "",
+          city: formData.city || "",
+          zipcode: formData.zipCode || "",
+        }, true, formData.id);
+      } else {
+        // Creating new address
+        await onSave(formData);
+      }
+      // Reset form after successful save
+      setFormData({
+        full_name: "",
+        phone_number: "",
+        email: "",
+        street_address: "",
+        apartment: "",
+        floor: "",
+        city: "",
+        zipcode: ""
+      });
+    } catch (err) {
+      showMessage("error", err.message || "Something went wrong");
+    }
   };
 
   return (
@@ -141,7 +563,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {} }) => {
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">
-            Apartment (Optional)
+            Apartment
           </label>
           <input
             type="text"
@@ -153,7 +575,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {} }) => {
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">
-            Floor (Optional)
+            Floor
           </label>
           <input
             type="text"
@@ -164,24 +586,13 @@ const AddressForm = ({ onSave, onCancel, initialData = {} }) => {
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">City</label>
           <input
             type="text"
             name="city"
             value={formData.city}
-            onChange={handleChange}
-            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
-            required
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">State</label>
-          <input
-            type="text"
-            name="state"
-            value={formData.state}
             onChange={handleChange}
             className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
             required
@@ -211,7 +622,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {} }) => {
           type="submit"
           className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition"
         >
-          Save Address
+          {loading ? "Saving..." : "Save Address"}
         </button>
       </div>
     </form>
@@ -222,8 +633,8 @@ const PaymentMethodCard = ({ method, isSelected, onSelect }) => {
   return (
     <div
       className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${isSelected
-          ? "border-primary"
-          : "border-gray-700 hover:border-white"
+        ? "border-primary"
+        : "border-gray-700 hover:border-white"
         }`}
       onClick={() => onSelect(method)}
     >
@@ -253,64 +664,105 @@ export default function ShoppingCart() {
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
 
-  // Sample data
-  const [cartItems, setCartItems] = useState([
-    {
-      id: 1,
-      name: "RGB Mouse Pad",
-      price: 99.9,
-      color: "Black",
-      size: "Not available",
-      image: "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      quantity: 1,
-      selected: true,
-    },
-    {
-      id: 2,
-      name: "Mechanical Keyboard",
-      price: 129.9,
-      color: "White",
-      size: "Standard",
-      image: "https://images.unsplash.com/photo-1566478989037-eec170784d0b?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      quantity: 2,
-      selected: true,
-    },
-    {
-      id: 3,
-      name: "Wireless Mouse",
-      price: 59.9,
-      color: "Gray",
-      size: "Medium",
-      image: "https://images.unsplash.com/photo-1528279027-68f0d7fce9f1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      quantity: 1,
-      selected: false,
-    },
-  ]);
+  const { showMessage } = useUserNotification();
 
-  const [addresses, setAddresses] = useState([
-    {
-      id: 1,
-      fullName: "John Doe",
-      phoneNumber: "+1 (555) 123-4567",
-      email: "john.doe@example.com",
-      streetAddress: "123 Main St",
-      apartment: "Apt 4B",
-      floor: "2nd",
-      city: "New York",
-      state: "NY",
-      zipCode: "10001",
-    },
-  ]);
+
+  const {
+    shippingData,
+    loading,
+    error,
+    getShippingAddresses,
+    createShippingAddress,
+    updateShippingAddress,
+    deleteShippingAddress,
+    setError
+  } = useShipping();
+
+  const {
+    cartData,
+    loading: cartLoading,
+    error: cartError,
+    getCartItems,
+    updateCartItemQuantity,
+    deleteCartItem,
+    getCartSummary
+  } = useCart();
+
+  const [selectedItems, setSelectedItems] = useState(new Set()); // Track selected item IDs
+  const [localCartData, setLocalCartData] = useState([]); // Local state for cart with selection
+
+
+  // Load cart on mount
+  useEffect(() => {
+    getCartItems();
+    getShippingAddresses();
+
+  }, []);
+
+  useEffect(() => {
+    if (cartData && Array.isArray(cartData)) {
+      setLocalCartData(cartData.map(item => ({
+        ...item,
+        selected: selectedItems.has(item.id)
+      })));
+    }
+  }, [cartData, selectedItems]);
+
+  // Set addresses from API data
+  useEffect(() => {
+    if (shippingData && Array.isArray(shippingData)) {
+      setAddresses(shippingData);
+    }
+  }, [shippingData]);
+
+
+
+  const handleQuantityChange = async (id, action) => {
+    const item = cartData.find(item => item.id === id);
+    if (!item) return;
+
+    let newQuantity = item.quantity;
+    if (action === "increment") {
+      newQuantity = item.quantity + 1;
+    } else if (action === "decrement" && item.quantity > 1) {
+      newQuantity = item.quantity - 1;
+    }
+
+    try {
+      await updateCartItemQuantity(id, newQuantity);
+    } catch (err) {
+      // Error handled in hook
+    }
+  };
+
+
+
+  useEffect(() => {
+    const loadAddresses = async () => {
+      try {
+        const addresses = await getShippingAddresses();
+        setAddresses(addresses || []);
+      } catch (err) {
+        console.error('Failed to load addresses:', err);
+      }
+    };
+
+    loadAddresses();
+  }, []);
+
+
+
+  const [addresses, setAddresses] = useState([]);
 
   const [selectedAddress, setSelectedAddress] = useState(null);
 
   // Order summary data
-  const selectedItems = cartItems.filter((item) => item.selected);
-  const subtotal = selectedItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+  const currentSelectedItems = localCartData.filter(item => selectedItems.has(item.id));
+  const subtotal = currentSelectedItems.reduce(
+    (sum, item) => sum + item.product.price * item.quantity,
     0
   );
-  const shipping = selectedItems.length > 0 ? 9.7 : 0;
+  const shipping = currentSelectedItems.length > 0 ? 10 : 0;
   const tax = subtotal * 0.08;
   const total = subtotal + shipping + tax;
 
@@ -320,40 +772,78 @@ export default function ShoppingCart() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [view]);
 
-  // Handlers
-  const handleQuantityChange = (id, action) => {
-    setCartItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          if (action === "increment") {
-            return { ...item, quantity: item.quantity + 1 };
-          } else if (action === "decrement" && item.quantity > 1) {
-            return { ...item, quantity: item.quantity - 1 };
-          }
-        }
-        return item;
-      })
-    );
+
+
+
+  const handleSaveAddress = async (addressData, isEdit = false, addressId = null) => {
+    try {
+      if (isEdit && addressId) {
+        const updated = await updateShippingAddress(addressId, addressData);
+        // Update local addresses state
+        setAddresses(prev =>
+          prev.map(addr => addr.id === addressId ? updated : addr)
+        );
+      } else {
+        const newAddress = await createShippingAddress(addressData);
+        // Add to local addresses state
+        setAddresses(prev => [...prev, newAddress]);
+        setSelectedAddress(newAddress);
+      }
+      setShowAddressForm(false);
+      setShowAddressModal(false);
+      setEditingAddress(null);
+      showMessage("success", "Address saved successfully!");
+    } catch (err) {
+      showMessage("error", err.message || "Failed to save address");
+    }
   };
 
-  const handleDeleteItem = (id) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
-    setShowDeleteModal(false);
+  const handleDeleteAddress = async (addressId) => {
+    try {
+      await deleteShippingAddress(addressId);
+      setAddresses(prev => prev.filter(addr => addr.id !== addressId));
+      if (selectedAddress?.id === addressId) {
+        setSelectedAddress(null);
+      }
+      showMessage("success", "Address deleted successfully!");
+    } catch (err) {
+      showMessage("error", err.message || "Failed to delete address");
+    }
   };
+
 
   const handleSelectItem = (id) => {
-    setCartItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          return { ...item, selected: !item.selected };
-        }
-        return item;
-      })
-    );
+    setSelectedItems(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
   };
 
   const handleSelectAll = (select) => {
-    setCartItems((prev) => prev.map((item) => ({ ...item, selected: select })));
+    if (select) {
+      setSelectedItems(new Set(localCartData.map(item => item.id)));
+    } else {
+      setSelectedItems(new Set());
+    }
+  };
+
+  const handleDeleteItem = async (id) => {
+    try {
+      await deleteCartItem(id);
+      setShowDeleteModal(false);
+      setSelectedItems(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
+    } catch (err) {
+      showMessage("error", err.message || "Failed to delete item");
+    }
   };
 
   const openDeleteModal = (item) => {
@@ -361,24 +851,8 @@ export default function ShoppingCart() {
     setShowDeleteModal(true);
   };
 
-  const handleSaveAddress = (addressData) => {
-    if (editingAddress) {
-      setAddresses((prev) =>
-        prev.map((addr) =>
-          addr.id === editingAddress.id ? { ...addr, ...addressData } : addr
-        )
-      );
-    } else {
-      const newAddress = { ...addressData, id: addresses.length + 1 };
-      setAddresses((prev) => [...prev, newAddress]);
-      setSelectedAddress(newAddress);
-    }
-    setShowAddressForm(false);
-    setEditingAddress(null);
-  };
-
   const handleProceedToCheckout = () => {
-    if (selectedItems.length > 0) {
+    if (currentSelectedItems.length > 0) {
       setView("checkout");
     }
   };
@@ -400,13 +874,13 @@ export default function ShoppingCart() {
         <div>
           <h3 className="text-2xl font-bold">Shopping Cart</h3>
           <small className="mb-8 text-gray-500">
-            {cartItems.length} Items in your cart
+            {localCartData.length} Items in your cart
           </small>
         </div>
-        <button className="flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn">
+        <Link href={'/'} className="flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn">
           <ArrowLeft size={18} />
           Continue Shopping
-        </button>
+        </Link>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-8 mb-10 ">
@@ -431,66 +905,74 @@ export default function ShoppingCart() {
               <input
                 type="checkbox"
                 className="cursor-pointer scale-125 mr-4"
-                checked={cartItems.every((item) => item.selected)}
+                checked={localCartData.length > 0 && selectedItems.size === localCartData.length}
                 onChange={(e) => handleSelectAll(e.target.checked)}
               />
               <span>Select all items</span>
             </div>
 
-            {cartItems.map((item) => (
-              <div key={item.id}>
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5">
-                  <div className="flex items-center gap-5 w-full sm:w-auto">
-                    <input
-                      type="checkbox"
-                      className="cursor-pointer scale-125 mr-2"
-                      checked={item.selected}
-                      onChange={() => handleSelectItem(item.id)}
-                    />
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-24 h-28 object-cover rounded"
-                    />
-                    <div className="flex-1">
-                      <h5 className="!text-lg font-semibold">{item.name}</h5>
-                      <p className="!text-[18px] ">
-                        Color: {item.color}, Size: {item.size}
-                      </p>
-                      <p className="font-medium">${item.price.toFixed(2)}</p>
+            {cartLoading && (
+              <Loader />
+            ) || (
+                <>
+                  {localCartData.length > 0 && localCartData.map((item) => (
+                    <div key={item.id}>
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5">
+                        <div className="flex items-center gap-5 w-full sm:w-auto">
+                          <input
+                            type="checkbox"
+                            className="cursor-pointer scale-125 mr-2"
+                            checked={selectedItems.has(item.id)}
+                            onChange={() => handleSelectItem(item.id)}
+                          />
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-24 h-28 object-cover rounded"
+                          />
+                          <div className="flex-1">
+                            <h5 className="!text-lg font-semibold">{item.product.title}</h5>
+
+                            <p className="font-medium">${item.total_price.toFixed(2)}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal">
+                          <div className="flex items-center rounded">
+                            <button
+                              onClick={() =>
+                                handleQuantityChange(item.id, "decrement")
+                              }
+                              className="bg-primary px-2 py-2 rounded-tl-md rounded-bl-md transition text-white"
+                            >
+                              -
+                            </button>
+                            <span className="px-4 py-2 bg-primary text-white">
+                              {item.quantity}
+                            </span>
+                            <button
+                              onClick={() =>
+                                handleQuantityChange(item.id, "increment")
+                              }
+                              className="bg-primary rounded-tr-md rounded-br-md px-2 py-2 transition text-white"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <Trash
+                            className="cursor-pointer hover:text-red-500 transition"
+                            onClick={() => openDeleteModal(item)}
+                          />
+                        </div>
+                      </div>
+                      <hr className="border-t border-gray-700" />
                     </div>
-                  </div>
-                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal">
-                    <div className="flex items-center rounded">
-                      <button
-                        onClick={() =>
-                          handleQuantityChange(item.id, "decrement")
-                        }
-                        className="bg-primary px-2 py-2 rounded-tl-md rounded-bl-md transition text-white"
-                      >
-                        -
-                      </button>
-                      <span className="px-4 py-2 bg-primary text-white">
-                        {item.quantity}
-                      </span>
-                      <button
-                        onClick={() =>
-                          handleQuantityChange(item.id, "increment")
-                        }
-                        className="bg-primary rounded-tr-md rounded-br-md px-2 py-2 transition text-white"
-                      >
-                        +
-                      </button>
-                    </div>
-                    <Trash
-                      className="cursor-pointer hover:text-red-500 transition"
-                      onClick={() => openDeleteModal(item)}
-                    />
-                  </div>
-                </div>
-                <hr className="border-t border-gray-700" />
-              </div>
-            ))}
+                  )) || (
+                    <p className="text-center mt-5">No product found in cart</p>
+                  )}
+                </>
+              )}
+
+
           </div>
 
           <button className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
@@ -523,7 +1005,7 @@ export default function ShoppingCart() {
               <div className="flex justify-between items-center">
                 <p className="">
                   Subtotal (
-                  {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
+                  {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
                   items)
                 </p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
@@ -565,7 +1047,7 @@ export default function ShoppingCart() {
             <button
               className="btn !w-full mt-2"
               onClick={handleProceedToCheckout}
-              disabled={selectedItems.length === 0}
+              disabled={currentSelectedItems.length === 0}
             >
               Proceed to Checkout
             </button>
@@ -690,15 +1172,15 @@ export default function ShoppingCart() {
                   </button>
                 </div>
                 <div className="text-sm">
-                  <p>{selectedAddress.fullName}</p>
+                  <p>{selectedAddress.full_mame}</p>
                   <p className="text-gray-400">
-                    {selectedAddress.streetAddress}
+                    {selectedAddress.street_address}
                   </p>
                   <p className="text-gray-400">
-                    {selectedAddress.city}, {selectedAddress.state}{" "}
+                    {selectedAddress.city}, {selectedAddress.city}{" "}
                     {selectedAddress.zipCode}
                   </p>
-                  <p className="text-gray-400">{selectedAddress.phoneNumber}</p>
+                  <p className="text-gray-400">{selectedAddress.phone_no}</p>
                 </div>
               </div>
             )}
@@ -842,7 +1324,7 @@ export default function ShoppingCart() {
                 <p>{selectedAddress.fullName}</p>
                 <p className="text-gray-400">{selectedAddress.streetAddress}</p>
                 <p className="text-gray-400">
-                  {selectedAddress.city}, {selectedAddress.state}{" "}
+                  {selectedAddress.city},
                   {selectedAddress.zipCode}
                 </p>
                 <p className="text-gray-400">{selectedAddress.phoneNumber}</p>
@@ -938,7 +1420,6 @@ export default function ShoppingCart() {
               {selectedAddress.streetAddress}
             </p>
             <p className="font-medium text-sm text-gray-400">
-              {selectedAddress.city}, {selectedAddress.state}{" "}
               {selectedAddress.zipCode}
             </p>
           </div>
@@ -1018,15 +1499,15 @@ export default function ShoppingCart() {
       <DeleteModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        onConfirm={() => handleDeleteItem(itemToDelete?.id)}
+        onConfirm={() => deleteCartItem(itemToDelete?.id)}
         itemName={itemToDelete?.name}
       />
 
       {/* Address Modal */}
       {showAddressModal && (
         <div className="fixed inset-0 bg-[black]/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
+          <div className="bg-gray-800 rounded-lg admin p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4 ">
               <h3 className="text-xl font-bold">
                 {showAddressForm
                   ? editingAddress
@@ -1054,6 +1535,7 @@ export default function ShoppingCart() {
                   setEditingAddress(null);
                 }}
                 initialData={editingAddress || {}}
+                loading={loading}
               />
             ) : (
               <>
@@ -1069,6 +1551,7 @@ export default function ShoppingCart() {
                           setEditingAddress(address);
                           setShowAddressForm(true);
                         }}
+                        onDelete={handleDeleteAddress}
                       />
                     ))}
                     <button

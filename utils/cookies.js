@@ -29,6 +29,16 @@ export const getUser = () => {
     }
 }
 
+export const getUserData = () => {
+    try {
+        
+        const user = JSON.parse(localStorage.getItem("user"))
+        return user
+    } catch (error) {
+        return null
+    }
+}
+
 export const clearTokens = () => {
     Cookies.remove('access_token')
     Cookies.remove('refresh_token')

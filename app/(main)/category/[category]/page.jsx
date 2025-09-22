@@ -30,7 +30,7 @@ export default function Page({ params }) {
         try {
             setLoading(true);
             const response = await fetch(
-                `${BASE_API_URL}api/products/category-filter/?category=${categoryID}&page=${currentPage}`
+                `${BASE_API_URL}api/products/filter/?category=${categoryID}&page=${currentPage}`
             );
 
             if (!response.ok) {
@@ -124,9 +124,6 @@ export default function Page({ params }) {
                                 }}
                                 whileHover={{ scale: 1.02 }}
                             >
-                                {console.log(product.images && product.images.length > 0
-                                    ? product.images[0]
-                                    : `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`)}
                                 <ProductCard
                                     product={{
                                         id: product.id,

@@ -1,7 +1,7 @@
 'use client'
 
 import Head from 'next/head';
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion';
 
 import {
@@ -12,6 +12,10 @@ import {
     Linkedin,
     ArrowRight
 } from 'lucide-react';
+import { useUserNotification } from '@/context/UserNotificationContext';
+import { BASE_API_URL } from '@/utils/static';
+import { getTokens } from '@/utils/cookies';
+import Loader from '@/components/Loader';
 
 export default function page({ params }) {
     const { id } = params;
@@ -22,45 +26,197 @@ export default function page({ params }) {
     const [newReviewRating, setNewReviewRating] = useState(0);
     const [newReviewText, setNewReviewText] = useState('');
     const [newReviewName, setNewReviewName] = useState('');
+    const [loading, setLoading] = useState(true)
+    const [addingToCart, setAddingToCart] = useState(false)
 
-    const product = {
-        id: 'PRD-2023-0456',
-        name: 'Strawberry Cake Slice',
-        inStock: true,
-        brand: 'SweetBite',
-        category: 'Food > Cake > Strawberry',
-        price: 4.99,
-        colors: [], // Not applicable
-        location: 'Warehouse A, New York',
-        description: 'A delicious slice of our fresh strawberry cake, made with real strawberries and creamy frosting. Perfect for dessert lovers.',
-        reviews: [
-            { id: 1, user: 'John D.', rating: 5, comment: 'Delicious and fresh!' },
-            { id: 2, user: 'Sarah M.', rating: 4, comment: 'Great taste, but a bit too sweet for me.' }
-        ]
+    const [reviews, setReviews] = useState([]);
+    const [isUserLoggedIn, setIsUserLoggedIn] = useState(false);
+    const [userReview, setUserReview] = useState(null);
+
+    const [product, setProduct] = useState({
+        id: "",
+        title: "",
+        available_stock: 0,
+        product_code: "",
+        category_detail: "",
+        colors: [],
+        price: 0,
+        discount: 0,
+        discounted_price: 0,
+        description: "",
+        images: [],
+        status: "",
+        limited_deal_price: "",
+        limited_deal_start: "",
+        limited_deal_end: ""
+    })
+
+    const { showMessage } = useUserNotification()
+
+    const [thumbnailImages, setThumbnailImages] = useState([])
+
+
+    useEffect(() => {
+        async function getProductDetails() {
+            setLoading(true)
+            try {
+                const res = await fetch(BASE_API_URL + `api/user/products/${id}/`)
+                if (!res.ok) {
+                    showMessage("error", "Can't get product")
+                }
+                const data = await res.json()
+
+                if (data) {
+                    setProduct({
+                        id: data.id,
+                        name: data.title,
+                        product_code: data.product_code,
+                        category_detail: data.category_detail?.name || "",
+                        colors: data.colors,
+                        available_stock: data.available_stock,
+                        price: data.price,
+                        discount: data.discount,
+                        discounted_price: data.discounted_price,
+                        description: data.description,
+                        images: data.images,
+                        status: data.status,
+                        limited_deal_price: data.limited_deal_price,
+                        limited_deal_start: data.limited_deal_start,
+                        limited_deal_end: data.limited_deal_end
+                    })
+                    setThumbnailImages(data.images)
+                }
+            } catch (error) {
+                showMessage("error", error.message || "Can't find the product")
+            }finally{
+                setLoading(false)
+            }
+        }
+
+        async function fetchReviews() {
+            try {
+                const res = await fetch(BASE_API_URL + `api/product/${id}/reviews/`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setReviews(data);
+                }
+            } catch (error) {
+                console.error('Error fetching reviews:', error);
+            }
+        }
+        fetchReviews();
+        getProductDetails()
+
+    }, [id])
+
+    useEffect(() => {
+        const tokens = getTokens();
+        setIsUserLoggedIn(!!tokens?.access_token);
+    }, []);
+
+
+    useEffect(() => {
+        setSelectedImage(product.images[0])
+    }, [product]);
+
+
+    const handleSubmitReview = async () => {
+        if (!isUserLoggedIn) {
+            showMessage("error", "Please login to submit a review");
+            return;
+        }
+
+        if (newReviewRating === 0) {
+            showMessage("error", "Please select a rating");
+            return;
+        }
+
+        if (!newReviewText.trim()) {
+            showMessage("error", "Please write a review");
+            return;
+        }
+
+        try {
+            const tokens = getTokens();
+            const res = await fetch(BASE_API_URL + `api/product/${id}/reviews/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${tokens.access_token}`
+                },
+                body: JSON.stringify({
+                    rating: newReviewRating,
+                    comment: newReviewText
+                })
+            });
+
+            if (res.ok) {
+                const newReview = await res.json();
+                setReviews([...reviews, newReview]);
+                setNewReviewRating(0);
+                setNewReviewText('');
+                showMessage("success", "Review submitted successfully!");
+            } else {
+                showMessage("error", "Failed to submit review");
+            }
+        } catch (error) {
+            showMessage("error", error.message || "Failed to submit review");
+        }
     };
 
+    const handleUpdateReview = async (reviewId) => {
+        try {
+            const tokens = getTokens();
+            const res = await fetch(BASE_API_URL + `api/reviews/${reviewId}/update/`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${tokens.access_token}`
+                },
+                body: JSON.stringify({
+                    rating: newReviewRating,
+                    comment: newReviewText
+                })
+            });
 
+            if (res.ok) {
+                const updatedReview = await res.json();
+                setReviews(reviews.map(review =>
+                    review.id === reviewId ? updatedReview : review
+                ));
+                setUserReview(null);
+                setNewReviewRating(0);
+                setNewReviewText('');
+                showMessage("success", "Review updated successfully!");
+            }
+        } catch (error) {
+            showMessage("error", error.message || "Failed to update review");
+        }
+    };
 
+    const handleDeleteReview = async (reviewId) => {
+        try {
+            const tokens = getTokens();
+            const res = await fetch(BASE_API_URL + `api/reviews/${reviewId}/delete/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${tokens.access_token}`
+                }
+            });
 
-    const thumbnailImages = [
-        '/products-image/2.jpg',
-        '/products-image/3.jpg',
-        '/products-image/4.jpg',
-        '/products-image/5.jpg',
-    ];
+            if (res.ok) {
+                setReviews(reviews.filter(review => review.id !== reviewId));
+                showMessage("success", "Review deleted successfully!");
+            }
+        } catch (error) {
+            showMessage("error", error.message || "Failed to delete review");
+        }
+    };
 
-    const handleSubmitReview = () => {
-        // Add your review submission logic here
-        console.log('Submitting review:', {
-            rating: newReviewRating,
-            comment: newReviewText,
-            user: newReviewName
-        });
-
-        // Reset form
-        setNewReviewRating(0);
-        setNewReviewText('');
-        setNewReviewName('');
+    const startEditReview = (review) => {
+        setUserReview(review);
+        setNewReviewRating(review.rating);
+        setNewReviewText(review.comment);
     };
 
     const handleQuantityChange = (action) => {
@@ -70,10 +226,59 @@ export default function page({ params }) {
             setQuantity(quantity - 1);
         }
     };
+
+    async function addToCart() {
+    setAddingToCart(true);
+    try {
+      // Get access token (you'll need to implement getTokens() function)
+      const tokens = getTokens(); // This should be implemented in your auth context
+      const accessToken = tokens?.access_token;
+
+      if (!accessToken) {
+        // Redirect to login if not authenticated
+        window.location.href = "/login";
+        return;
+      }
+
+      const response = await fetch(BASE_API_URL + 'api/cart/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          product_id: product.id.toString(),
+          quantity: 1
+        })
+      });
+
+      if (response.ok) {
+        // Show success feedback (you could add a toast notification here)
+        console.log('Product added to cart successfully');
+        showMessage("success", 'Product added to cart successfully')
+
+      } else {
+        const error = await response.json()
+        console.log(error.detail)
+        throw new Error(error.detail || 'Failed to add product to cart');
+      }
+    } catch (error) {
+      showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
+    } finally {
+      setAddingToCart(false);
+    }
+  }
+
+
+    if(loading){
+        return (
+            <Loader />
+        )
+    }
     return (
         <div className="min-h-screen">
             <Head>
-                <title>{product.name} | Your Store</title>
+                <title>{product.title} | Your Store</title>
                 <meta name="description" content={product.description} />
             </Head>
 
@@ -206,12 +411,12 @@ export default function page({ params }) {
                                     {product.name}
                                 </motion.h3>
                                 <motion.span
-                                    className={`px-2 py-1 text-sm rounded ${product.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
+                                    className={`px-2 py-1 text-sm rounded ${product.available_stock > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
                                     transition={{ type: "spring", stiffness: 500, delay: 0.6 }}
                                 >
-                                    {product.inStock ? 'In Stock' : 'Out of Stock'}
+                                    {product.available_stock > 0 ? 'In Stock' : 'Out of Stock'}
                                 </motion.span>
                             </motion.div>
 
@@ -222,7 +427,7 @@ export default function page({ params }) {
                                 animate={{ opacity: 1 }}
                                 transition={{ duration: 0.5, delay: 0.6 }}
                             >
-                                Product ID: {product.id}
+                                Product ID: {product.product_code}
                             </motion.p>
 
                             {/* Share Icons */}
@@ -250,13 +455,16 @@ export default function page({ params }) {
                             </motion.div>
 
                             {/* Price */}
-                            <motion.div
-                                className="mb-4"
-                                initial={{ opacity: 0, scale: 0.8 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 300, delay: 0.8 }}
-                            >
-                                <span className="text-xl font-bold">${product.price.toFixed(2)}</span>
+                            <motion.div className="mb-4">
+                                {product.discount > 0 ? (
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xl font-bold">${product.discounted_price}</span>
+                                        <span className="text-sm text-gray-500 line-through">${product.price}</span>
+                                        <span className="text-sm text-red-500">({product.discount}% off)</span>
+                                    </div>
+                                ) : (
+                                    <span className="text-xl font-bold">${product.price}</span>
+                                )}
                             </motion.div>
 
                             {/* Quantity Selector */}
@@ -298,9 +506,7 @@ export default function page({ params }) {
 
                             {/* Product Details */}
                             {[
-                                { label: 'Location', value: product.location },
-                                { label: 'Brand', value: product.brand },
-                                { label: 'Category', value: product.category }
+                                { label: 'Category', value: product.category_detail }
                             ].map((item, index) => (
                                 <motion.div
                                     key={item.label}
@@ -368,10 +574,11 @@ export default function page({ params }) {
                                         scale: 1.05,
                                         boxShadow: "0 10px 25px rgba(0,0,0,0.1)"
                                     }}
+                                    onClick={addToCart}
                                     whileTap={{ scale: 0.95 }}
                                     transition={{ type: "spring", stiffness: 400 }}
                                 >
-                                    Add Cart
+                                    {addingToCart ? "Adding..." : "Add Cart"}
                                 </motion.button>
                             </motion.div>
                         </div>
@@ -389,7 +596,7 @@ export default function page({ params }) {
                         <nav className="flex">
                             {[
                                 { key: 'description', label: 'Product Description' },
-                                { key: 'reviews', label: `Customer Reviews (${product.reviews.length})` }
+                                { key: 'reviews', label: `Customer Reviews (${reviews.length})` }
                             ].map((tab, index) => (
                                 <motion.button
                                     key={tab.key}
@@ -416,7 +623,7 @@ export default function page({ params }) {
                             exit={{ opacity: 0, x: -20 }}
                             transition={{ duration: 0.4 }}
                         >
-                            {activeTab === 'description' ? (
+                            {activeTab === 'description' && (
                                 <motion.div
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
@@ -438,97 +645,102 @@ export default function page({ params }) {
                                     >
                                         {product.description}
                                     </motion.p>
-                                    <motion.ul
-                                        className="mt-4 list-disc pl-5"
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        transition={{ duration: 0.5, delay: 0.3 }}
-                                    >
-                                        {[
-                                            'Made with fresh strawberries',
-                                            'Moist sponge with rich cream frosting',
-                                            'Individually packaged for freshness',
-                                            'No artificial flavors or preservatives',
-                                            'Perfect for birthdays, tea time, or dessert cravings'
-                                        ].map((item, index) => (
-                                            <motion.li
-                                                key={index}
-                                                className="mb-2"
-                                                initial={{ opacity: 0, x: -10 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{ duration: 0.3, delay: 0.4 + index * 0.1 }}
-                                            >
-                                                {item}
-                                            </motion.li>
-                                        ))}
-                                    </motion.ul>
                                 </motion.div>
-                            ) : (
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    transition={{ duration: 0.5 }}
-                                >
-                                    {product.reviews.length > 0 ? (
-                                        product.reviews.map((review, index) => (
-                                            <motion.div
-                                                key={review.id}
-                                                className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0"
-                                                initial={{ opacity: 0, y: 20 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ duration: 0.4, delay: index * 0.1 }}
-                                            >
-                                                <div className="flex items-center mb-2">
-                                                    <div className="flex text-yellow-400">
-                                                        {[...Array(5)].map((_, i) => (
-                                                            <motion.svg
-                                                                key={i}
-                                                                className={`w-5 h-5 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`}
-                                                                fill="currentColor"
-                                                                viewBox="0 0 20 20"
-                                                                initial={{ opacity: 0, scale: 0 }}
-                                                                animate={{ opacity: 1, scale: 1 }}
-                                                                transition={{
-                                                                    duration: 0.3,
-                                                                    delay: 0.1 + index * 0.1 + i * 0.05,
-                                                                    type: "spring",
-                                                                    stiffness: 500
-                                                                }}
-                                                            >
-                                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                                            </motion.svg>
-                                                        ))}
+                            )
+                            }
+
+                            {activeTab === 'reviews' && (
+                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
+                                    {reviews.length > 0 ? (
+                                        reviews.map((review, index) => (
+                                            <motion.div key={review.id} className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <div className="flex items-center">
+                                                        <div className="flex text-yellow-400">
+                                                            {[...Array(5)].map((_, i) => (
+                                                                <motion.svg
+                                                                    key={i}
+                                                                    className={`w-5 h-5 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`}
+                                                                    fill="currentColor"
+                                                                    viewBox="0 0 20 20"
+                                                                >
+                                                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                                                </motion.svg>
+                                                            ))}
+                                                        </div>
+                                                        <span className="ml-2 font-medium">{review.name || 'User'}</span>
                                                     </div>
-                                                    <motion.span
-                                                        className="ml-2"
-                                                        initial={{ opacity: 0, x: -10 }}
-                                                        animate={{ opacity: 1, x: 0 }}
-                                                        transition={{ duration: 0.3, delay: 0.2 + index * 0.1 }}
-                                                    >
-                                                        {review.user}
-                                                    </motion.span>
+                                                    {isUserLoggedIn && review.is_owner && (
+                                                        <div className="flex gap-2">
+                                                            <button onClick={() => startEditReview(review)} className="text-blue-500 hover:text-blue-700">
+                                                                Edit
+                                                            </button>
+                                                            <button onClick={() => handleDeleteReview(review.id)} className="text-red-500 hover:text-red-700">
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <motion.p
-                                                    className=""
-                                                    initial={{ opacity: 0, y: 10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    transition={{ duration: 0.3, delay: 0.3 + index * 0.1 }}
-                                                >
-                                                    {review.comment}
-                                                </motion.p>
+                                                <p className="text-gray-300">{review.comment}</p>
                                             </motion.div>
                                         ))
                                     ) : (
-                                        <motion.p
-                                            className=""
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ duration: 0.5 }}
-                                        >
+                                        <motion.p className="text-gray-500" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                                             No reviews yet. Be the first to review this product!
                                         </motion.p>
                                     )}
                                 </motion.div>
+                            )}
+
+                            {isUserLoggedIn && (
+                                <div className="mt-8 p-6 bg-gray-900 rounded-lg">
+                                    <h3 className="text-lg font-semibold mb-4">
+                                        {userReview ? 'Edit Your Review' : 'Write a Review'}
+                                    </h3>
+                                    <div className="mb-4">
+                                        <label className="block mb-2">Rating:</label>
+                                        <div className="flex gap-1">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <button
+                                                    key={star}
+                                                    onClick={() => setNewReviewRating(star)}
+                                                    className={`text-2xl ${star <= newReviewRating ? 'text-yellow-400' : 'text-gray-400'} hover:text-yellow-300`}
+                                                >
+                                                    ★
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <textarea
+                                            value={newReviewText}
+                                            onChange={(e) => setNewReviewText(e.target.value)}
+                                            placeholder="Share your experience with this product..."
+                                            className="w-full p-3 border border-gray-600 rounded bg-gray-700 text-white"
+                                            rows="4"
+                                        />
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={userReview ? () => handleUpdateReview(userReview.id) : handleSubmitReview}
+                                            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                                        >
+                                            {userReview ? 'Update Review' : 'Submit Review'}
+                                        </button>
+                                        {userReview && (
+                                            <button
+                                                onClick={() => {
+                                                    setUserReview(null);
+                                                    setNewReviewRating(0);
+                                                    setNewReviewText('');
+                                                }}
+                                                className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
+                                            >
+                                                Cancel
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
                             )}
                         </motion.div>
                     </AnimatePresence>

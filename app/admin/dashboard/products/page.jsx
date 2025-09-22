@@ -5,6 +5,7 @@ import { FiUpload, FiPlus, FiSearch, FiFilter, FiDownload, FiX, FiImage } from '
 import * as Dialog from '@radix-ui/react-dialog';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
+import { useAdminNotification } from '@/context/AdminNotificationContext';
 
 export default function ProductManagementPage() {
   const [activeTab, setActiveTab] = useState('products');
@@ -32,6 +33,7 @@ export default function ProductManagementPage() {
   const [currentColor, setCurrentColor] = useState('#3B82F6');
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const { showMessage } = useAdminNotification()
 
   // Product form state
   const [productData, setProductData] = useState({
@@ -47,9 +49,8 @@ export default function ProductManagementPage() {
     productType: 'regular', // 'regular' or 'limitedDeal'
     dealPrice: 0,
     regularPriceAfterDeal: 0,
-    dealDays: 0,
-    dealHours: 0,
-    dealMinutes: 0
+    dealStart: "",
+    dealEnd: ""
   });
 
   const [newCategoryIconFile, setNewCategoryIconFile] = useState(null);
@@ -59,7 +60,7 @@ export default function ProductManagementPage() {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        alert('File size must be less than 2MB');
+        showMessage("error", 'File size must be less than 2MB');
         return;
       }
 
@@ -108,7 +109,7 @@ export default function ProductManagementPage() {
       }
     } catch (error) {
       console.error('Error fetching products:', error);
-      alert('Failed to fetch products');
+      // alert('Failed to fetch products');
     } finally {
       setLoading(false);
     }
@@ -153,10 +154,10 @@ export default function ProductManagementPage() {
       }
 
       setProducts(prev => prev.filter(product => product.id !== productId));
-      alert('Product deleted successfully');
+      showMessage("success", 'Product deleted successfully');
     } catch (error) {
       console.error('Error deleting product:', error);
-      alert('Failed to delete product');
+      showMessage("error", 'Failed to delete product');
     } finally {
       setLoading(false);
     }
@@ -165,7 +166,7 @@ export default function ProductManagementPage() {
   // Handle bulk delete
   const handleBulkDelete = async () => {
     if (bulkDeleteIDs.length === 0) {
-      alert('Please select products to delete');
+      showMessage("error", 'Please select products to delete');
       return;
     }
 
@@ -175,7 +176,7 @@ export default function ProductManagementPage() {
 
     setBulkDeleteLoading(true);
     try {
-      const response = await fetch(`${BASE_API_URL}api/admin/products/bulk_delete/`, {
+      const response = await fetch(`${BASE_API_URL}api/admin/products/bulk-delete/`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -190,10 +191,10 @@ export default function ProductManagementPage() {
 
       setProducts(prev => prev.filter(product => !bulkDeleteIDs.includes(product.id)));
       setBulkDeleteIDs([]);
-      alert('Products deleted successfully');
+      showMessage("success", 'Products deleted successfully');
     } catch (error) {
       console.error('Error deleting products:', error);
-      alert('Failed to delete products');
+      showMessage("error", 'Failed to delete products');
     } finally {
       setBulkDeleteLoading(false);
     }
@@ -213,7 +214,14 @@ export default function ProductManagementPage() {
       stock: product.available_stock,
       status: product.status,
       price: parseFloat(product.price),
-      description: product.description
+      description: product.description,
+
+      discount: product.discount,
+      productType: product.limited_deal_price ? 'limitedDeal' : "regular",
+      dealPrice: product.limited_deal_price,
+      regularPriceAfterDeal: product.price,
+      dealStart: product.limited_deal_start,
+      dealEnd: product.limited_deal_end
     });
 
     if (product.images && product.images.length > 0) {
@@ -227,7 +235,7 @@ export default function ProductManagementPage() {
   // Handle bulk upload
   const handleBulkUpload = async () => {
     if (!bulkUploadFile) {
-      alert('Please select a file to upload');
+      showMessage("error", 'Please select a file to upload');
       return;
     }
 
@@ -249,12 +257,12 @@ export default function ProductManagementPage() {
         throw new Error(errorData.message || 'Failed to upload file');
       }
 
-      alert('File uploaded successfully');
+      showMessage("success", 'File uploaded successfully');
       setBulkUploadFile(null);
       getProducts();
     } catch (error) {
       console.error('Error uploading file:', error);
-      alert(error.message || 'Failed to upload file');
+      showMessage("success", error.message || 'Failed to upload file');
     } finally {
       setBulkDeleteLoading(false);
     }
@@ -292,11 +300,11 @@ export default function ProductManagementPage() {
         setProducts([]);
         setProductCount(0);
         setTotalPages(1);
-        alert('No products found matching your search');
+        showMessage("error", 'No products found matching your search');
       }
     } catch (error) {
       console.error('Error searching products:', error);
-      alert('Failed to search products');
+      showMessage("error", 'Failed to search products');
     } finally {
       setLoading(false);
     }
@@ -306,7 +314,7 @@ export default function ProductManagementPage() {
   const handleAddColor = () => {
     if (!currentColor) return;
     if (productData.colors.includes(currentColor)) {
-      alert('This color is already selected');
+      showMessage("error", 'This color is already selected');
       return;
     }
 
@@ -325,19 +333,23 @@ export default function ProductManagementPage() {
 
   // Handle category creation
   const handleCreateCategory = async () => {
-    if (!newCategoryName.trim()) {
-      alert('Please enter a category name');
+    if (!newCategoryName.trim() || !newCategoryIconFile) {
+      showMessage("error", 'Please enter a category name');
       return;
     }
+
+    const formData = new FormData()
+
+    formData.append("name", newCategoryName.trim())
+    formData.append("icon", newCategoryIconFile)
 
     try {
       const response = await fetch(`${BASE_API_URL}api/admin/categories/`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${getTokens().access_token}`
         },
-        body: JSON.stringify({ name: newCategoryName.trim() })
+        body: formData
       });
 
       if (!response.ok) {
@@ -349,10 +361,10 @@ export default function ProductManagementPage() {
       setProductData(prev => ({ ...prev, category: newCategory.id }));
       setNewCategoryName('');
       setShowNewCategoryInput(false);
-      alert('Category created successfully');
+      showMessage("success", 'Category created successfully');
     } catch (error) {
       console.error('Error creating category:', error);
-      alert('Failed to create category');
+      showMessage("error", 'Failed to create category');
     }
   };
 
@@ -362,27 +374,55 @@ export default function ProductManagementPage() {
     setLoading(true);
 
     // Validate required fields
-    if (!productData.title || !productData.code || !productData.category ||
-      !productData.price || !productData.stock || !productData.description) {
-      alert('Please fill in all required fields');
+    if (!productData.title || !productData.category ||
+      productData.productType !== 'limitedDeal' && (productData.price <= 0 || productData.stock < 0 || !productData.description)) {
+      showMessage("error", 'Please fill in all required fields');
       setLoading(false);
       return;
+    }
+
+    // Additional validation for limited deal products
+    if (productData.productType === 'limitedDeal') {
+      if (productData.dealPrice <= 0) {
+        showMessage("error", 'Deal price must be greater than 0 for limited deal products');
+        setLoading(false);
+        return;
+      }
+      if (productData.regularPriceAfterDeal <= 0) {
+        showMessage("error", 'Regular price after deal must be greater than 0');
+        setLoading(false);
+        return;
+      }
     }
 
     try {
       const formData = new FormData();
       formData.append('title', productData.title);
       formData.append('category', productData.category);
+      formData.append('price', productData.price || productData.regularPriceAfterDeal);
+      formData.append('discount', productData.discount);
       formData.append('available_stock', productData.stock);
-      formData.append('price', productData.price);
-      formData.append('description', productData.description);
-      formData.append('code', productData.code);
       formData.append('status', productData.status);
+      formData.append('description', productData.description);
 
+      // Handle colors
       if (productData.colors.length > 0) {
         formData.append('colors', JSON.stringify(productData.colors));
       }
 
+      // Handle limited deal data
+      if (productData.productType === 'limitedDeal') {
+        formData.append('limited_deal_price', productData.dealPrice);
+
+        // Calculate deal start and end times
+        const now = new Date();
+        const dealEnd = new Date(now);
+
+        formData.append('limited_deal_start', productData.dealStart);
+        formData.append('limited_deal_end', productData.dealEnd);
+      }
+
+      // Handle images
       if (previewImages && previewImages.length > 0) {
         previewImages.forEach((img) => {
           if (img.file) {
@@ -410,12 +450,12 @@ export default function ProductManagementPage() {
         throw new Error(errorData.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
       }
 
-      alert(`Product ${isEditing ? 'updated' : 'added'} successfully`);
+      showMessage("success", `Product ${isEditing ? 'updated' : 'added'} successfully`);
       getProducts();
       closeBottomSheet();
     } catch (error) {
       console.error(`Error ${isEditing ? 'updating' : 'adding'} product:`, error);
-      alert(error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+      showMessage("error", error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
     } finally {
       setLoading(false);
     }
@@ -429,13 +469,19 @@ export default function ProductManagementPage() {
     setPreviewImages([]);
     setProductData({
       title: '',
-      code: '',
       category: '',
-      colors: [],
-      stock: 0,
-      status: 'active',
+      code: '',
       price: 0,
-      description: ''
+      discount: 0,
+      status: 'active',
+      stock: 0,
+      colors: [],
+      description: '',
+      productType: 'regular', // 'regular' or 'limitedDeal'
+      dealPrice: 0,
+      regularPriceAfterDeal: 0,
+      dealStart: "",
+      dealEnd: ""
     });
   };
 
@@ -542,13 +588,20 @@ export default function ProductManagementPage() {
               setEditingProduct(null);
               setProductData({
                 title: '',
-                code: '',
                 category: '',
-                colors: [],
-                stock: 0,
-                status: 'active',
+                code: '',
                 price: 0,
-                description: ''
+                discount: 0,
+                status: 'active',
+                stock: 0,
+                colors: [],
+                description: '',
+                productType: 'regular', // 'regular' or 'limitedDeal'
+                dealPrice: 0,
+                regularPriceAfterDeal: 0,
+                dealStart: "",
+                dealEnd: ""
+
               });
               setPreviewImages([]);
             }}
@@ -1011,29 +1064,6 @@ export default function ProductManagementPage() {
                         )}
                       </div>
                     </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-300 mb-2">
-                        Product Code <span className="text-red-400">*</span>
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={productData.code}
-                          onChange={(e) => setProductData({ ...productData, code: e.target.value })}
-                          placeholder="PROD-XXXX"
-                          className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                          required
-                        />
-                        <button
-                          type="button"
-                          onClick={generateProductCode}
-                          className="px-4 py-2 bg-gray-600 border border-gray-600 rounded-md text-gray-200 hover:bg-gray-500 transition-colors whitespace-nowrap"
-                        >
-                          Generate
-                        </button>
-                      </div>
-                    </div>
                   </div>
 
                   {/* Product Type */}
@@ -1048,6 +1078,7 @@ export default function ProductManagementPage() {
                           type="radio"
                           name="productType"
                           value="regular"
+                          defaultChecked
                           checked={productData.productType === 'regular'}
                           onChange={() => setProductData({ ...productData, productType: 'regular' })}
                           className="text-[#41E3E6] focus:ring-[#41E3E6]"
@@ -1076,23 +1107,25 @@ export default function ProductManagementPage() {
                     </h4>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Price <span className="text-red-400">*</span>
-                        </label>
-                        <div className="relative">
-                          <span className="absolute left-3 top-2 text-gray-400">$</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={productData.price}
-                            onChange={(e) => setProductData({ ...productData, price: parseFloat(e.target.value) || 0 })}
-                            className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                            required
-                          />
+                      {productData.productType == 'regular' && (
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Price <span className="text-red-400">*</span>
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-2 text-gray-400">$</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={productData.price}
+                              onChange={(e) => setProductData({ ...productData, price: parseFloat(e.target.value) || 0 })}
+                              className="w-full pl-8 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                              required
+                            />
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       <div>
                         <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -1109,7 +1142,7 @@ export default function ProductManagementPage() {
                               ...productData,
                               discount: parseInt(e.target.value) || 0
                             })}
-                            className="w-full pr-10 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                            className="w-full pr-10 pl-2 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                           />
                         </div>
                       </div>
@@ -1175,54 +1208,40 @@ export default function ProductManagementPage() {
                           </div>
                         </div>
 
+                        {/* Deal Start Date & Time */}
                         <div className="mt-4">
                           <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Deal Duration
+                            Deal Start Date & Time <span className="text-red-400">*</span>
                           </label>
-                          <div className="grid grid-cols-3 gap-3">
-                            <div>
-                              <label className="block text-xs text-gray-400 mb-1">Days</label>
-                              <input
-                                type="number"
-                                min="0"
-                                value={productData.dealDays || 0}
-                                onChange={(e) => setProductData({
-                                  ...productData,
-                                  dealDays: parseInt(e.target.value) || 0
-                                })}
-                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs text-gray-400 mb-1">Hours</label>
-                              <input
-                                type="number"
-                                min="0"
-                                max="23"
-                                value={productData.dealHours || 0}
-                                onChange={(e) => setProductData({
-                                  ...productData,
-                                  dealHours: parseInt(e.target.value) || 0
-                                })}
-                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs text-gray-400 mb-1">Minutes</label>
-                              <input
-                                type="number"
-                                min="0"
-                                max="59"
-                                value={productData.dealMinutes || 0}
-                                onChange={(e) => setProductData({
-                                  ...productData,
-                                  dealMinutes: parseInt(e.target.value) || 0
-                                })}
-                                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                              />
-                            </div>
-                          </div>
+                          <input
+                            type="datetime-local"
+                            value={productData.dealStart || ''}
+                            onChange={(e) => setProductData({
+                              ...productData,
+                              dealStart: e.target.value
+                            })}
+                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                            required
+                          />
                         </div>
+
+                        {/* Deal End Date & Time */}
+                        <div className="mt-4">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Deal End Date & Time <span className="text-red-400">*</span>
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={productData.dealEnd || ''}
+                            onChange={(e) => setProductData({
+                              ...productData,
+                              dealEnd: e.target.value
+                            })}
+                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                            required
+                          />
+                        </div>
+
                       </div>
                     )}
 

@@ -1,4 +1,4 @@
-import { Heart, Star } from "lucide-react";
+import { Clock, Heart, Star } from "lucide-react";
 import Link from "next/link";
 import { motion } from 'framer-motion';
 import { useState } from 'react';
@@ -8,10 +8,74 @@ import { useUserNotification } from "@/context/UserNotificationContext";
 
 export const ProductCard = ({ product, imageId }) => {
   // Generate random image URL between 1-15
-  const imageUrl = product.image ;
+  const imageUrl = product.image;
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
   const { showMessage } = useUserNotification()
+
+
+  async function toggleWishList(product, isWishlisted = false) {
+    try {
+      let res;
+      let successMessage;
+
+      if (isWishlisted) {
+        // Remove from wishlist
+        res = await fetch(`${BASE_API_URL}b2c/api/wishlist/${product.id}/delete/`, {
+          method: "DELETE",
+          headers: {
+            "Authorization": "Bearer " + getTokens().access_token,
+            "Content-Type": "application/json"
+          }
+        });
+        successMessage = "Removed from wishlist";
+      } else {
+        // Add to wishlist
+        res = await fetch(`${BASE_API_URL}b2c/api/wishlist/`, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + getTokens().access_token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            product_id: product.id
+          })
+        });
+        successMessage = "Added to wishlist";
+      }
+
+      // Check if the request was successful
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(
+          errorData.message ||
+          errorData.error ||
+          `Request failed with status ${res.status}`
+        );
+      }
+
+      const data = await res.json();
+
+      // Show success message
+      showMessage("success", successMessage);
+
+      // Return the new wishlist state and data
+      return {
+        isWishlisted: !isWishlisted,
+        data: data
+      };
+
+    } catch (error) {
+      console.error("Wishlist toggle error:", error);
+      showMessage("error", error.message || "Something went wrong");
+
+      // Return current state on error
+      return {
+        isWishlisted: isWishlisted,
+        error: error.message
+      };
+    }
+  }
 
   async function addToCart() {
     setIsAddingToCart(true);
@@ -45,8 +109,8 @@ export const ProductCard = ({ product, imageId }) => {
 
       } else {
         const error = await response.json()
-        console.log(error.detail[0])
-        throw new Error(error.detail[0] || 'Failed to add product to cart');
+        console.log(error.detail)
+        throw new Error(error.detail || 'Failed to add product to cart');
       }
     } catch (error) {
       showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
@@ -102,13 +166,31 @@ export const ProductCard = ({ product, imageId }) => {
       transition={{ duration: 0.5 }}
       whileHover={{ y: -20, transition: { duration: 0.2 } }}
     >
+
+      {product.dealEnd && (
+        <div className="absolute top-3 left-3 z-20">
+          <div className="bg-red-500/90 backdrop-blur-sm text-white px-2 py-1 rounded-md text-xs font-medium">
+            <div className="flex items-center gap-1">
+              <Clock size={12} />
+              <span>Deal Ends</span>
+            </div>
+            <div className="text-[10px] mt-0.5">
+              {new Date(product.dealEnd).toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Heart icon in top right corner */}
-      <div className="absolute top-3 right-3 z-20">
+      <div className="absolute top-3 right-3 z-20" onClick={()=>{
+        toggleWishList(product, product.isWishlisted)
+      }}>
         <button
           className="p-2 rounded-full bg-black/30 backdrop-blur-sm hover:bg-red-500 transition-colors"
           onClick={() => console.log('Favorite clicked')}
         >
-          <Heart size={18} className="text-white" />
+          <Heart size={18} color={product.isWishlisted || 'white'} fill={product.isWishlisted ? 'red' : "gray"} className="text-white" />
         </button>
       </div>
 

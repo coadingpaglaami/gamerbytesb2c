@@ -144,13 +144,6 @@ export default function CustomerReviews() {
         transition={{ duration: 0.5 }}
       >
         <h3 className="text-2xl font-bold">Customer Reviews</h3>
-        <motion.button
-          className="flex items-center text-sm font-medium text-green-600 hover:text-green-700"
-          whileHover={{ x: 5 }}
-          transition={{ type: "spring", stiffness: 400, damping: 10 }}
-        >
-          View All <ChevronRight size={16} className="ml-1" />
-        </motion.button>
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
@@ -166,16 +159,6 @@ export default function CustomerReviews() {
           </motion.div>
         ))}
       </div>
-
-      <motion.div
-        className="text-center"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <button className="btn-secondary">Load More</button>
-      </motion.div>
     </motion.section>
   );
 }
