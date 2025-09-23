@@ -38,7 +38,7 @@ export async function checkAuthAdmin() {
     const cookieStore = await cookies()
     const accessToken = cookieStore.get('access_token')?.value
     const refreshToken = cookieStore.get('refresh_token')?.value
-    const userData = JSON.parse(cookieStore.get('user')?.value)
+    const userData = cookieStore.get('user')?.value && JSON.parse(cookieStore.get('user')?.value)
 
     // ✅ Check both presence and validity of tokens
     if (!accessToken && !refreshToken) return false
@@ -46,9 +46,8 @@ export async function checkAuthAdmin() {
     const isAccessValid = isTokenValid(accessToken)
     const isRefreshValid = isTokenValid(refreshToken)
 
-    console.log(userData.role)
 
-    if (userData.role != 'admin') return false
+    if (userData?.role != 'admin') return false
 
     return isAccessValid || isRefreshValid
 }

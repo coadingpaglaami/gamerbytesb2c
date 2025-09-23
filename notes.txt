@@ -23,6 +23,10 @@ wishlist
 
 b2b adin dashboard overview all weekly montly geetting at once need ot update wth time filter
 
+customer management image send
+
+customer management category filter issue
+
 
 🛒 Cart & Order Issues:
 
