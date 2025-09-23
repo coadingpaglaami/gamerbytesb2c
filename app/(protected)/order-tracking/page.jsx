@@ -170,7 +170,7 @@ const OrderTrackingPage = () => {
                         </ol>
                     </motion.nav>
                 </div>
-                <motion.a
+                {/* <motion.a
                     href="#"
                     className="flex items-center text-primary hover:text-primary-dark mt-4 md:mt-0 text-sm"
                     initial={{ opacity: 0, x: 20 }}
@@ -180,7 +180,7 @@ const OrderTrackingPage = () => {
                 >
                     <FiHelpCircle className="mr-2" size={16} />
                     Help and Support
-                </motion.a>
+                </motion.a> */}
             </motion.div>
 
             <div className="flex flex-col lg:flex-row gap-8">

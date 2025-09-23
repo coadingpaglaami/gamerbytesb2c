@@ -114,11 +114,11 @@ export default function Navbar() {
               >
                 <div className="relative">
                   <ShoppingCart className="h-6 w-6 text-white" />
-                  {cartItems > 0 && (
+                  {/* {cartItems > 0 && (
                     <span className="absolute -top-2 -right-2 bg-green-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
                       {cartItems}
                     </span>
-                  )}
+                  )} */}
                 </div>
                 <span className="text-xs mt-1 text-white">Cart</span>
               </Link>

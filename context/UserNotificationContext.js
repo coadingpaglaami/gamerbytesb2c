@@ -110,15 +110,15 @@ export const UserNotificationProvider = ({ children }) => {
         return showMessage("error", "Can't load data promotion data")
       }
       const data = res.json()
-      getPromotionData()
+      // getPromotionData()
     } catch (error) {
       showMessage("error", error.message || "something went wrong")
     }
   }
 
-  useEffect(() => {
-    getPromotionData()
-  }, [])
+  // useEffect(() => {
+  //   getPromotionData()
+  // }, [])
 
   const showMessage = (type, message) => {
     dispatch({

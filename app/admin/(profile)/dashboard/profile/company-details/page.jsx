@@ -44,7 +44,7 @@ export default function ProfilePage() {
   async function getAdminProfileInfo() {
     setLoading(true);
     try {
-      const res = await fetch(BASE_API_URL + "api/company-profile/1/", {
+      const res = await fetch(BASE_API_URL + "api/company-profile/", {
         method: "GET",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,
@@ -67,8 +67,8 @@ export default function ProfilePage() {
         address: data.company_address || ''
       });
 
-      if (data.image) {
-        setPreviewImage(data.image);
+      if (data.image_url) {
+        setPreviewImage(data.image_url);
       }
 
     } catch (error) {
@@ -94,7 +94,7 @@ export default function ProfilePage() {
         form.append('image', profileImage);
       }
 
-      const res = await fetch(BASE_API_URL + "api/company-profile/1/", {
+      const res = await fetch(BASE_API_URL + "api/company-profile/", {
         method: "PATCH",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,

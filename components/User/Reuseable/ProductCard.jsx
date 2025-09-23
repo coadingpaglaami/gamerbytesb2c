@@ -190,7 +190,7 @@ export const ProductCard = ({ product, imageId }) => {
           className="p-2 rounded-full bg-black/30 backdrop-blur-sm hover:bg-red-500 transition-colors"
           onClick={() => console.log('Favorite clicked')}
         >
-          <Heart size={18} color={product.isWishlisted || 'white'} fill={product.isWishlisted ? 'red' : "gray"} className="text-white" />
+          <Heart size={18} color={product.isWishlisted || 'white'}  className="text-white" />
         </button>
       </div>
 
@@ -227,7 +227,7 @@ export const ProductCard = ({ product, imageId }) => {
             {product.name}
           </h5>
 
-          <div className="flex items-center mb-2">
+          {/* <div className="flex items-center mb-2">
             <div className="flex items-center mr-2">
               <Star size={16} className="fill-yellow-400 text-yellow-400" />
               <span className="ml-1 text-sm font-medium text-white">
@@ -235,28 +235,23 @@ export const ProductCard = ({ product, imageId }) => {
               </span>
             </div>
             <span className="text-xs text-gray-300">({product.totalRatings})</span>
-          </div>
+          </div> */}
 
           <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
             {product.description}
           </p>
 
           <div className="flex items-end justify-between mb-4 mt-auto">
-            <div>
-              <span className="text-lg font-bold text-white">
-                ${product.price.toFixed(2)}
-              </span>
-              {product.originalPrice && (
-                <span className="ml-2 text-sm text-gray-300 line-through">
-                  ${product.originalPrice.toFixed(2)}
-                </span>
-              )}
-              {product.discount > 0 && (
-                <span className="ml-2 text-sm text-green-400">
-                  -{product.discount}%
-                </span>
-              )}
-            </div>
+             <div>
+    <span className="text-lg font-bold text-white">
+      ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
+    </span>
+    {product.originalPrice && (
+      <span className="ml-2 text-sm text-gray-300 line-through">
+        ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
+      </span>
+    )}
+  </div>
           </div>
         </Link>
 

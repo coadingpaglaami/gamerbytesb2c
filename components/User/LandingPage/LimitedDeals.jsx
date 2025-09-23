@@ -22,7 +22,7 @@ const Countdown = ({ dealEnd }) => {
       if (difference > 0) {
         const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
         const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-        
+
         setTimeLeft({ hours, minutes });
       } else {
         setTimeLeft({ hours: 0, minutes: 0 });
@@ -68,18 +68,17 @@ export default function LimitedDeals() {
       try {
         setLoading(true);
         const response = await fetch('https://px6r97t4-8000.inc1.devtunnels.ms/b2c/api/products/limited-deals/');
-        
+
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
-        
+
         const data = await response.json();
-        
         // Transform API data to match the component's expected format
         const transformedProducts = data.results.map((product, index) => ({
           id: product.id,
           name: product.title,
-          image: product.images[0] || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
+          image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
           rating: 4.5, // Default rating since API doesn't provide this
           totalRatings: Math.floor(Math.random() * 100) + 50, // Random rating count
           description: product.description,
@@ -93,7 +92,7 @@ export default function LimitedDeals() {
           dealStart: product.limited_deal_start,
           dealEnd: product.limited_deal_end
         }));
-        
+
         setProducts(transformedProducts);
       } catch (err) {
         console.error('Error fetching limited deals:', err);
@@ -111,8 +110,8 @@ export default function LimitedDeals() {
       <div className="max-w-[1920px] mx-auto py-8 px-4">
         <div className="text-center">
           <p className="text-red-600 text-lg">{error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
             Retry
@@ -148,14 +147,13 @@ export default function LimitedDeals() {
       </motion.div>
 
       {/* Products grid */}
-        {loading && (
-          <div className='mb-5'>
-
-            <Loader />
-          </div>
-        )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-          {!loading && products.map((product, index) => (
+      {loading && (
+        <div className='mb-5'>
+          <Loader />
+        </div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+        {!loading && products.map((product, index) => (
           <motion.div
             key={product.id}
             initial={{ opacity: 0, y: 20 }}

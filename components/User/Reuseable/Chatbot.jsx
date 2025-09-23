@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Bot, X, Send, MessageSquare, Minus } from 'lucide-react';
-import { BASE_API_URL } from '@/utils/static';
+import { AI_BASE_API_URL } from '@/utils/static';
+
 
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +41,7 @@ export default function Chatbot() {
 
     try {
       // Make API call to the backend
-      const response = await fetch(`${BASE_API_URL}query`, {
+      const response = await fetch(`${AI_BASE_API_URL}query`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

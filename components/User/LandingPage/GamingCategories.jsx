@@ -74,10 +74,10 @@ export default function GamingCategories() {
         const data = await response.json();
         
         // Transform API data to match the expected format
-        const apiCategories = data.results.map(category => ({
+        const apiCategories = data.map(category => ({
           id: category.id,
           name: category.name,
-          icon: category.icon, // This will be a URL string
+          icon: category.icon_url, // This will be a URL string
           // Use fallback icon if we have a mapping, otherwise use Package
           fallbackIcon: iconMap[category.name] || Package
         }));

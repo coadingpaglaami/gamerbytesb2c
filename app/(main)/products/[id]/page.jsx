@@ -88,7 +88,7 @@ export default function page({ params }) {
                 }
             } catch (error) {
                 showMessage("error", error.message || "Can't find the product")
-            }finally{
+            } finally {
                 setLoading(false)
             }
         }
@@ -228,49 +228,125 @@ export default function page({ params }) {
     };
 
     async function addToCart() {
-    setAddingToCart(true);
-    try {
-      // Get access token (you'll need to implement getTokens() function)
-      const tokens = getTokens(); // This should be implemented in your auth context
-      const accessToken = tokens?.access_token;
+        setAddingToCart(true);
+        try {
+            // Get access token (you'll need to implement getTokens() function)
+            const tokens = getTokens(); // This should be implemented in your auth context
+            const accessToken = tokens?.access_token;
 
-      if (!accessToken) {
-        // Redirect to login if not authenticated
-        window.location.href = "/login";
-        return;
-      }
+            if (!accessToken) {
+                // Redirect to login if not authenticated
+                window.location.href = "/login";
+                return;
+            }
 
-      const response = await fetch(BASE_API_URL + 'api/cart/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({
-          product_id: product.id.toString(),
-          quantity: 1
-        })
-      });
+            const response = await fetch(BASE_API_URL + 'api/cart/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    product_id: product.id.toString(),
+                    quantity: 1
+                })
+            });
 
-      if (response.ok) {
-        // Show success feedback (you could add a toast notification here)
-        console.log('Product added to cart successfully');
-        showMessage("success", 'Product added to cart successfully')
+            if (response.ok) {
+                // Show success feedback (you could add a toast notification here)
+                console.log('Product added to cart successfully');
+                showMessage("success", 'Product added to cart successfully')
 
-      } else {
-        const error = await response.json()
-        console.log(error.detail)
-        throw new Error(error.detail || 'Failed to add product to cart');
-      }
-    } catch (error) {
-      showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
-    } finally {
-      setAddingToCart(false);
+            } else {
+                const error = await response.json()
+                console.log(error.detail)
+                throw new Error(error.detail || 'Failed to add product to cart');
+            }
+        } catch (error) {
+            showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
+        } finally {
+            setAddingToCart(false);
+        }
     }
-  }
 
 
-    if(loading){
+
+    async function addToCart() {
+        try {
+            // Get access token (you'll need to implement getTokens() function)
+            const tokens = getTokens(); // This should be implemented in your auth context
+            const accessToken = tokens?.access_token;
+
+            if (!accessToken) {
+                // Redirect to login if not authenticated
+                window.location.href = "/login";
+                return;
+            }
+
+            const response = await fetch(BASE_API_URL + 'api/cart/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    product_id: product.id.toString(),
+                    quantity: quantity
+                })
+            });
+
+            if (response.ok) {
+                // Show success feedback (you could add a toast notification here)
+                console.log('Product added to cart successfully');
+                showMessage("success", 'Product added to cart successfully')
+
+            } else {
+                const error = await response.json()
+                console.log(error.detail)
+                throw new Error(error.detail || 'Failed to add product to cart');
+            }
+        } catch (error) {
+            showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
+        }
+    }
+
+    async function buyNow() {
+        try {
+            // First add to cart
+            const tokens = getTokens();
+            const accessToken = tokens?.access_token;
+
+            if (!accessToken) {
+                window.location.href = "/login";
+                return;
+            }
+
+            const response = await fetch(BASE_API_URL + 'api/cart/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    product_id: product.id.toString(),
+                    quantity: 1
+                })
+            });
+
+            if (response.ok) {
+                // Then redirect to cart page
+                window.location.href = "/cart";
+            } else {
+                throw new Error('Failed to add product to cart');
+            }
+        } catch (error) {
+            console.error('Error in buy now:', error);
+            alert('Failed to process your request. Please try again.');
+        }
+    }
+
+
+    if (loading) {
         return (
             <Loader />
         )

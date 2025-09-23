@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { redirect, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
 
@@ -70,7 +71,7 @@ const useCart = () => {
       pendingUpdates.clear();
 
       try {
-        setLoading(true);
+        // setLoading(true);
         const { access_token } = getTokens();
 
         // Send all updates concurrently
@@ -129,9 +130,8 @@ const useCart = () => {
         setError('Failed to update cart items');
         console.error('Error in batch update:', err);
         await getCartItems(); // Refresh on error
-      } finally {
-        setLoading(false);
       }
+
     };
 
     // Return the actual function
@@ -265,8 +265,8 @@ const useShipping = () => {
       }
 
       const data = await response.json();
-      setShippingData(data.results);
-      return data.results;
+      setShippingData(data);
+      return data;
     } catch (err) {
       setError(err.message);
       console.error('Error fetching shipping addresses:', err);
@@ -432,14 +432,17 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
   );
 };
 
-const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete }) => {
+const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete, setShowAddressModal }) => {
   return (
     <div
       className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected
         ? "border-primary"
         : "border-gray-700 hover:border-white"
         }`}
-      onClick={() => onSelect(address)}
+      onClick={() => {
+        onSelect(address)
+        setShowAddressModal(false)
+      }}
     >
       <div className="flex justify-between items-start">
         <div>
@@ -688,7 +691,7 @@ export default function ShoppingCart() {
     getCartSummary
   } = useCart();
 
-  const [selectedItems, setSelectedItems] = useState(new Set()); // Track selected item IDs
+  const [selectedItems, setSelectedItems] = useState([]); // Track selected item IDs
   const [localCartData, setLocalCartData] = useState([]); // Local state for cart with selection
 
 
@@ -703,7 +706,7 @@ export default function ShoppingCart() {
     if (cartData && Array.isArray(cartData)) {
       setLocalCartData(cartData.map(item => ({
         ...item,
-        selected: selectedItems.has(item.id)
+        selected: selectedItems.includes(item.id)
       })));
     }
   }, [cartData, selectedItems]);
@@ -714,6 +717,114 @@ export default function ShoppingCart() {
       setAddresses(shippingData);
     }
   }, [shippingData]);
+
+
+  async function placeOrder() {
+    setOrderStatusLoading(true)
+    try {
+      const res = await fetch(BASE_API_URL + "api/orders/place/", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"  // Add this line
+        },
+        body: JSON.stringify({
+          "shipping_id": selectedAddress.shipping_id
+        })
+      })
+
+      if (!res.ok) {
+        showMessage("error", "Something went wrong")
+        return  // Add return to stop execution
+      }
+
+      const data = await res.json()  // Add 'await' here
+
+      if (data.order_id) {
+        if (selectedPayment == 'Cash on Delivery') {
+          await getOrderStatus(data.order_id)
+          setView("confirmation")  // Add this to show confirmation
+        } else {
+          const url = await generateStripeURL(data.order_id)
+          if (url) {
+            window.location.href = url  // Use window.location.href instead of redirect
+          }
+        }
+      }
+    } catch (error) {
+      showMessage("error", error.message || "Something went wrong")
+    }finally{
+      setOrderStatusLoading(false)
+    }
+  }
+
+  const [orderStatus, setOrderStatus] = useState([])
+  const searchParams = useSearchParams()
+  const [orderStatusLoading, setOrderStatusLoading] = useState(false)
+  const order_id = searchParams.get("order_id")
+
+  useEffect(() => {
+    if (order_id) {
+      getOrderStatus()
+    }
+  }, [order_id])
+
+  async function getOrderStatus(order_id_param) {  // Rename parameter
+    setOrderStatusLoading(true)
+    try {
+      const orderId = order_id_param || order_id;  // Use parameter or state
+      const res = await fetch(BASE_API_URL + `api/orders/${orderId}/`, {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"  // Add this line
+        },
+      })
+
+      if (!res.ok) {
+        showMessage("error", "Something went wrong")
+        return
+      }
+
+      const data = await res.json()  // Add 'await' here
+      setOrderStatus(data)
+      setView("confirmation")
+    } catch (error) {
+      showMessage("error", error.message || "Something went wrong")
+    }finally{
+      setOrderStatusLoading(false)
+    }
+  }
+
+
+  async function generateStripeURL(order_id) {
+    setOrderStatusLoading(true)
+    try {
+      const res = await fetch(BASE_API_URL + "api/payment/create-checkout-session/", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"  // Add this line
+        },
+        body: JSON.stringify({
+          "order_id": order_id
+        })
+      })
+
+      if (!res.ok) {
+        showMessage("error", "Something went wrong")
+        return null  // Return null on error
+      }
+
+      const data = await res.json()  // Add 'await' here
+      return data.url
+    } catch (error) {
+      showMessage("error", error.message || "Something went wrong")
+      return null  // Return null on error
+    }finally{
+      setOrderStatusLoading(false)
+    }
+  }
 
 
 
@@ -757,9 +868,9 @@ export default function ShoppingCart() {
   const [selectedAddress, setSelectedAddress] = useState(null);
 
   // Order summary data
-  const currentSelectedItems = localCartData.filter(item => selectedItems.has(item.id));
+  const currentSelectedItems = localCartData.filter(item => selectedItems.includes(item.id));
   const subtotal = currentSelectedItems.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (sum, item) => sum + item.price * item.quantity,
     0
   );
   const shipping = currentSelectedItems.length > 0 ? 10 : 0;
@@ -814,21 +925,19 @@ export default function ShoppingCart() {
 
   const handleSelectItem = (id) => {
     setSelectedItems(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
+      if (prev.includes(id)) {
+        return prev.filter(itemId => itemId !== id);
       } else {
-        newSet.add(id);
+        return [...prev, id];
       }
-      return newSet;
     });
   };
 
   const handleSelectAll = (select) => {
     if (select) {
-      setSelectedItems(new Set(localCartData.map(item => item.id)));
+      setSelectedItems(localCartData.map(item => item.id));
     } else {
-      setSelectedItems(new Set());
+      setSelectedItems([]);
     }
   };
 
@@ -836,15 +945,12 @@ export default function ShoppingCart() {
     try {
       await deleteCartItem(id);
       setShowDeleteModal(false);
-      setSelectedItems(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(id);
-        return newSet;
-      });
+      setSelectedItems(prev => prev.filter(itemId => itemId !== id));
     } catch (err) {
       showMessage("error", err.message || "Failed to delete item");
     }
   };
+
 
   const openDeleteModal = (item) => {
     setItemToDelete(item);
@@ -867,6 +973,13 @@ export default function ShoppingCart() {
     setView("confirmation");
   };
 
+
+
+  if(orderStatusLoading){
+    return <Loader />
+  }
+
+  
   // Render functions for different views
   const renderCartView = () => (
     <>
@@ -922,7 +1035,7 @@ export default function ShoppingCart() {
                           <input
                             type="checkbox"
                             className="cursor-pointer scale-125 mr-2"
-                            checked={selectedItems.has(item.id)}
+                            checked={selectedItems.includes(item.id)}
                             onChange={() => handleSelectItem(item.id)}
                           />
                           <img
@@ -931,7 +1044,7 @@ export default function ShoppingCart() {
                             className="w-24 h-28 object-cover rounded"
                           />
                           <div className="flex-1">
-                            <h5 className="!text-lg font-semibold">{item.product.title}</h5>
+                            <h5 className="!text-lg font-semibold">{item.product_name}</h5>
 
                             <p className="font-medium">${item.total_price.toFixed(2)}</p>
                           </div>
@@ -967,8 +1080,8 @@ export default function ShoppingCart() {
                       <hr className="border-t border-gray-700" />
                     </div>
                   )) || (
-                    <p className="text-center mt-5">No product found in cart</p>
-                  )}
+                      <p className="text-center mt-5">No product found in cart</p>
+                    )}
                 </>
               )}
 
@@ -1005,8 +1118,7 @@ export default function ShoppingCart() {
               <div className="flex justify-between items-center">
                 <p className="">
                   Subtotal (
-                  {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-                  items)
+                  {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)} items)
                 </p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
@@ -1027,7 +1139,7 @@ export default function ShoppingCart() {
               <p className="text-lg font-bold">${total.toFixed(2)}</p>
             </div>
 
-            <div className="mb-2">
+            {/* <div className="mb-2">
               <label
                 htmlFor="promo"
                 className="block mb-2 text-sm font-medium text-gray-400"
@@ -1042,7 +1154,7 @@ export default function ShoppingCart() {
                 />
                 <button className="h-12 px-6 bg-white text-[black] rounded">Apply</button>
               </div>
-            </div>
+            </div> */}
 
             <button
               className="btn !w-full mt-2"
@@ -1070,7 +1182,7 @@ export default function ShoppingCart() {
         <div>
           <h3 className="text-2xl font-bold">Checkout</h3>
           <small className="mb-8 text-gray-500">
-            {selectedItems.reduce((sum, item) => sum + item.quantity, 0)} Items
+            {selectedItems.map((sum, item) => sum + item.price, 0)} Items
             selected
           </small>
         </div>
@@ -1102,26 +1214,28 @@ export default function ShoppingCart() {
             {/* Glass morphism overlay */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
             <h4 className="text-lg font-bold mb-4">Selected Items</h4>
-
-            {selectedItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-4 py-4 border-b border-gray-700 last:border-0"
-              >
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="w-16 h-16 object-cover rounded"
-                />
-                <div className="flex-1">
-                  <h5 className="font-medium">{item.name}</h5>
-                  <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
+            {localCartData
+              .filter(item => selectedItems.includes(item.id)) // only selected items
+              .map(item => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-4 py-4 border-b border-gray-700 last:border-0"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-16 h-16 object-cover rounded"
+                  />
+                  <div className="flex-1">
+                    <h5 className="font-medium">{item.product_name}</h5>
+                    <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
+                  </div>
+                  <p className="font-medium">
+                    ${(item.price * item.quantity).toFixed(2)}
+                  </p>
                 </div>
-                <p className="font-medium">
-                  ${(item.price * item.quantity).toFixed(2)}
-                </p>
-              </div>
-            ))}
+              ))}
+
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 mt-6">
@@ -1172,7 +1286,7 @@ export default function ShoppingCart() {
                   </button>
                 </div>
                 <div className="text-sm">
-                  <p>{selectedAddress.full_mame}</p>
+                  <p>{selectedAddress.full_name}</p>
                   <p className="text-gray-400">
                     {selectedAddress.street_address}
                   </p>
@@ -1188,9 +1302,9 @@ export default function ShoppingCart() {
             <div className="space-y-4 mb-6">
               <div className="flex justify-between items-center">
                 <p className="">
-                  Subtotal (
-                  {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-                  items)
+                  Subtotal
+                  {/* {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
+                  items) */}
                 </p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
@@ -1291,10 +1405,10 @@ export default function ShoppingCart() {
             </button>
             <button
               className="!px-5 btn"
-              onClick={handleConfirmOrder}
+              onClick={placeOrder}  // Change from handleConfirmOrder to placeOrder
               disabled={!selectedPayment}
             >
-              Confirm Order
+              {orderStatusLoading ? "Loading..." : "Confirm Order"}
             </button>
           </div>
         </div>
@@ -1321,16 +1435,16 @@ export default function ShoppingCart() {
             <div className="mb-6 p-4 border border-gray-300 rounded-lg">
               <h5 className="font-medium mb-2">Shipping to:</h5>
               <div className="text-sm">
-                <p>{selectedAddress.fullName}</p>
-                <p className="text-gray-400">{selectedAddress.streetAddress}</p>
+                <p>{selectedAddress.full_name}</p>
+                <p className="text-gray-400">{selectedAddress.street_address}</p>
                 <p className="text-gray-400">
                   {selectedAddress.city},
                   {selectedAddress.zipCode}
                 </p>
-                <p className="text-gray-400">{selectedAddress.phoneNumber}</p>
+                <p className="text-gray-400">{selectedAddress.phone_no}</p>
               </div>
             </div>
-
+            {/* 
             <div className="space-y-4 mb-6">
               {selectedItems.map((item) => (
                 <div
@@ -1347,7 +1461,7 @@ export default function ShoppingCart() {
               ))}
             </div>
 
-            <hr className="border-t border-gray-700 my-4" />
+            <hr className="border-t border-gray-700 my-4" /> */}
 
             <div className="space-y-4 mb-6">
               <div className="flex justify-between items-center">
@@ -1376,116 +1490,123 @@ export default function ShoppingCart() {
     </>
   );
 
-  const renderConfirmationView = () => (
-    <div className="max-w-4xl mx-auto py-8">
-      <div className="text-center mb-10">
-        <h1 className="text-3xl font-bold mb-2">Order placed successfully!</h1>
-        <p className="text-lg text-gray-400">Thank you for your order</p>
-      </div>
+  const renderConfirmationView = (orderStatus) => {
+    const address = orderStatus.shipping_address;
+    const items = orderStatus.items;
+    const subtotal = parseFloat(orderStatus.total_amount);
+    const discount = parseFloat(orderStatus.total_amount) - parseFloat(orderStatus.discounted_amount);
+    const shipping = 0; // Replace with actual shipping if available
+    const tax = 0; // Replace with actual tax if needed
+    const total = parseFloat(orderStatus.discounted_amount);
 
-      <div className="relative rounded-lg p-6 mb-8">
-        {/* Background gradient circles - positioned at bottom */}
-        <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
-          <div
-            className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-            style={{ backgroundColor: '#657e5f' }}
-          />
-          <div
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-            style={{ backgroundColor: '#74488d' }}
-          />
+    return (
+      <div className="max-w-4xl mx-auto py-8">
+        <div className="text-center mb-10">
+          <h1 className="text-3xl font-bold mb-2">Order placed successfully!</h1>
+          <p className="text-lg text-gray-400">Thank you for your order</p>
         </div>
 
-        {/* Glass morphism overlay */}
-        <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
-        <h2 className="text-xl font-bold mb-6">Order Details</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <div>
-            <p className="text-sm text-gray-400">Order ID</p>
-            <p className="font-medium">#202507240001</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-400">Estimated Delivery</p>
-            <p className="font-medium">July 31, 2025</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-400">Payment Method</p>
-            <p className="font-medium">{selectedPayment}</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-400">Shipping Address</p>
-            <p className="font-medium">{selectedAddress.fullName}</p>
-            <p className="font-medium text-sm text-gray-400">
-              {selectedAddress.streetAddress}
-            </p>
-            <p className="font-medium text-sm text-gray-400">
-              {selectedAddress.zipCode}
-            </p>
-          </div>
-        </div>
-
-        <div className="border-t border-gray-700 pt-6">
-          <h3 className="font-bold mb-4">Items Ordered</h3>
-          {selectedItems.map((item) => (
+        <div className="relative rounded-lg p-6 mb-8">
+          {/* Background gradient circles */}
+          <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
             <div
-              key={item.id}
-              className="flex justify-between items-center py-3 border-b border-gray-700 last:border-0"
-            >
-              <div className="flex items-center gap-4">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="w-16 h-16 object-cover rounded"
-                />
-                <div>
-                  <p className="font-medium">{item.name}</p>
-                  <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
-                </div>
-              </div>
-              <p className="font-medium">
-                ${(item.price * item.quantity).toFixed(2)}
+              className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+              style={{ backgroundColor: '#657e5f' }}
+            />
+            <div
+              className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+              style={{ backgroundColor: '#74488d' }}
+            />
+          </div>
+
+          <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
+          <h2 className="text-xl font-bold mb-6">Order Details</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div>
+              <p className="text-sm text-gray-400">Order ID</p>
+              <p className="font-medium">{orderStatus.order_number}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-400">Estimated Delivery</p>
+              <p className="font-medium">July 31, 2025</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-400">Payment Method</p>
+              <p className="font-medium">{orderStatus.payment_status}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-400">Shipping Address</p>
+              <p className="font-medium">{address.full_name}</p>
+              <p className="font-medium text-sm text-gray-400">
+                {address.street_address}
+              </p>
+              <p className="font-medium text-sm text-gray-400">
+                {address.zipcode}
               </p>
             </div>
-          ))}
+          </div>
+
+          <div className="border-t border-gray-700 pt-6">
+            <h3 className="font-bold mb-4">Items Ordered</h3>
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className="flex justify-between items-center py-3 border-b border-gray-700 last:border-0"
+              >
+                <div className="flex items-center gap-4">
+                  {/* Replace `item.image` with actual image if available */}
+                  <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
+                    <span className="text-sm text-gray-500">No Image</span>
+                  </div>
+                  <div>
+                    <p className="font-medium">{item.product_name}</p>
+                    <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
+                  </div>
+                </div>
+                <p className="font-medium">
+                  ${(parseFloat(item.line_total)).toFixed(2)}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-gray-700 pt-6 mt-6">
+            <div className="flex justify-between items-center mb-2">
+              <p>
+                Subtotal ({items.reduce((sum, item) => sum + item.quantity, 0)} items)
+              </p>
+              <p className="font-medium">${subtotal.toFixed(2)}</p>
+            </div>
+            <div className="flex justify-between items-center mb-2">
+              <p>Delivery fee</p>
+              <p className="font-medium">${shipping.toFixed(2)}</p>
+            </div>
+            <div className="flex justify-between items-center mb-2">
+              <p>Tax</p>
+              <p className="font-medium">${tax.toFixed(2)}</p>
+            </div>
+            <div className="flex justify-between items-center mb-2 text-white font-bold">
+              <p>Total Discount</p>
+              <p className="font-medium">${discount.toFixed(2)}</p>
+            </div>
+            <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-700">
+              <p className="text-lg font-semibold">Total</p>
+              <p className="text-lg font-bold">${total.toFixed(2)}</p>
+            </div>
+          </div>
         </div>
 
-        <div className="border-t border-gray-700 pt-6 mt-6">
-          <div className="flex justify-between items-center mb-2">
-            <p>
-              Subtotal (
-              {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-              items)
-            </p>
-            <p className="font-medium">${subtotal.toFixed(2)}</p>
-          </div>
-          <div className="flex justify-between items-center mb-2">
-            <p>Delivery fee</p>
-            <p className="font-medium">${shipping.toFixed(2)}</p>
-          </div>
-          <div className="flex justify-between items-center mb-2">
-            <p>Tax</p>
-            <p className="font-medium">${tax.toFixed(2)}</p>
-          </div>
-          <div className="flex justify-between items-center mb-2 text-white font-bold">
-            <p>Total Discount</p>
-            <p className="font-medium">$100.00</p>
-          </div>
-          <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-700">
-            <p className="text-lg font-semibold">Total</p>
-            <p className="text-lg font-bold">${total.toFixed(2)}</p>
-          </div>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Link href={`/order-tracking?order_id=${order_id}`} className="btn">Track My Order</Link>
+          <Link href={'/'} className="btn-secondary" onClick={() => setView("cart")}>
+            Continue Shopping
+          </Link>
         </div>
       </div>
+    );
+  };
 
-      <div className="flex flex-col sm:flex-row gap-4 justify-center">
-        <Link href={'/order-tracking'} className="btn">Track My Order</Link>
-        <Link href={'/'} className="btn-secondary" onClick={() => setView("cart")}>
-          Continue Shopping
-        </Link>
-      </div>
-    </div>
-  );
 
   return (
     <div className="p-4 md:p-6 text-gray-100">
@@ -1493,7 +1614,7 @@ export default function ShoppingCart() {
       {view === "cart" && renderCartView()}
       {view === "checkout" && renderCheckoutView()}
       {view === "payment" && renderPaymentView()}
-      {view === "confirmation" && renderConfirmationView()}
+      {view === "confirmation" && renderConfirmationView(orderStatus)}
 
       {/* Delete Modal */}
       <DeleteModal
@@ -1544,6 +1665,7 @@ export default function ShoppingCart() {
                     {addresses.map((address) => (
                       <AddressCard
                         key={address.id}
+                        setShowAddressModal={setShowAddressForm}
                         address={address}
                         isSelected={selectedAddress?.id === address.id}
                         onSelect={setSelectedAddress}

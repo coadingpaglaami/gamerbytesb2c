@@ -40,7 +40,7 @@ export default function AccountSettingsPage() {
   async function handleUpdateBackupEmail() {
     setLoading(true)
     try {
-      const response = await fetch(BASE_API_URL + 'api/email-preferences/', {
+      const response = await fetch(BASE_API_URL + 'api/email-security/', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -64,7 +64,7 @@ export default function AccountSettingsPage() {
   async function getPrimaryBackupEmails() {
     setLoading(true)
     try {
-      const response = await fetch(BASE_API_URL + 'api/email-preferences/', {
+      const response = await fetch(BASE_API_URL + 'api/email-security/', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

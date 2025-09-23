@@ -126,8 +126,8 @@ export default function ProductManagementPage() {
         }
       });
       const data = await res.json();
-      if (data?.results?.length > 0) {
-        setCategories(data.results);
+      if (data?.length > 0) {
+        setCategories(data);
       }
     } catch (error) {
       console.log(error);

@@ -43,7 +43,7 @@ export default function ProfilePage() {
   async function getAdminProfileInfo() {
     setLoading(true);
     try {
-      const res = await fetch(BASE_API_URL + "api/admin-profiles/2/", {
+      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
         method: "GET",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,
@@ -91,7 +91,7 @@ export default function ProfilePage() {
         form.append('image', profileImage);
       }
       
-      const res = await fetch(BASE_API_URL + "api/admin-profiles/2/", {
+      const res = await fetch(BASE_API_URL + "api/admin-profile/", {
         method: "PUT",
         headers: {
           "Authorization": "Bearer " + getTokens().access_token,
