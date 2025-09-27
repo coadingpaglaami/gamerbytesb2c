@@ -76,7 +76,40 @@ export default function Navbar() {
     router.push("/")
   };
 
+  const [cartData, setCartData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
+  // Get all cart items
+  const getCartItems = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/cart/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch cart items');
+      }
+
+      const data = await response.json();
+      setCartData(Array.isArray(data) ? data : []);
+      return data;
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching cart items:', err);
+      setCartData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <nav className="fixed mx-auto top-0 left-0 py-5 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">
@@ -158,11 +191,11 @@ export default function Navbar() {
                 >
                   <div className="relative">
                     <ShoppingCart className="h-6 w-6 text-white" />
-                    {/* {cartItems > 0 && (
+                    {cartData.length > 0 && (
                       <span className="absolute -top-2 -right-2 bg-green-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
                         {cartItems}
                       </span>
-                    )} */}
+                    )}
                   </div>
                   <span className="text-xs mt-1 text-white">Cart</span>
                 </Link>

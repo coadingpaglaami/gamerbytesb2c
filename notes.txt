@@ -20,7 +20,6 @@
 searching frontend issue fix korte hobe rating category add korle checkbox marked thake na vai
 wishlist
 
-
 b2b adin dashboard overview all weekly montly geetting at once need ot update wth time filter
 
 customer management image send
@@ -81,3 +80,15 @@ customer management category filter issue
 ❌ Review name not showing
 
 ❌ Cart badge missing
+
+
+
+
+
+
+
+after backend delivery
+after order complited it redirects to order success page but the image not comming, payment method becomes pending after cash on delivery/stripe and the discounted amount, total amount, and amount after discount should be passed
+order tracking get not work
+all user list get who send message to admin route add
+reply remove on message log get on user + admin

@@ -1,102 +1,18 @@
-'use client'
+'use client';
 
-import React from "react";
-import { Star, ChevronRight, CheckCircle } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Star } from "lucide-react";
 import { motion } from "framer-motion";
+import { BASE_API_URL } from "@/utils/static";
+import { format } from 'date-fns';
+import Loader from "@/components/Loader";
 
-// Dummy review data
-const reviews = [
-  {
-    id: 1,
-    name: "Alex Johnson",
-    image: "https://randomuser.me/api/portraits/men/32.jpg",
-    rating: 5,
-    review:
-      "Absolutely love this product! The sound quality is amazing and battery life lasts all day. Would definitely recommend to anyone looking for premium headphones.",
-    date: "2 days ago",
-    verified: true,
-  },
-  {
-    id: 2,
-    name: "Sarah Williams",
-    image: "https://randomuser.me/api/portraits/women/44.jpg",
-    rating: 4,
-    review:
-      "Great value for the price. Comfortable to wear for long periods. The noise cancellation works really well on flights.",
-    date: "1 week ago",
-    verified: true,
-  },
-  {
-    id: 3,
-    name: "Michael Chen",
-    image: "https://randomuser.me/api/portraits/men/67.jpg",
-    rating: 5,
-    review:
-      "These exceeded my expectations. The build quality is excellent and they look even better in person than in photos.",
-    date: "2 weeks ago",
-    verified: true,
-  },
-  {
-    id: 4,
-    name: "Emily Rodriguez",
-    image: "https://randomuser.me/api/portraits/women/28.jpg",
-    rating: 3,
-    review:
-      "Good overall but the ear cushions could be more comfortable. Sound quality is decent for the price range.",
-    date: "3 weeks ago",
-    verified: true,
-  },
-  {
-    id: 5,
-    name: "David Kim",
-    image: "https://randomuser.me/api/portraits/men/75.jpg",
-    rating: 5,
-    review:
-      "Perfect gift for my brother who is an audiophile. He loves them! Shipping was fast and packaging was secure.",
-    date: "1 month ago",
-    verified: true,
-  },
-  {
-    id: 6,
-    name: "Jessica Lee",
-    image: "https://randomuser.me/api/portraits/women/63.jpg",
-    rating: 4,
-    review:
-      "Very happy with my purchase. The Bluetooth connection is stable and the touch controls are intuitive.",
-    date: "1 month ago",
-    verified: true,
-  },
-  {
-    id: 7,
-    name: "Robert Taylor",
-    image: "https://randomuser.me/api/portraits/men/82.jpg",
-    rating: 5,
-    review:
-      "Worth every penny! The sound is crisp and clear, with deep bass. Much better than my previous headphones.",
-    date: "2 months ago",
-    verified: true,
-  },
-  {
-    id: 8,
-    name: "Olivia Martinez",
-    image: "https://randomuser.me/api/portraits/women/90.jpg",
-    rating: 4,
-    review:
-      "Excellent product overall. My only minor complaint is that the case could be more durable.",
-    date: "2 months ago",
-    verified: true,
-  },
-];
-
+// Review card component
 const ReviewCard = ({ review }) => {
+  const formattedDate = format(new Date(review.created_at), 'MMM dd, yyyy hh:mm a');
   return (
     <div className="border h-full border-green-100 rounded-lg p-6">
       <div className="flex items-start gap-4 mb-4">
-        <img
-          src={review.image}
-          alt={review.name}
-          className="w-12 h-12 rounded-full object-cover"
-        />
         <div>
           <h5 className="font-medium ">{review.name}</h5>
           {review.verified && (
@@ -112,22 +28,46 @@ const ReviewCard = ({ review }) => {
           <Star
             key={i}
             size={18}
-            className={`${
-              i < review.rating
-                ? "fill-yellow-400 text-yellow-400"
-                : "text-gray-300"
-            }`}
+            className={`${i < review.rating
+              ? "fill-yellow-400 text-yellow-400"
+              : "text-gray-300"
+              }`}
           />
         ))}
       </div>
 
-      <p className="!text-sm mb-2">{review.review}</p>
-      <p className="!text-sm ">{review.date}</p>
+      <p className="!text-sm mb-2">{review.comment}</p>
+      <p className="!text-sm ">{formattedDate}</p>
     </div>
   );
 };
 
 export default function CustomerReviews() {
+  const [reviews, setReviews] = useState([]);  // State for storing reviews
+  const [loading, setLoading] = useState(true);  // State for loading status
+  const [error, setError] = useState(null);  // State for error handling
+
+  useEffect(() => {
+    // Fetch reviews from the API
+    const fetchReviews = async () => {
+      try {
+        const response = await fetch(BASE_API_URL + 'api/top/reviews/');
+        const data = await response.json();
+        setReviews(data);  // Set the fetched data
+        setLoading(false);  // Update loading state
+      } catch (err) {
+        setError("Failed to fetch reviews");
+        setLoading(false);  // Update loading state even if there's an error
+      }
+    };
+
+    fetchReviews();
+  }, []);  // Empty dependency array means this runs once on mount
+
+  // Display loading or error states
+  if (loading) return <div className="py-10"><Loader /></div>;
+  if (error) return <div>{error}</div>;
+
   return (
     <motion.section
       className="max-w-[1920px] mx-auto px-4 py-16"

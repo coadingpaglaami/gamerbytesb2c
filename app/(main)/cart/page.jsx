@@ -440,6 +440,7 @@ const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete, setShowA
         : "border-gray-700 hover:border-white"
         }`}
       onClick={() => {
+        console.log(address)
         onSelect(address)
         setShowAddressModal(false)
       }}
@@ -693,7 +694,10 @@ export default function ShoppingCart() {
 
   const [selectedItems, setSelectedItems] = useState([]); // Track selected item IDs
   const [localCartData, setLocalCartData] = useState([]); // Local state for cart with selection
-
+  const [promoCode, setPromoCode] = useState("");
+  const [promoCodeAppied, setPromoCodeApplied] = useState(false);
+  const [promoCodeLoading, setPromoCodeLoading] = useState("");
+  const [promoData, setPromoData] = useState(null);
 
   // Load cart on mount
   useEffect(() => {
@@ -718,43 +722,112 @@ export default function ShoppingCart() {
     }
   }, [shippingData]);
 
+  async function handleApplyPromo() {
+    setPromoCodeLoading(true);
 
-  async function placeOrder() {
-    setOrderStatusLoading(true)
+    if (!promoCode) {
+      showMessage("error", "Please enter a promo code");
+      setPromoCodeLoading(false);
+      return;
+    }
+
+    if (selectedItems.length === 0) {
+      showMessage("error", "Please select at least one item");
+      setPromoCodeLoading(false);
+      return;
+    }
+
     try {
-      const res = await fetch(BASE_API_URL + "api/orders/place/", {
+      const { access_token } = getTokens();
+      const res = await fetch(`${BASE_API_URL}api/coupons/apply/`, {
         method: "POST",
         headers: {
-          "Authorization": "Bearer " + getTokens().access_token,
-          "Content-Type": "application/json"  // Add this line
+          "Authorization": `Bearer ${access_token}`,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          "shipping_id": selectedAddress.shipping_id
+          "code": promoCode,
+          "product_ids": selectedItems.map(id => {
+            const item = localCartData.find(item => item.id === id);
+            return item ? item.product : null;
+          }).filter(id => id !== null) // Filter out null values
         })
-      })
+      });
 
       if (!res.ok) {
-        showMessage("error", "Something went wrong")
-        return  // Add return to stop execution
+        const data = await res.json();
+        showMessage("error", data.product_ids || data.code || "Something went wrong");
+        return;
       }
 
-      const data = await res.json()  // Add 'await' here
+      const data = await res.json();
+
+      if (data.discount_type) {
+        setPromoData(data);
+        setPromoCodeApplied(true);
+        showMessage("success", "Promo code applied successfully!");
+      }
+    } catch (error) {
+      showMessage("error", error.message || "Something went wrong");
+    } finally {
+      setPromoCodeLoading(false);
+    }
+  }
+
+  async function placeOrder() {
+    setOrderStatusLoading(true);
+
+    if (!selectedPayment) {
+      showMessage("error", "Please select a payment method");
+      setOrderStatusLoading(false);
+      return;
+    }
+
+    try {
+      const { access_token } = getTokens();
+      const orderData = {
+        "shipping_id": selectedAddress.shipping_id || selectedAddress.id,
+        "cart_item_ids": selectedItems,
+        "payment_method": selectedPayment === 'Cash on Delivery' ? 'COD' : 'ONLINE'
+      };
+
+      // Add promo code to order data if applied
+      if (promoCodeAppied && promoCode) {
+        orderData.code = promoCode;
+      }
+
+      const res = await fetch(`${BASE_API_URL}api/orders/place/`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${access_token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(orderData)
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        showMessage("error", errorData.detail || "Something went wrong");
+        return;
+      }
+
+      const data = await res.json();
 
       if (data.order_id) {
-        if (selectedPayment == 'Cash on Delivery') {
-          await getOrderStatus(data.order_id)
-          setView("confirmation")  // Add this to show confirmation
+        if (selectedPayment === 'Cash on Delivery') {
+          await getOrderStatus(data.order_id);
+          setView("confirmation");
         } else {
-          const url = await generateStripeURL(data.order_id)
+          const url = await generateStripeURL(data.order_id);
           if (url) {
-            window.location.href = url  // Use window.location.href instead of redirect
+            window.location.href = url;
           }
         }
       }
     } catch (error) {
-      showMessage("error", error.message || "Something went wrong")
-    }finally{
-      setOrderStatusLoading(false)
+      showMessage("error", error.message || "Something went wrong");
+    } finally {
+      setOrderStatusLoading(false);
     }
   }
 
@@ -791,7 +864,7 @@ export default function ShoppingCart() {
       setView("confirmation")
     } catch (error) {
       showMessage("error", error.message || "Something went wrong")
-    }finally{
+    } finally {
       setOrderStatusLoading(false)
     }
   }
@@ -821,7 +894,7 @@ export default function ShoppingCart() {
     } catch (error) {
       showMessage("error", error.message || "Something went wrong")
       return null  // Return null on error
-    }finally{
+    } finally {
       setOrderStatusLoading(false)
     }
   }
@@ -875,7 +948,11 @@ export default function ShoppingCart() {
   );
   const shipping = currentSelectedItems.length > 0 ? 10 : 0;
   const tax = subtotal * 0.08;
-  const total = subtotal + shipping + tax;
+  const total = subtotal;
+
+  // Replace the existing total calculation with:
+  const discountAmount = promoData ? (subtotal * (promoData.discount_value / 100)) : 0;
+  const finalTotal = promoData ? (subtotal - discountAmount) : subtotal;
 
   // Add this useEffect hook near the top of your ShoppingCart component
   useEffect(() => {
@@ -963,6 +1040,12 @@ export default function ShoppingCart() {
     }
   };
 
+  const handleRemovePromo = () => {
+    setPromoCode("");
+    setPromoCodeApplied(false);
+    setPromoData(null);
+  };
+
   const handleProceedToPayment = () => {
     if (selectedAddress) {
       setView("payment");
@@ -975,11 +1058,11 @@ export default function ShoppingCart() {
 
 
 
-  if(orderStatusLoading){
+  if (orderStatusLoading) {
     return <Loader />
   }
 
-  
+
   // Render functions for different views
   const renderCartView = () => (
     <>
@@ -1122,39 +1205,58 @@ export default function ShoppingCart() {
                 </p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
-              <div className="flex justify-between items-center">
-                <p className="">Shipping</p>
-                <p className="font-semibold">${shipping.toFixed(2)}</p>
-              </div>
-              <div className="flex justify-between items-center">
-                <p className="">Tax</p>
-                <p className="font-semibold">${tax.toFixed(2)}</p>
-              </div>
+
+              {promoData && promoData.discount_value && (
+                <div className="flex justify-between items-center">
+                  <p className="text-sm text-green-500">{promoData.message}</p>
+                  <p className="font-semibold text-red-500">-{promoData.discount_value}%</p>
+                </div>
+              )}
             </div>
 
             <hr className="border-t border-gray-700 my-4" />
 
             <div className="flex justify-between items-center mb-6">
               <p className="text-lg font-semibold">Total</p>
-              <p className="text-lg font-bold">${total.toFixed(2)}</p>
+              <p className="text-lg font-bold">
+                ${finalTotal.toFixed(2)}
+              </p>
             </div>
 
-            {/* <div className="mb-2">
-              <label
-                htmlFor="promo"
-                className="block mb-2 text-sm font-medium text-gray-400"
-              >
+
+            <div className="mb-2">
+              <label htmlFor="promo" className="block mb-2 text-sm font-medium text-gray-400">
                 Promo Code
               </label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <input
                   type="text"
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Enter promo code"
-                  className="h-12 px-4 bg-transparent border border-gray-400 rounded focus:outline-none focus:ring-1 focus:ring-primary flex-1"
+                  disabled={promoCodeAppied}
+                  className="h-12 px-4 bg-transparent border !text-[white] border-gray-400 rounded focus:outline-none focus:ring-1 focus:ring-primary flex-1"
                 />
-                <button className="h-12 px-6 bg-white text-[black] rounded">Apply</button>
+                {promoCodeAppied ? (
+                  <button
+                    onClick={handleRemovePromo}
+                    className="h-12 px-6 bg-red-600 text-white rounded"
+                    type="button"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleApplyPromo}
+                    disabled={promoCodeLoading}
+                    className="h-12 px-6 bg-white text-[black] rounded"
+                    type="button"
+                  >
+                    {promoCodeLoading ? "Applying..." : "Apply"}
+                  </button>
+                )}
               </div>
-            </div> */}
+            </div>
 
             <button
               className="btn !w-full mt-2"
@@ -1308,14 +1410,6 @@ export default function ShoppingCart() {
                 </p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
-              <div className="flex justify-between items-center">
-                <p className="">Shipping</p>
-                <p className="font-semibold">${shipping.toFixed(2)}</p>
-              </div>
-              <div className="flex justify-between items-center">
-                <p className="">Tax</p>
-                <p className="font-semibold">${tax.toFixed(2)}</p>
-              </div>
             </div>
 
             <hr className="border-t border-gray-700 my-4" />
@@ -1468,14 +1562,6 @@ export default function ShoppingCart() {
                 <p className="">Subtotal</p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
-              <div className="flex justify-between items-center">
-                <p className="">Shipping</p>
-                <p className="font-semibold">${shipping.toFixed(2)}</p>
-              </div>
-              <div className="flex justify-between items-center">
-                <p className="">Tax</p>
-                <p className="font-semibold">${tax.toFixed(2)}</p>
-              </div>
             </div>
 
             <hr className="border-t border-gray-700 my-4" />
@@ -1532,8 +1618,8 @@ export default function ShoppingCart() {
               <p className="font-medium">July 31, 2025</p>
             </div>
             <div>
-              <p className="text-sm text-gray-400">Payment Method</p>
-              <p className="font-medium">{orderStatus.payment_status}</p>
+              <p className="text-sm text-gray-400">Payment Status</p>
+              <p className="font-medium">{orderStatus.payment_status?.toUpperCase()}</p>
             </div>
             <div>
               <p className="text-sm text-gray-400">Shipping Address</p>
@@ -1571,30 +1657,32 @@ export default function ShoppingCart() {
             ))}
           </div>
 
-          <div className="border-t border-gray-700 pt-6 mt-6">
-            <div className="flex justify-between items-center mb-2">
-              <p>
-                Subtotal ({items.reduce((sum, item) => sum + item.quantity, 0)} items)
+          <div className="space-y-4 mb-6">
+            <div className="flex justify-between items-center">
+              <p className="">
+                Subtotal (
+                {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)} items)
               </p>
-              <p className="font-medium">${subtotal.toFixed(2)}</p>
+              <p className="font-semibold">${subtotal.toFixed(2)}</p>
             </div>
-            <div className="flex justify-between items-center mb-2">
-              <p>Delivery fee</p>
-              <p className="font-medium">${shipping.toFixed(2)}</p>
-            </div>
-            <div className="flex justify-between items-center mb-2">
-              <p>Tax</p>
-              <p className="font-medium">${tax.toFixed(2)}</p>
-            </div>
-            <div className="flex justify-between items-center mb-2 text-white font-bold">
-              <p>Total Discount</p>
-              <p className="font-medium">${discount.toFixed(2)}</p>
-            </div>
-            <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-700">
-              <p className="text-lg font-semibold">Total</p>
-              <p className="text-lg font-bold">${total.toFixed(2)}</p>
-            </div>
+
+            {promoData && promoData.discount_value && (
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-green-500">{promoData.message}</p>
+                <p className="font-semibold text-red-500">-{promoData.discount_value}%</p>
+              </div>
+            )}
           </div>
+
+          <hr className="border-t border-gray-700 my-4" />
+
+          <div className="flex justify-between items-center mb-6">
+            <p className="text-lg font-semibold">Total</p>
+            <p className="text-lg font-bold">
+              ${promoData ? promoData.final_amount : total.toFixed(2)}
+            </p>
+          </div>
+
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -1667,7 +1755,7 @@ export default function ShoppingCart() {
                         key={address.id}
                         setShowAddressModal={setShowAddressForm}
                         address={address}
-                        isSelected={selectedAddress?.id === address.id}
+                        isSelected={selectedAddress && selectedAddress.shipping_id === address.shipping_id}
                         onSelect={setSelectedAddress}
                         onEdit={() => {
                           setEditingAddress(address);

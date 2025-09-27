@@ -1,3 +1,4 @@
+import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
 import React, { createContext, useContext, useEffect, useReducer, useState } from 'react';
 
@@ -40,28 +41,56 @@ const notificationReducer = (state, action) => {
 export const UserNotificationProvider = ({ children }) => {
   const [state, dispatch] = useReducer(notificationReducer, initialState);
 
+  const [promotionLoading, setPromotionLoading] = useState(false);
+  const [promotionsLoading, setPromotionsLoading] = useState(false);
+
   const [promotionData, setPromotionData] = useState({
-    first_title: "",
-    second_title: "",
-    third_title: "",
-    description: "",
-    product_link: "",
-    hero_image_1: "",
-    hero_image_2: ""
+    first_title: "START BUYING",
+    second_title: "ON GAME BYTE",
+    description: "Reach more customers, manage your products easily, and grow your business with powerful tools built for sellers.",
+    product_link: "/hello world",
+    hero_image_1: "/public/hero-1.png",
+  });
+
+  const [promotionsData, setPromotionsData] = useState({
+    first_title: "GAMING GEAR",
+    second_title: "ADD-ONS",
+    description: "Enjoy up to 60% off across all categories.",
+    product_link: "https://www.youtube.com/",
+    hero_image_1: "/public/hero-1.png",
   });
 
   async function getPromotionData() {
+    setPromotionLoading(true)
     try {
-      const res = await fetch(BASE_API_URL + "api/get-promotion/")
+      const res = await fetch(BASE_API_URL + "api/hero-promotion/")
       if (!res.ok) {
         return showMessage("error", "Can't load data promotion data")
       }
       const data = await res.json()
 
-      console.log(data)
-      setPromotionData(data)
+      setPromotionData(data['data'])
     } catch (error) {
       showMessage("error", error.message || "something went wrong")
+    }finally{
+      setPromotionLoading(false)
+    }
+  }
+
+  async function getPromotionsData() {
+    setPromotionsLoading(true)
+    try {
+      const res = await fetch(BASE_API_URL + "api/hero-promotions/")
+      if (!res.ok) {
+        return showMessage("error", "Can't load data promotion data")
+      }
+      const data = await res.json()
+
+      setPromotionsData(data['data'])
+    } catch (error) {
+      showMessage("error", error.message || "something went wrong")
+    }finally{
+      setPromotionsLoading(false)
     }
   }
 
@@ -70,15 +99,17 @@ export const UserNotificationProvider = ({ children }) => {
     const formData = new FormData()
     formData.append("first_title", promotionData.first_title)
     formData.append("second_title", promotionData.second_title)
-    formData.append("third_title", promotionData.third_title)
     formData.append("description", promotionData.description)
     formData.append("product_link", promotionData.product_link)
-    formData.append("hero_image_1_upload", promotionData.hero_image_1)
+   
+    if (typeof(promotionData.hero_image_1) !== 'string') {
+      formData.append("hero_image_1", promotionData.hero_image_1)
+    }
 
     try {
-      const res = await fetch(BASE_API_URL + "api/promotions/", {
+      const res = await fetch(BASE_API_URL + "api/hero-promotion/", {
         method: "PATCH",
-        headers:{
+        headers: {
           "Authorization": "Bearer " + getTokens().access_token
         },
         body: formData
@@ -94,14 +125,20 @@ export const UserNotificationProvider = ({ children }) => {
   }
 
 
-  async function updatePromotionWhoWeAreImage() {
+  async function updatePromotions() {
     const formData = new FormData()
-    formData.append("hero_image_2_upload", promotionData.hero_image_2)
+    formData.append("first_title", promotionsData.first_title)
+    formData.append("second_title", promotionsData.second_title)
+    formData.append("description", promotionsData.description)
+    formData.append("product_link", promotionsData.product_link)
 
+    if(typeof(promotionsData.hero_image_1) !== 'string'){
+      formData.append("hero_image_1", promotionsData.hero_image_1)
+    }
     try {
-      const res = await fetch(BASE_API_URL + "api/promotions/", {
+      const res = await fetch(BASE_API_URL + "api/hero-promotions/", {
         method: "PATCH",
-        headers:{
+        headers: {
           "Authorization": "Bearer " + getTokens().access_token
         },
         body: formData
@@ -110,15 +147,19 @@ export const UserNotificationProvider = ({ children }) => {
         return showMessage("error", "Can't load data promotion data")
       }
       const data = res.json()
-      // getPromotionData()
+      getPromotionsData()
     } catch (error) {
       showMessage("error", error.message || "something went wrong")
     }
   }
 
-  // useEffect(() => {
-  //   getPromotionData()
-  // }, [])
+
+  
+
+  useEffect(() => {
+    getPromotionData()
+    getPromotionsData()
+  }, [])
 
   const showMessage = (type, message) => {
     dispatch({
@@ -137,7 +178,7 @@ export const UserNotificationProvider = ({ children }) => {
   };
 
   return (
-    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage,  promotionData, setPromotionData, updatePromotion, updatePromotionWhoWeAreImage }}>
+    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage, promotionData, setPromotionData, updatePromotion, promotionsData, setPromotionsData, getPromotionsData, updatePromotions, promotionLoading, promotionsLoading }}>
       {children}
     </UserNotificationContext.Provider>
   );

@@ -124,7 +124,7 @@ export default function ProfilePage() {
         
         // If there's a profile image, set the preview
         if (data.profile_image) {
-          setImagePreview(data.profile_image);
+          setImagePreview(data.profile_image_url);
         }
       } else {
         console.error('Failed to fetch profile data');
@@ -179,7 +179,7 @@ export default function ProfilePage() {
       
       // If there's a profile image, update the preview
       if (updatedData.profile_image) {
-        setImagePreview(updatedData.profile_image);
+        setImagePreview(updatedData.profile_image_url);
       }
       
       // Show success message

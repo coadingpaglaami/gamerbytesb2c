@@ -6,11 +6,12 @@ import { motion } from 'framer-motion'
 import { useEffect, useState } from "react";
 import { useUserNotification } from "@/context/UserNotificationContext";
 import { getUserData } from "@/utils/cookies";
+import Loader from "@/components/Loader";
 
 export default function CTA() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const { promotionData, setPromotionData, updatePromotion } = useUserNotification()
+  const { promotionsData, setPromotionsData, updatePromotions, promotionsLoading } = useUserNotification()
   const [previewImage, setPreviewImage] = useState(null)
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export default function CTA() {
 
   const handleSave = () => {
     // Save content to backend or state management
-    updatePromotion()
+    updatePromotions()
     setIsEditing(false);
   };
 
@@ -29,15 +30,17 @@ export default function CTA() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        setPromotionData({ ...promotionData, hero_image_2: file });
+        setPromotionsData({ ...promotionsData, hero_image_1: file });
         setPreviewImage(e.target.result)
       };
       reader.readAsDataURL(file);
     }
   };
 
+
+
   return (
-    <motion.div 
+    <motion.div
       className="relative py-48 h-fit flex items-center overflow-hidden"
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
@@ -59,83 +62,89 @@ export default function CTA() {
       )}
 
       {/* Background image */}
-      <motion.div
-        initial={{ scale: 1.1 }}
-        whileInView={{ scale: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, ease: "easeOut" }}
-        className="absolute z-0 w-full h-full"
-      >
-        <img
-          className="w-full h-full object-cover"
-          src={previewImage || promotionData.hero_image_2 || "/landing-page/cta.jpg"}
-          alt="Game Bytes CTA Section Background Image"
-          fill
-          priority
-        />
-      </motion.div>
-
-      {/* Color overlay */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-        className="absolute z-1 w-full h-full bg-black/10"
-      ></motion.div>
-
-      {/* Content overlay */}
-      <motion.div 
-        className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8, delay: 0.2 }}
-      >
-        <div className="max-w-2xl grid gap-6 px-4">
-          <motion.h1 
-            className="font-bold leading-tight"
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
+      {!promotionsLoading && (
+        <>
+          <motion.div
+            initial={{ scale: 1.1 }}
+            whileInView={{ scale: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.4 }}
+            transition={{ duration: 1.2, ease: "easeOut" }}
+            className="absolute z-0 w-full h-full"
           >
-            <span className="text-white">{promotionData.first_title || "GAMING GEAR"}</span>
-            <br />
-            <motion.span 
-              className="text-green"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.6 }}
-            >
-              {promotionData.second_title || "ADD-ONS"}
-            </motion.span>
-          </motion.h1>
-          <motion.p 
-            className="text-lg text-white"
+            <img
+              className="w-full h-full object-cover"
+              src={previewImage || promotionsData.hero_image_2 || "/landing-page/cta.jpg"}
+              alt="Game Bytes CTA Section Background Image"
+              fill
+              priority
+            />
+          </motion.div>
+
+          {/* Color overlay */}
+          <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-          >
-            {promotionData.description || "Enjoy up to 60% off across all categories."}
-          </motion.p>
-          <motion.button 
-            className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
-            initial={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.8 }}
+            className="absolute z-1 w-full h-full bg-black/10"
+          ></motion.div>
+
+          {/* Content overlay */}
+          <motion.div
+            className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 1 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => window.location.href = promotionData.product_link || "/"}
+            transition={{ duration: 0.8, delay: 0.2 }}
           >
-            Shop now
-            <ArrowRight />
-          </motion.button>
-        </div>
-      </motion.div>
+            <div className="max-w-2xl grid gap-6 px-4">
+              <motion.h1
+                className="font-bold leading-tight"
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.4 }}
+              >
+                <span className="text-white">{promotionsData.first_title || "GAMING GEAR"}</span>
+                <br />
+                <motion.span
+                  className="text-green"
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6, delay: 0.6 }}
+                >
+                  {promotionsData.second_title || "ADD-ONS"}
+                </motion.span>
+              </motion.h1>
+              <motion.p
+                className="text-lg text-white"
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.8 }}
+              >
+                {promotionsData.description || "Enjoy up to 60% off across all categories."}
+              </motion.p>
+              <motion.button
+                className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 1 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => window.location.href = promotionsData.product_link || "/"}
+              >
+                Shop now
+                <ArrowRight />
+              </motion.button>
+            </div>
+          </motion.div>
+        </>
+      ) || (
+          <Loader />
+        )}
 
       {/* Edit Modal */}
       {isEditing && (
@@ -152,8 +161,8 @@ export default function CTA() {
                 <label className="block text-sm font-medium mb-1">First Title</label>
                 <input
                   type="text"
-                  value={promotionData.first_title}
-                  onChange={(e) => setPromotionData({ ...promotionData, first_title: e.target.value })}
+                  value={promotionsData.first_title}
+                  onChange={(e) => setPromotionsData({ ...promotionsData, first_title: e.target.value })}
                   className="w-full p-2 border rounded"
                 />
               </div>
@@ -162,8 +171,8 @@ export default function CTA() {
                 <label className="block text-sm font-medium mb-1">Second Title</label>
                 <input
                   type="text"
-                  value={promotionData.second_title}
-                  onChange={(e) => setPromotionData({ ...promotionData, second_title: e.target.value })}
+                  value={promotionsData.second_title}
+                  onChange={(e) => setPromotionsData({ ...promotionsData, second_title: e.target.value })}
                   className="w-full p-2 border rounded"
                 />
               </div>
@@ -171,8 +180,8 @@ export default function CTA() {
               <div>
                 <label className="block text-sm font-medium mb-1">Description</label>
                 <textarea
-                  value={promotionData.description}
-                  onChange={(e) => setPromotionData({ ...promotionData, description: e.target.value })}
+                  value={promotionsData.description}
+                  onChange={(e) => setPromotionsData({ ...promotionsData, description: e.target.value })}
                   className="w-full p-2 border rounded"
                   rows="3"
                 />
@@ -182,8 +191,8 @@ export default function CTA() {
                 <label className="block text-sm font-medium mb-1">Product Link</label>
                 <input
                   type="text"
-                  value={promotionData.product_link}
-                  onChange={(e) => setPromotionData({ ...promotionData, product_link: e.target.value })}
+                  value={promotionsData.product_link}
+                  onChange={(e) => setPromotionsData({ ...promotionsData, product_link: e.target.value })}
                   className="w-full p-2 border rounded"
                 />
               </div>

@@ -271,44 +271,47 @@ export default function page({ params }) {
 
 
 
-    async function addToCart() {
-        try {
-            // Get access token (you'll need to implement getTokens() function)
-            const tokens = getTokens(); // This should be implemented in your auth context
-            const accessToken = tokens?.access_token;
+    // async function addToCart() {
+    //     setAddingToCart(true);
+    //     try {
+    //         // Get access token (you'll need to implement getTokens() function)
+    //         const tokens = getTokens(); // This should be implemented in your auth context
+    //         const accessToken = tokens?.access_token;
 
-            if (!accessToken) {
-                // Redirect to login if not authenticated
-                window.location.href = "/login";
-                return;
-            }
+    //         if (!accessToken) {
+    //             // Redirect to login if not authenticated
+    //             window.location.href = "/login";
+    //             return;
+    //         }
 
-            const response = await fetch(BASE_API_URL + 'api/cart/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${accessToken}`
-                },
-                body: JSON.stringify({
-                    product_id: product.id.toString(),
-                    quantity: quantity
-                })
-            });
+    //         const response = await fetch(BASE_API_URL + 'api/cart/', {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'Authorization': `Bearer ${accessToken}`
+    //             },
+    //             body: JSON.stringify({
+    //                 product_id: product.id.toString(),
+    //                 quantity: quantity
+    //             })
+    //         });
 
-            if (response.ok) {
-                // Show success feedback (you could add a toast notification here)
-                console.log('Product added to cart successfully');
-                showMessage("success", 'Product added to cart successfully')
+    //         if (response.ok) {
+    //             // Show success feedback (you could add a toast notification here)
+    //             console.log('Product added to cart successfully');
+    //             showMessage("success", 'Product added to cart successfully')
 
-            } else {
-                const error = await response.json()
-                console.log(error.detail)
-                throw new Error(error.detail || 'Failed to add product to cart');
-            }
-        } catch (error) {
-            showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
-        }
-    }
+    //         } else {
+    //             const error = await response.json()
+    //             console.log(error.detail)
+    //             throw new Error(error.detail || 'Failed to add product to cart');
+    //         }
+    //     } catch (error) {
+    //         showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
+    //     }finally{
+    //         setAddingToCart(false)
+    //     }
+    // }
 
     async function buyNow() {
         try {

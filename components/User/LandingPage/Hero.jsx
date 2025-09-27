@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Chatbot from "../Reuseable/Chatbot";
 import { useUserNotification } from "@/context/UserNotificationContext";
 import { getUserData } from "@/utils/cookies";
+import Loader from "@/components/Loader";
 
 export default function HeroSection() {
   const [messageModalOpen, setMessageModalOpen] = useState(false);
@@ -17,7 +18,7 @@ export default function HeroSection() {
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const { promotionData, setPromotionData, updatePromotion } = useUserNotification()
+  const { promotionData, setPromotionData, updatePromotion, promotionLoading } = useUserNotification()
   const [previewImage, setPreviewImage] = useState(null)
 
   useEffect(() => {
@@ -76,6 +77,13 @@ export default function HeroSection() {
     const date = new Date(timestamp);
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
+
+
+  if(promotionLoading){
+    return (
+      <Loader />
+    )
+  }
 
   return (
     <div className="relative py-44 h-fit flex items-center overflow-hidden">
