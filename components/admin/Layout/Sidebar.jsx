@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X, Bot } from 'lucide-react';
+import { GitGraph, Grid, Handbag, ShoppingCart, User, ChevronLeft, ChevronRight, X, Bot, TicketPercent, Home } from 'lucide-react';
 import { Logo } from '@/utils/image';
 import Image from 'next/image';
 import { getTokenData, getUser } from '@/utils/cookies';
@@ -54,6 +54,8 @@ const Sidebar = () => {
         { name: 'Orders', href: '/admin/dashboard/orders', icon: <ShoppingCart size={20} /> },
         { name: 'Analytics', href: '/admin/dashboard/analytics', icon: <GitGraph size={20} /> },
         { name: 'Chatbot', href: '/admin/dashboard/chatbot', icon: <Bot size={20} /> },
+        { name: 'Coupon', href: '/admin/dashboard/coupon', icon: <TicketPercent size={20} /> },
+        { name: 'Home', href: '/', icon: <Home size={20} /> },
     ];
 
     return (

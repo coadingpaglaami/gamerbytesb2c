@@ -1,179 +1,218 @@
 'use client'
 
 import { ProductCard } from '@/components/User/Reuseable/ProductCard';
-import React from 'react'
+import { getTokens } from '@/utils/cookies';
+import { BASE_API_URL } from '@/utils/static';
+import React, { useState, useEffect } from 'react'
 
-export default function page() {
-    const currentPage = 1; 
-    const totalPages = 20; 
+export default function WishlistPage() {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    // Dummy product data
-    const products = [
-    {
-        id: 1,
-        name: 'Egg Poached Delight',
-        image: 'https://picsum.photos/300/200?text=Egg+Poached',
-        rating: 4.5,
-        totalRatings: 87,
-        description: 'Perfectly poached eggs served with a buttery toast.',
-        price: 5.99,
-        discount: 10,
-        originalPrice: 6.66
-    },
-    {
-        id: 2,
-        name: 'Strawberry Cake Slice',
-        image: 'https://picsum.photos/300/200?text=Strawberry+Cake',
-        rating: 4.7,
-        totalRatings: 102,
-        description: 'Moist sponge cake layered with fresh strawberries and cream.',
-        price: 4.99,
-        discount: 15,
-        originalPrice: 5.88
-    },
-    {
-        id: 3,
-        name: 'Fresh Strawberries Box',
-        image: 'https://picsum.photos/300/200?text=Strawberries',
-        rating: 4.6,
-        totalRatings: 140,
-        description: 'Juicy and sweet organic strawberries picked fresh.',
-        price: 3.49,
-        discount: 12,
-        originalPrice: 3.97
-    },
-    {
-        id: 4,
-        name: 'Seedless Grapes Pack',
-        image: 'https://picsum.photos/300/200?text=Grapes',
-        rating: 4.4,
-        totalRatings: 75,
-        description: 'Crisp, sweet, and ready-to-eat green seedless grapes.',
-        price: 2.99,
-        discount: 8,
-        originalPrice: 3.25
-    },
-    {
-        id: 5,
-        name: 'Homemade Veg Soup Bowl',
-        image: 'https://picsum.photos/300/200?text=Veg+Soup',
-        rating: 4.3,
-        totalRatings: 63,
-        description: 'Warm and hearty vegetable soup made with fresh ingredients.',
-        price: 6.99,
-        discount: 20,
-        originalPrice: 8.74
-    },
-    {
-        id: 6,
-        name: 'Fresh Vegetable Mix',
-        image: 'https://picsum.photos/300/200?text=Vegetables',
-        rating: 4.5,
-        totalRatings: 88,
-        description: 'A healthy mix of seasonal vegetables, washed and ready to cook.',
-        price: 7.99,
-        discount: 18,
-        originalPrice: 9.74
-    },
-    {
-        id: 7,
-        name: 'Glazed Donuts 6-Pack',
-        image: 'https://picsum.photos/300/200?text=Donuts',
-        rating: 4.8,
-        totalRatings: 132,
-        description: 'Soft and fluffy donuts glazed with a sweet sugar coating.',
-        price: 5.49,
-        discount: 10,
-        originalPrice: 6.10
-    },
-    {
-        id: 8,
-        name: 'Waffle Ice Cream Delight',
-        image: 'https://picsum.photos/300/200?text=Waffle+Ice+Cream',
-        rating: 4.9,
-        totalRatings: 151,
-        description: 'Crispy waffle topped with a scoop of creamy vanilla ice cream.',
-        price: 6.49,
-        discount: 14,
-        originalPrice: 7.55
+    // Fetch wishlist data from API
+    const fetchWishlist = async (page = 1) => {
+        try {
+            setLoading(true);
+            const response = await fetch(BASE_API_URL + `api/wishlist/?page=${page}`, {
+                headers: {
+                    "Authorization": `Bearer ${getTokens().access_token}`
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error('Failed to fetch wishlist');
+            }
+            
+            const data = await response.json();
+            
+            // Transform the API data to match ProductCard component expectations
+            const transformedProducts = data.results.map((product, index) => ({
+                id: product.id,
+                name: product.product_details.title,
+                image: product.product_details.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.product_details.title)}`,
+                rating: product.average_rating || 4.5,
+                totalRatings: Math.floor(Math.random() * 100) + 50,
+                description: product.product_details.description,
+                price: product.product_details.limited_deal_start ? 
+                    parseFloat(product.product_details.limited_deal_price) : 
+                    product.product_details.discounted_price,
+                discount: product.product_details.discount,
+                originalPrice: parseFloat(product.product_details.price),
+                availableStock: product.product_details.available_stock,
+                productCode: product.product_details.product_code,
+                category: product.product_details.category_detail,
+                colors: product.product_details.colors,
+                dealStart: product.product_details.limited_deal_start,
+                dealEnd: product.product_details.limited_deal_end,
+                inWishlist: product.in_wishlist,
+                addedAt: product.added_at
+            }));
+
+            setProducts(transformedProducts);
+            setTotalPages(Math.ceil(data.count / 10)); // Assuming 10 items per page
+            setCurrentPage(page);
+        } catch (err) {
+            setError(err.message);
+            console.error('Error fetching wishlist:', err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchWishlist(1);
+    }, []);
+
+    // Handle page change
+    const handlePageChange = (page) => {
+        if (page >= 1 && page <= totalPages) {
+            fetchWishlist(page);
+        }
+    };
+
+    // Generate page numbers to display
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+        
+        if (totalPages <= maxVisiblePages) {
+            // Show all pages if total pages is less than max visible
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            // Always show first page
+            pages.push(1);
+            
+            // Calculate start and end of page range
+            let startPage = Math.max(2, currentPage - 1);
+            let endPage = Math.min(totalPages - 1, currentPage + 1);
+            
+            // Adjust if we're at the beginning
+            if (currentPage <= 3) {
+                endPage = 4;
+            }
+            // Adjust if we're at the end
+            else if (currentPage >= totalPages - 2) {
+                startPage = totalPages - 3;
+            }
+            
+            // Add ellipsis after first page if needed
+            if (startPage > 2) {
+                pages.push('...');
+            }
+            
+            // Add middle pages
+            for (let i = startPage; i <= endPage; i++) {
+                pages.push(i);
+            }
+            
+            // Add ellipsis before last page if needed
+            if (endPage < totalPages - 1) {
+                pages.push('...');
+            }
+            
+            // Always show last page
+            if (totalPages > 1) {
+                pages.push(totalPages);
+            }
+        }
+        
+        return pages;
+    };
+
+    if (loading) {
+        return (
+            <div className='py-10 px-4'>
+                <h3 className='mb-5'>My Wishlist</h3>
+                <div className="flex justify-center items-center py-20">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green"></div>
+                </div>
+            </div>
+        );
     }
-];
 
+    if (error) {
+        return (
+            <div className='py-10 px-4'>
+                <h3 className='mb-5'>My Wishlist</h3>
+                <div className="text-center py-20 text-red-500">
+                    Error: {error}
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <div className='py-10 px-4'>
+        <div className='pb-10 px-4'>
             <h3 className='mb-5'>My Wishlist</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-                {products.map((product, index) => (
-                    <ProductCard key={product.id} imageId={(index % 15) + 1} product={product} />
-                ))}
-            </div>
-            <div className="flex justify-end items-center gap-2 mt-8 mb-10">
-                {/* Previous button */}
-                <button className="p-2 text-ash border border-ash rounded">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                </button>
+            
+            {products.length === 0 ? (
+                <div className="text-center py-20">
+                    <p className="text-gray-500 text-lg">Your wishlist is empty</p>
+                </div>
+            ) : (
+                <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                        {products.map((product, index) => (
+                            <ProductCard 
+                                key={product.id} 
+                                imageId={(index % 15) + 1} 
+                                product={product} 
+                            />
+                        ))}
+                    </div>
+                    
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex justify-end items-center gap-2 mt-8 mb-10">
+                            {/* Previous button */}
+                            <button 
+                                className={`p-2 border rounded ${currentPage === 1 ? 'border-gray-300 text-gray-300 cursor-not-allowed' : 'border-ash text-ash hover:bg-gray-50'}`}
+                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={currentPage === 1}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                            </button>
 
-                {/* Always show first page */}
-                <button
-                    className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 1 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                >
-                    1
-                </button>
+                            {/* Page numbers */}
+                            {getPageNumbers().map((page, index) => (
+                                page === '...' ? (
+                                    <span key={`ellipsis-${index}`} className="px-2 text-ash">...</span>
+                                ) : (
+                                    <button
+                                        key={page}
+                                        className={`w-10 h-10 flex items-center justify-center border rounded ${
+                                            currentPage === page 
+                                                ? 'bg-green/20 border-green text-green' 
+                                                : 'border-ash text-ash hover:bg-gray-50'
+                                        }`}
+                                        onClick={() => handlePageChange(page)}
+                                    >
+                                        {page}
+                                    </button>
+                                )
+                            ))}
 
-                {/* Show second page if not too far */}
-                {currentPage < 4 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 2 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        2
-                    </button>
-                )}
-
-                {/* Show third page if not too far */}
-                {currentPage < 4 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === 3 ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        3
-                    </button>
-                )}
-
-                {/* Show ellipsis if needed */}
-                {currentPage > 3 && currentPage < totalPages - 2 && (
-                    <span className="px-2 text-ash">...</span>
-                )}
-
-                {/* Show current page if in middle range */}
-                {currentPage > 3 && currentPage < totalPages - 2 && (
-                    <button className="w-10 h-10 flex items-center justify-center border border-green bg-green/20 text-green rounded">
-                        {currentPage}
-                    </button>
-                )}
-
-                {/* Show ellipsis if needed */}
-                {currentPage < totalPages - 2 && (
-                    <span className="px-2 text-ash">...</span>
-                )}
-
-                {/* Show last few pages */}
-                {totalPages > 1 && (
-                    <button
-                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === totalPages ? 'bg-green/20 border-green text-green' : 'border-ash text-ash'}`}
-                    >
-                        {totalPages}
-                    </button>
-                )}
-
-                {/* Next button */}
-                <button className="p-2 text-ash border border-ash rounded">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                    </svg>
-                </button>
-            </div>
+                            {/* Next button */}
+                            <button 
+                                className={`p-2 border rounded ${currentPage === totalPages ? 'border-gray-300 text-gray-300 cursor-not-allowed' : 'border-ash text-ash hover:bg-gray-50'}`}
+                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
+                    )}
+                </>
+            )}
         </div>
-    )
+    );
 }

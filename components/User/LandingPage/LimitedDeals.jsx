@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProductCard } from '../Reuseable/ProductCard';
 import { motion } from 'framer-motion'
 import Loader from '@/components/Loader';
+import { BASE_API_URL } from '@/utils/static';
 
 const Countdown = ({ dealEnd }) => {
   const [timeLeft, setTimeLeft] = useState({
@@ -62,12 +63,16 @@ export default function LimitedDeals() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+
+ 
 
   useEffect(() => {
     const fetchLimitedDeals = async () => {
       try {
         setLoading(true);
-        const response = await fetch('https://px6r97t4-8000.inc1.devtunnels.ms/b2c/api/products/limited-deals/');
+        const response = await fetch(BASE_API_URL + `api/products/limited-deals/?page=${currentPage}`);
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -82,7 +87,7 @@ export default function LimitedDeals() {
           rating: 4.5, // Default rating since API doesn't provide this
           totalRatings: Math.floor(Math.random() * 100) + 50, // Random rating count
           description: product.description,
-          price: parseFloat(product.limited_deal_price),
+          price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
           discount: product.discount,
           originalPrice: parseFloat(product.price),
           availableStock: product.available_stock,
@@ -103,7 +108,7 @@ export default function LimitedDeals() {
     };
 
     fetchLimitedDeals();
-  }, []);
+  }, [currentPage]);
 
   if (error) {
     return (
@@ -174,9 +179,9 @@ export default function LimitedDeals() {
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.4 }}
       >
-        <Link href={'/load-more'} className="btn-secondary">
+        <button onClick={()=> setCurrentPage((prev)=> prev++)} className="btn-secondary">
           Load More
-        </Link>
+        </button>
       </motion.div>
     </motion.div>
   );

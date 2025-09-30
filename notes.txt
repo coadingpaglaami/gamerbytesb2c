@@ -1,23 +1,16 @@
 🧾 Backend Issues Summary (B2C)
 🔁 API / Route-Level Issues:
 
-❌ Promotion routes missing
-
-❌ Coupon routes missing
-
 ❌ Google & Facebook login missing
 
 ❌ AI chatbot missing
 
-❌ User messaging log with admin broken
-
-❌ Admin replies improperly formatted (wrong ID, response shape wrong)
-
-❌ Promo code functionality missing
+❌ Promo code issue
 
 
 
 searching frontend issue fix korte hobe rating category add korle checkbox marked thake na vai
+
 wishlist
 
 b2b adin dashboard overview all weekly montly geetting at once need ot update wth time filter
@@ -31,15 +24,8 @@ customer management category filter issue
 
 ❌ "Buy Now" pulls full shipping object instead of ID
 
-❌ Cart item delete returns 500 instead of 200
-
-❌ "Unsupported media type" JSON error when adding to cart
-
-❌ No item selection during order; buys all cart items
-
 ❌ Order status comes as "pending"
 
-❌ Cart is cleared on order placement (before payment confirmation)
 
 
 
@@ -47,11 +33,7 @@ customer management category filter issue
 
 🧾 Product & Wishlist:
 
-❌ Product update sends color as string not array
-
 ❌ Product image update/delete not working
-
-❌ Featured product not showing on landing page
 
 ❌ Product management filter/search broken
 
@@ -60,35 +42,8 @@ customer management category filter issue
 
 
 
-
-👥 Profile & Auth:
-
-❌ Profile update error: 'list' object has no attribute 'name'
-
-❌ Industry field in company profile should be open (not select)
-
-
-
-
-
-📦 Misc Issues:
-
-❌ Customer reviews missing on landing page
-
-❌ "Load more" button on landing page not implemented
-
-❌ Review name not showing
-
-❌ Cart badge missing
-
-
-
-
-
-
-
-after backend delivery
 after order complited it redirects to order success page but the image not comming, payment method becomes pending after cash on delivery/stripe and the discounted amount, total amount, and amount after discount should be passed
-order tracking get not work
-all user list get who send message to admin route add
-reply remove on message log get on user + admin
+order tracking get not enoug data comming
+admin message list get with users not sending all messages
+order update admin
+orders search filter 

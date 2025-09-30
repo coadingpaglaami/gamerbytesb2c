@@ -15,12 +15,13 @@ export default function Featured() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     const fetchLimitedDeals = async () => {
       try {
         setLoading(true);
-        const response = await fetch(BASE_API_URL + 'api/top/products/');
+        const response = await fetch(BASE_API_URL + `api/top/products/?page=${currentPage}`);
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -35,7 +36,7 @@ export default function Featured() {
           rating: 4.5, // Default rating since API doesn't provide this
           totalRatings: Math.floor(Math.random() * 100) + 50, // Random rating count
           description: product.description,
-          price: parseFloat(product.limited_deal_price),
+          price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
           discount: product.discount,
           originalPrice: parseFloat(product.price),
           availableStock: product.available_stock,
@@ -56,7 +57,7 @@ export default function Featured() {
     };
 
     fetchLimitedDeals();
-  }, []);
+  }, [currentPage]);
 
   if (error) {
     return (
@@ -126,9 +127,9 @@ export default function Featured() {
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.4 }}
       >
-        <Link href={'/load-more'} className="btn-secondary">
+        <button onClick={()=> setCurrentPage((prev)=> prev++)} className="btn-secondary">
           Load More
-        </Link>
+        </button>
       </motion.div>
     </motion.div>
   );

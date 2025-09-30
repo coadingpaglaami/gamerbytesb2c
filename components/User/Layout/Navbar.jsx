@@ -13,6 +13,7 @@ import {
   Settings,
   Menu,
   Layers,
+  Heart,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -244,6 +245,14 @@ export default function Navbar() {
                           <UserIcon className="h-4 w-4 mr-2" />
                           Profile
                         </Link>
+                        <Link
+                        href="/wishlist"
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setShowDropdown(false)}
+                      >
+                        <Heart className="h-4 w-4 mr-2" />
+                        Wishlist
+                      </Link>
                         {userData.role == 'admin' && (
                           <Link
                             href="/admin/dashboard"
@@ -359,6 +368,13 @@ export default function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     <Settings className="h-5 w-5 mr-2" /> ORDER TRACKING
+                  </Link>
+                  <Link
+                    href="/wishlist"
+                    className="flex items-center text-white hover:underline"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <Heart className="h-5 w-5 mr-2" /> Wishlist
                   </Link>
                   <button
                     onClick={handleLogout}

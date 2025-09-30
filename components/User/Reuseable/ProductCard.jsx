@@ -21,7 +21,7 @@ export const ProductCard = ({ product, imageId }) => {
 
       if (isWishlisted) {
         // Remove from wishlist
-        res = await fetch(`${BASE_API_URL}b2c/api/wishlist/${product.id}/delete/`, {
+        res = await fetch(`${BASE_API_URL}api/wishlist/${product.id}/delete/`, {
           method: "DELETE",
           headers: {
             "Authorization": "Bearer " + getTokens().access_token,
@@ -31,14 +31,14 @@ export const ProductCard = ({ product, imageId }) => {
         successMessage = "Removed from wishlist";
       } else {
         // Add to wishlist
-        res = await fetch(`${BASE_API_URL}b2c/api/wishlist/`, {
+        res = await fetch(`${BASE_API_URL}api/wishlist/`, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + getTokens().access_token,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            product_id: product.id
+            product: product.id
           })
         });
         successMessage = "Added to wishlist";

@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, X, Send, MessageSquare, Minus } from 'lucide-react';
-import { AI_BASE_API_URL } from '@/utils/static';
+import { Bot, X, Send, MessageSquare, Minus, User } from 'lucide-react';
+import { AI_BASE_API_URL, BASE_API_URL } from '@/utils/static';
+import { getTokens, getUserData } from '@/utils/cookies';
 
 
 export default function Chatbot() {
@@ -13,17 +14,92 @@ export default function Chatbot() {
       id: 1,
       content: "Hello! I'm your AI assistant. How can I help you today?",
       timestamp: new Date().toISOString(),
-      isBot: true
+      isBot: true,
+      mode: 'ai' // 'ai' or 'human'
     }
   ]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [currentMode, setCurrentMode] = useState('ai'); // 'ai' or 'human'
   const messagesEndRef = useRef(null);
+  const user = getUserData() // get user id with user.id
+  const token = getTokens().access_token
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Fetch human messages when switching to human mode
+  const fetchHumanMessages = async () => {
+    try {
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`${BASE_API_URL}api/user/messages/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch messages: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Get the current user's email
+      const currentUserEmail = getUserData().email;
+
+      // Transform API messages to chat format
+      const humanMessages = data.map(msg => {
+        // Determine if the message is from the current user or another user
+        const isMessageFromUser = msg.sender_email === currentUserEmail;
+
+        return {
+          id: msg.id,
+          content: msg.content,
+          timestamp: msg.timestamp,
+          isBot: !isMessageFromUser,  // If the message is from the user, it should be 'false' (not bot)
+          mode: 'human',
+          originalData: msg,
+        };
+      });
+
+      return humanMessages;
+    } catch (error) {
+      console.error('Error fetching human messages:', error);
+      return [];
+    }
+  };
+
+
+  // Send message to human support
+  const sendHumanMessage = async (message) => {
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${BASE_API_URL}api/user/message/send/`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        content: message
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Human support API error: ${response.status}`);
+    }
+
+    return await response.json();
+  };
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isLoading) return;
@@ -33,54 +109,115 @@ export default function Chatbot() {
       id: Date.now(),
       content: inputMessage,
       timestamp: new Date().toISOString(),
-      isBot: false
+      isBot: false,
+      mode: currentMode
     };
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setIsLoading(true);
 
     try {
-      // Make API call to the backend
-      const response = await fetch(`${AI_BASE_API_URL}query`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          session_id: "helloworld123456",
-          query: inputMessage
-        })
-      });
+      if (currentMode === 'ai') {
+        // AI mode - use AI_BASE_API_URL
+        const response = await fetch(`${AI_BASE_API_URL}query`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            session_id: "helloworld123456",
+            query: inputMessage
+          })
+        });
 
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
+        if (!response.ok) {
+          throw new Error(`API error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Add bot response from API
+        const botResponse = {
+          id: Date.now() + 1,
+          content: data.answer,
+          timestamp: new Date().toISOString(),
+          isBot: true,
+          mode: 'ai'
+        };
+        setMessages(prev => [...prev, botResponse]);
+      } else {
+        // Human mode - use BASE_API_URL
+        const data = await sendHumanMessage(inputMessage);
+
+        // Update the temporary message with real ID from API
+        setMessages(prev => prev.map(msg =>
+          msg.id === Date.now() ? { ...msg, id: data.id } : msg
+        ));
       }
-
-      const data = await response.json();
-      
-      // Add bot response from API
-      const botResponse = {
-        id: Date.now() + 1,
-        content: data.answer,
-        timestamp: new Date().toISOString(),
-        isBot: true
-      };
-      setMessages(prev => [...prev, botResponse]);
     } catch (error) {
-      console.error('Error fetching bot response:', error);
-      
-      // Fallback response in case of API failure
+      console.error('Error sending message:', error);
+
       const errorResponse = {
         id: Date.now() + 1,
-        content: "I'm having trouble connecting right now. Please try again shortly.",
+        content: currentMode === 'ai'
+          ? "I'm having trouble connecting right now. Please try again shortly."
+          : "Unable to send message to support. Please try again.",
         timestamp: new Date().toISOString(),
-        isBot: true
+        isBot: true,
+        mode: currentMode
       };
       setMessages(prev => [...prev, errorResponse]);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Switch to human support mode
+  const switchToHumanSupport = async () => {
+    setIsLoading(true);
+    try {
+      const humanMessages = await fetchHumanMessages();
+
+      if (humanMessages.length > 0) {
+        // Show existing human conversation
+        setMessages(humanMessages);
+      } else {
+        // Start new human conversation
+        setMessages(prev => [...prev, {
+          id: Date.now(),
+          content: "You're now connected to human support. Please describe your issue and our team will assist you shortly.",
+          timestamp: new Date().toISOString(),
+          isBot: true,
+          mode: 'human'
+        }]);
+      }
+
+      setCurrentMode('human');
+    } catch (error) {
+      console.error('Error switching to human support:', error);
+      setMessages(prev => [...prev, {
+        id: Date.now(),
+        content: "Unable to connect to human support. Please try again later.",
+        timestamp: new Date().toISOString(),
+        isBot: true,
+        mode: 'human'
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Switch back to AI mode
+  const switchToAIMode = () => {
+    setCurrentMode('ai');
+    setMessages([{
+      id: 1,
+      content: "Hello! I'm your AI assistant. How can I help you today?",
+      timestamp: new Date().toISOString(),
+      isBot: true,
+      mode: 'ai'
+    }]);
   };
 
   const formatTime = (timestamp) => {
@@ -93,20 +230,27 @@ export default function Chatbot() {
         <div className="bg-gray-800 rounded-lg shadow-xl border border-gray-700 w-60 sm:w-72">
           <div className="flex justify-between items-center px-3 py-2 bg-gray-900 h-16 sm:h-20 rounded-t-lg">
             <div className="flex items-center gap-2 justify-center">
-              <Bot size={28} className="text-blue-400 sm:size-[35px]" />
-              <span className="font-medium text-white text-sm sm:text-base">AI Assistant</span>
+              {currentMode === 'ai' ? (
+                <Bot size={28} className="text-blue-400 sm:size-[35px]" />
+              ) : (
+                <User size={28} className="text-green-400 sm:size-[35px]" />
+              )}
+              <span className="font-medium text-white text-sm sm:text-base">
+                {currentMode === 'ai' ? 'AI Assistant' : 'Human Support'}
+              </span>
             </div>
             <div className="flex gap-1">
-              <button 
+              <button
                 onClick={() => setIsMinimized(false)}
                 className="text-gray-400 hover:text-white p-1"
               >
                 <MessageSquare size={18} className="sm:size-5" />
               </button>
-              <button 
+              <button
                 onClick={() => {
-                    setIsOpen(false)
-                    setIsMinimized(false);
+                  setIsOpen(false)
+                  setIsMinimized(false);
+                  setCurrentMode('ai'); // Reset to AI mode when closing
                 }}
                 className="text-gray-400 hover:text-white p-1"
               >
@@ -137,29 +281,44 @@ export default function Chatbot() {
       {isOpen && (
         <div className="fixed inset-0 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-auto z-50 flex items-end justify-center sm:block">
           {/* Backdrop for mobile */}
-          <div 
+          <div
             className="fixed inset-0 bg-[black]/50 sm:hidden"
-            onClick={() => setIsOpen(false)}
+            onClick={() => {
+              setIsOpen(false);
+              setCurrentMode('ai'); // Reset to AI mode when closing
+            }}
           />
-          
+
           <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10">
             {/* Header */}
             <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg">
               <div className="flex items-center gap-2">
-                <Bot className="text-blue-400 size-5 sm:size-6" />
-                <span className="font-medium text-white text-sm sm:text-base">AI Assistant</span>
+                {currentMode === 'ai' ? (
+                  <Bot className="text-blue-400 size-5 sm:size-6" />
+                ) : (
+                  <User className="text-green-400 size-5 sm:size-6" />
+                )}
+                <span className="font-medium text-white text-sm sm:text-base">
+                  {currentMode === 'ai' ? 'AI Assistant' : 'Human Support'}
+                </span>
+                {currentMode === 'human' && (
+                  <span className="text-xs bg-green-500 text-white px-2 py-1 rounded-full">
+                    Live
+                  </span>
+                )}
               </div>
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={() => setIsMinimized(true)}
                   className="text-gray-400 hover:text-white p-1"
                 >
                   <Minus size={16} className="sm:size-[18px]" />
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     setIsOpen(false);
                     setIsMinimized(false);
+                    setCurrentMode('ai'); // Reset to AI mode when closing
                   }}
                   className="text-gray-400 hover:text-white p-1"
                 >
@@ -176,18 +335,37 @@ export default function Chatbot() {
                   className={`flex ${message.isBot ? 'justify-start' : 'justify-end'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-lg p-3 text-sm ${message.isBot ? 'bg-gray-700 text-gray-100' : 'bg-blue-600 text-white'}`}
+                    className={`max-w-[85%] rounded-lg p-3 text-sm ${message.isBot
+                      ? message.mode === 'ai'
+                        ? 'bg-gray-700 text-gray-100'
+                        : 'bg-green-700 text-gray-100'
+                      : 'bg-blue-600 text-white'
+                      }`}
                   >
                     <p className="text-xs sm:text-sm">{message.content}</p>
-                    <p className={`text-[10px] sm:text-xs mt-1 ${message.isBot ? 'text-gray-400' : 'text-blue-200'}`}>
+                    <p
+                      className={`text-[10px] sm:text-xs mt-1 ${message.isBot
+                        ? message.mode === 'ai'
+                          ? 'text-gray-400'
+                          : 'text-green-300'
+                        : 'text-blue-200'
+                        }`}
+                    >
                       {formatTime(message.timestamp)}
+                      {message.mode === 'human' && (
+                        <span className="ml-2 text-[8px] uppercase">
+                          {message.isBot ? 'Support' : 'You'}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
               ))}
-              {isLoading && (
+
+              {(isLoading && currentMode === 'ai') &&(
                 <div className="flex justify-start">
-                  <div className="max-w-[85%] rounded-lg p-3 text-sm bg-gray-700 text-gray-100">
+                  <div className={`max-w-[85%] rounded-lg p-3 text-sm ${currentMode === 'ai' ? 'bg-gray-700' : 'bg-green-700'
+                    } text-gray-100`}>
                     <div className="flex space-x-2">
                       <div className="w-2 h-2 rounded-full bg-gray-400 animate-bounce"></div>
                       <div className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
@@ -203,11 +381,10 @@ export default function Chatbot() {
             <div className="p-3 border-t border-gray-700">
               <div className="relative">
                 <textarea
-                  type="text"
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-                  placeholder="Type a message..."
+                  placeholder={currentMode === 'ai' ? "Ask AI assistant..." : "Message human support..."}
                   disabled={isLoading}
                   className="w-full bg-gray-700 text-white rounded-lg py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
                   rows={1}
@@ -221,21 +398,26 @@ export default function Chatbot() {
                 </button>
               </div>
 
-              {/* Human Support */}
-              <button
-                onClick={() => {
-                  setMessages(prev => [...prev, {
-                    id: Date.now(),
-                    content: "One moment while I connect you with a support agent...",
-                    timestamp: new Date().toISOString(),
-                    isBot: true
-                  }]);
-                }}
-                className="w-full mt-2 text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1 py-1"
-              >
-                <MessageSquare size={12} className="sm:size-[14px]" />
-                Need human help?
-              </button>
+              {/* Mode Toggle */}
+              {currentMode === 'ai' ? (
+                <button
+                  onClick={switchToHumanSupport}
+                  disabled={isLoading}
+                  className="w-full mt-2 text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1 py-1 disabled:opacity-50"
+                >
+                  <User size={12} className="sm:size-[14px]" />
+                  Need human help?
+                </button>
+              ) : (
+                <button
+                  onClick={switchToAIMode}
+                  disabled={isLoading}
+                  className="w-full mt-2 text-xs text-orange-400 hover:text-orange-300 flex items-center justify-center gap-1 py-1 disabled:opacity-50"
+                >
+                  <Bot size={12} className="sm:size-[14px]" />
+                  Switch back to AI assistant
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -134,7 +134,7 @@ export default function Page({ params }) {
                                         rating: 4.5, // You might want to add rating to your API response
                                         totalRatings: 87, // You might want to add totalRatings to your API response
                                         description: product.description,
-                                        price: parseFloat(product.discounted_price),
+                                        price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : parseFloat(product.discounted_price),
                                         discount: product.discount,
                                         originalPrice: parseFloat(product.price)
                                     }}

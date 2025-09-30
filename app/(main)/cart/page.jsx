@@ -703,8 +703,8 @@ export default function ShoppingCart() {
   useEffect(() => {
     getCartItems();
     getShippingAddresses();
-
   }, []);
+
 
   useEffect(() => {
     if (cartData && Array.isArray(cartData)) {
@@ -912,13 +912,16 @@ export default function ShoppingCart() {
       newQuantity = item.quantity - 1;
     }
 
+    setPromoCode("");
+    setPromoCodeApplied(false);
+    setPromoData(null);
+
     try {
       await updateCartItemQuantity(id, newQuantity);
     } catch (err) {
       // Error handled in hook
     }
   };
-
 
 
   useEffect(() => {
@@ -951,8 +954,11 @@ export default function ShoppingCart() {
   const total = subtotal;
 
   // Replace the existing total calculation with:
-  const discountAmount = promoData ? (subtotal * (promoData.discount_value / 100)) : 0;
-  const finalTotal = promoData ? (subtotal - discountAmount) : subtotal;
+  const discountAmount = promoData ? parseFloat(promoData.total_amount) - parseFloat(promoData.final_amount) : 0;
+  const finalTotal = promoData ? parseFloat(promoData.final_amount) : subtotal;
+
+
+
 
   // Add this useEffect hook near the top of your ShoppingCart component
   useEffect(() => {
@@ -1206,10 +1212,20 @@ export default function ShoppingCart() {
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
 
-              {promoData && promoData.discount_value && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-green-500">{promoData.message}</p>
-                  <p className="font-semibold text-red-500">-{promoData.discount_value}%</p>
+              {promoData && (
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                    </div>
+                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                  </div>
+                  <p className="text-green-300 text-xs">{promoData.message}</p>
+                  <div className="flex justify-between items-center">
+                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
+                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                  </div>
                 </div>
               )}
             </div>
@@ -1218,9 +1234,14 @@ export default function ShoppingCart() {
 
             <div className="flex justify-between items-center mb-6">
               <p className="text-lg font-semibold">Total</p>
-              <p className="text-lg font-bold">
-                ${finalTotal.toFixed(2)}
-              </p>
+              <div className="text-right">
+                {promoData && (
+                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                )}
+                <p className="text-lg font-bold text-green-400">
+                  ${finalTotal.toFixed(2)}
+                </p>
+              </div>
             </div>
 
 
@@ -1235,12 +1256,15 @@ export default function ShoppingCart() {
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Enter promo code"
                   disabled={promoCodeAppied}
-                  className="h-12 px-4 bg-transparent border !text-[white] border-gray-400 rounded focus:outline-none focus:ring-1 focus:ring-primary flex-1"
+                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${promoCodeAppied
+                      ? 'border-green-500 bg-green-500/5'
+                      : 'border-gray-400 focus:ring-primary'
+                    }`}
                 />
                 {promoCodeAppied ? (
                   <button
                     onClick={handleRemovePromo}
-                    className="h-12 px-6 bg-red-600 text-white rounded"
+                    className="h-12 px-6 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
                     type="button"
                   >
                     Remove
@@ -1249,7 +1273,7 @@ export default function ShoppingCart() {
                   <button
                     onClick={handleApplyPromo}
                     disabled={promoCodeLoading}
-                    className="h-12 px-6 bg-white text-[black] rounded"
+                    className="h-12 px-6 bg-white hover:bg-gray-100 text-[black] rounded transition-colors disabled:opacity-50"
                     type="button"
                   >
                     {promoCodeLoading ? "Applying..." : "Apply"}
@@ -1403,22 +1427,41 @@ export default function ShoppingCart() {
 
             <div className="space-y-4 mb-6">
               <div className="flex justify-between items-center">
-                <p className="">
-                  Subtotal
-                  {/* {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-                  items) */}
-                </p>
+                <p className="">Subtotal</p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
+
+              {promoData && (
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                    </div>
+                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                  </div>
+                  <p className="text-green-300 text-xs">{promoData.message}</p>
+                  <div className="flex justify-between items-center">
+                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
+                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <hr className="border-t border-gray-700 my-4" />
 
             <div className="flex justify-between items-center mb-6">
               <p className="text-lg font-semibold">Total</p>
-              <p className="text-lg font-bold">${total.toFixed(2)}</p>
+              <div className="text-right">
+                {promoData && (
+                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                )}
+                <p className="text-lg font-bold text-green-400">
+                  ${finalTotal.toFixed(2)}
+                </p>
+              </div>
             </div>
-
             <button
               className="btn !w-full mt-4"
               onClick={handleProceedToPayment}
@@ -1538,37 +1581,42 @@ export default function ShoppingCart() {
                 <p className="text-gray-400">{selectedAddress.phone_no}</p>
               </div>
             </div>
-            {/* 
-            <div className="space-y-4 mb-6">
-              {selectedItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex justify-between items-center"
-                >
-                  <p className="text-sm">
-                    {item.name} × {item.quantity}
-                  </p>
-                  <p className="font-semibold text-sm">
-                    ${(item.price * item.quantity).toFixed(2)}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <hr className="border-t border-gray-700 my-4" /> */}
-
             <div className="space-y-4 mb-6">
               <div className="flex justify-between items-center">
                 <p className="">Subtotal</p>
                 <p className="font-semibold">${subtotal.toFixed(2)}</p>
               </div>
+
+              {promoData && (
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                    </div>
+                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                  </div>
+                  <p className="text-green-300 text-xs">{promoData.message}</p>
+                  <div className="flex justify-between items-center">
+                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
+                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <hr className="border-t border-gray-700 my-4" />
 
             <div className="flex justify-between items-center mb-6">
               <p className="text-lg font-semibold">Total</p>
-              <p className="text-lg font-bold">${total.toFixed(2)}</p>
+              <div className="text-right">
+                {promoData && (
+                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                )}
+                <p className="text-lg font-bold text-green-400">
+                  ${finalTotal.toFixed(2)}
+                </p>
+              </div>
             </div>
           </div>
         </div>
