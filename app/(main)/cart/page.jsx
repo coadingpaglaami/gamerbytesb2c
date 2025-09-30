@@ -19,7 +19,6 @@ import Link from "next/link";
 import { redirect, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
-
 const useCart = () => {
   const [cartData, setCartData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -33,15 +32,15 @@ const useCart = () => {
     try {
       const { access_token } = getTokens();
       const response = await fetch(`${BASE_API_URL}api/cart/`, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch cart items');
+        throw new Error("Failed to fetch cart items");
       }
 
       const data = await response.json();
@@ -49,7 +48,7 @@ const useCart = () => {
       return data;
     } catch (err) {
       setError(err.message);
-      console.error('Error fetching cart items:', err);
+      console.error("Error fetching cart items:", err);
       setCartData([]);
     } finally {
       setLoading(false);
@@ -77,18 +76,20 @@ const useCart = () => {
         // Send all updates concurrently
         const updatePromises = updates.map(([itemId, quantity]) =>
           fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
-            method: 'PATCH',
+            method: "PATCH",
             headers: {
-              'Authorization': `Bearer ${access_token}`,
-              'Content-Type': 'application/json'
+              Authorization: `Bearer ${access_token}`,
+              "Content-Type": "application/json",
             },
-            body: JSON.stringify({ quantity })
-          }).then(response => {
-            if (!response.ok) {
-              throw new Error(`Failed to update item ${itemId}`);
-            }
-            return response.json();
-          }).then(updatedItem => ({ itemId, updatedItem }))
+            body: JSON.stringify({ quantity }),
+          })
+            .then((response) => {
+              if (!response.ok) {
+                throw new Error(`Failed to update item ${itemId}`);
+              }
+              return response.json();
+            })
+            .then((updatedItem) => ({ itemId, updatedItem }))
         );
 
         const results = await Promise.allSettled(updatePromises);
@@ -98,23 +99,25 @@ const useCart = () => {
         const failedUpdates = [];
 
         results.forEach((result, index) => {
-          if (result.status === 'fulfilled') {
+          if (result.status === "fulfilled") {
             successfulUpdates.push(result.value);
           } else {
             failedUpdates.push({
               itemId: updates[index][0],
-              error: result.reason
+              error: result.reason,
             });
           }
         });
 
         // Update cart data with successful responses
         if (successfulUpdates.length > 0) {
-          setCartData(prev => {
+          setCartData((prev) => {
             if (!Array.isArray(prev)) return prev;
 
-            return prev.map(item => {
-              const update = successfulUpdates.find(u => u.itemId === item.id);
+            return prev.map((item) => {
+              const update = successfulUpdates.find(
+                (u) => u.itemId === item.id
+              );
               return update ? update.updatedItem : item;
             });
           });
@@ -123,24 +126,24 @@ const useCart = () => {
         // Handle failures - refresh data and show error
         if (failedUpdates.length > 0) {
           await getCartItems(); // Refresh to get server state
-          setError(`Failed to update ${failedUpdates.length} item(s). Changes reverted.`);
+          setError(
+            `Failed to update ${failedUpdates.length} item(s). Changes reverted.`
+          );
         }
-
       } catch (err) {
-        setError('Failed to update cart items');
-        console.error('Error in batch update:', err);
+        setError("Failed to update cart items");
+        console.error("Error in batch update:", err);
         await getCartItems(); // Refresh on error
       }
-
     };
 
     // Return the actual function
     return (itemId, quantity) => {
       // Immediate UI update
-      setCartData(prev => {
+      setCartData((prev) => {
         if (!Array.isArray(prev)) return prev;
 
-        return prev.map(item => {
+        return prev.map((item) => {
           if (item.id === itemId) {
             return { ...item, quantity };
           }
@@ -172,7 +175,7 @@ const useCart = () => {
       const currentPendingCount = pendingUpdates?.size || 0;
       if (currentPendingCount > 0) {
         // You could expose a flush method or just reduce debounce to 0 temporarily
-        console.log('Flushing pending updates...');
+        console.log("Flushing pending updates...");
       }
     };
   })();
@@ -185,28 +188,26 @@ const useCart = () => {
     try {
       const { access_token } = getTokens();
       const response = await fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
-        method: 'DELETE',
+        method: "DELETE",
         headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete cart item');
+        throw new Error("Failed to delete cart item");
       }
 
       // Remove the item from cart data
-      setCartData(prev =>
-        Array.isArray(prev)
-          ? prev.filter(item => item.id !== itemId)
-          : []
+      setCartData((prev) =>
+        Array.isArray(prev) ? prev.filter((item) => item.id !== itemId) : []
       );
 
       return true;
     } catch (err) {
       setError(err.message);
-      console.error('Error deleting cart item:', err);
+      console.error("Error deleting cart item:", err);
       throw err;
     } finally {
       setLoading(false);
@@ -220,8 +221,15 @@ const useCart = () => {
   const getCartSummary = () => {
     if (!Array.isArray(cartData)) return { totalItems: 0, totalPrice: 0 };
 
-    const totalItems = cartData.reduce((sum, item) => sum + (item.quantity || 0), 0);
-    const totalPrice = cartData.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)), 0);
+    const totalItems = cartData.reduce(
+      (sum, item) => sum + (item.quantity || 0),
+      0
+    );
+    const totalPrice = cartData.reduce(
+      (sum, item) =>
+        sum + (item.discounted_price || item.price || 0) * (item.quantity || 0),
+      0
+    );
 
     return { totalItems, totalPrice };
   };
@@ -234,16 +242,14 @@ const useCart = () => {
     updateCartItemQuantity,
     deleteCartItem,
     clearError,
-    getCartSummary
+    getCartSummary,
   };
 };
-
 
 const useShipping = () => {
   const [shippingData, setShippingData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
 
   // Get all shipping addresses
   const getShippingAddresses = async () => {
@@ -253,15 +259,15 @@ const useShipping = () => {
     try {
       const { access_token } = getTokens();
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch shipping addresses');
+        throw new Error("Failed to fetch shipping addresses");
       }
 
       const data = await response.json();
@@ -269,7 +275,7 @@ const useShipping = () => {
       return data;
     } catch (err) {
       setError(err.message);
-      console.error('Error fetching shipping addresses:', err);
+      console.error("Error fetching shipping addresses:", err);
     } finally {
       setLoading(false);
     }
@@ -288,30 +294,32 @@ const useShipping = () => {
       apartment: shippingInfo.apartment,
       floor: shippingInfo.floor,
       city: shippingInfo.city,
-      zipcode: shippingInfo.zipCode
+      zipcode: shippingInfo.zipCode,
     };
 
     try {
       const { access_token } = getTokens();
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(mappedData)
+        body: JSON.stringify(mappedData),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create shipping address');
+        throw new Error("Failed to create shipping address");
       }
 
       const newShipping = await response.json();
-      setShippingData(prev => Array.isArray(prev) ? [...prev, newShipping] : [newShipping]);
+      setShippingData((prev) =>
+        Array.isArray(prev) ? [...prev, newShipping] : [newShipping]
+      );
       return newShipping;
     } catch (err) {
       setError(err.message);
-      console.error('Error creating shipping address:', err);
+      console.error("Error creating shipping address:", err);
       throw err;
     } finally {
       setLoading(false);
@@ -326,28 +334,28 @@ const useShipping = () => {
     try {
       const { access_token } = getTokens();
       const response = await fetch(`${BASE_API_URL}api/shipping/${id}/`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(shippingInfo)
+        body: JSON.stringify(shippingInfo),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update shipping address');
+        throw new Error("Failed to update shipping address");
       }
 
       const updatedShipping = await response.json();
-      setShippingData(prev =>
+      setShippingData((prev) =>
         Array.isArray(prev)
-          ? prev.map(item => item.id === id ? updatedShipping : item)
+          ? prev.map((item) => (item.id === id ? updatedShipping : item))
           : [updatedShipping]
       );
       return updatedShipping;
     } catch (err) {
       setError(err.message);
-      console.error('Error updating shipping address:', err);
+      console.error("Error updating shipping address:", err);
       throw err;
     } finally {
       setLoading(false);
@@ -361,26 +369,28 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
-      const response = await fetch(`${BASE_API_URL}api/shipping/${shippingId}/`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
+      const response = await fetch(
+        `${BASE_API_URL}api/shipping/${shippingId}/`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
         }
-      });
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to delete shipping address');
+        throw new Error("Failed to delete shipping address");
       }
 
-      setShippingData(prev =>
-        Array.isArray(prev)
-          ? prev.filter(item => item.id !== shippingId)
-          : []
-      ); return true;
+      setShippingData((prev) =>
+        Array.isArray(prev) ? prev.filter((item) => item.id !== shippingId) : []
+      );
+      return true;
     } catch (err) {
       setError(err.message);
-      console.error('Error deleting shipping address:', err);
+      console.error("Error deleting shipping address:", err);
       throw err;
     } finally {
       setLoading(false);
@@ -395,7 +405,7 @@ const useShipping = () => {
     createShippingAddress,
     updateShippingAddress,
     deleteShippingAddress,
-    setError
+    setError,
   };
 };
 
@@ -432,17 +442,23 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
   );
 };
 
-const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete, setShowAddressModal }) => {
+const AddressCard = ({
+  address,
+  isSelected,
+  onSelect,
+  onEdit,
+  onDelete,
+  setShowAddressModal,
+}) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected
-        ? "border-primary"
-        : "border-gray-700 hover:border-white"
-        }`}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${
+        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+      }`}
       onClick={() => {
-        console.log(address)
-        onSelect(address)
-        setShowAddressModal(false)
+        console.log(address);
+        onSelect(address);
+        setShowAddressModal(false);
       }}
     >
       <div className="flex justify-between items-start">
@@ -454,14 +470,23 @@ const AddressCard = ({ address, isSelected, onSelect, onEdit, onDelete, setShowA
         </div>
       </div>
       <div className="flex gap-2">
-        <button onClick={() => onDelete(address.id)} className="p-3"><Trash2 color="red" /></button>
-        <button onClick={() => onEdit(address)} className="p-3"><Pen color="green" /></button>
+        <button onClick={() => onDelete(address.id)} className="p-3">
+          <Trash2 color="red" />
+        </button>
+        <button onClick={() => onEdit(address)} className="p-3">
+          <Pen color="green" />
+        </button>
       </div>
     </div>
   );
 };
 
-const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) => {
+const AddressForm = ({
+  onSave,
+  onCancel,
+  initialData = {},
+  loading = false,
+}) => {
   const [formData, setFormData] = useState({
     id: initialData.id,
     fullName: initialData.full_name || "",
@@ -474,7 +499,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
     zipCode: initialData.zipcode || "",
   });
 
-  const { showMessage } = useUserNotification()
+  const { showMessage } = useUserNotification();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -487,17 +512,21 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
     try {
       if (initialData.id) {
         // Editing existing address
-        await onSave({
-          id: formData.id,
-          full_name: formData.fullName || "",
-          phone_no: formData.phoneNumber || "",
-          email: formData.email || "",
-          street_address: formData.streetAddress || "",
-          apartment: formData.apartment || "",
-          floor: formData.floor || "",
-          city: formData.city || "",
-          zipcode: formData.zipCode || "",
-        }, true, formData.id);
+        await onSave(
+          {
+            id: formData.id,
+            full_name: formData.fullName || "",
+            phone_no: formData.phoneNumber || "",
+            email: formData.email || "",
+            street_address: formData.streetAddress || "",
+            apartment: formData.apartment || "",
+            floor: formData.floor || "",
+            city: formData.city || "",
+            zipcode: formData.zipCode || "",
+          },
+          true,
+          formData.id
+        );
       } else {
         // Creating new address
         await onSave(formData);
@@ -511,7 +540,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
         apartment: "",
         floor: "",
         city: "",
-        zipcode: ""
+        zipcode: "",
       });
     } catch (err) {
       showMessage("error", err.message || "Something went wrong");
@@ -566,9 +595,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium mb-1">
-            Apartment
-          </label>
+          <label className="block text-sm font-medium mb-1">Apartment</label>
           <input
             type="text"
             name="apartment"
@@ -578,9 +605,7 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1">
-            Floor
-          </label>
+          <label className="block text-sm font-medium mb-1">Floor</label>
           <input
             type="text"
             name="floor"
@@ -636,17 +661,17 @@ const AddressForm = ({ onSave, onCancel, initialData = {}, loading = false }) =>
 const PaymentMethodCard = ({ method, isSelected, onSelect }) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${isSelected
-        ? "border-primary"
-        : "border-gray-700 hover:border-white"
-        }`}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${
+        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+      }`}
       onClick={() => onSelect(method)}
     >
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div
-            className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-gray-500"
-              }`}
+            className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+              isSelected ? "border-primary bg-primary" : "border-gray-500"
+            }`}
           >
             {isSelected && <Check size={12} className="text-white" />}
           </div>
@@ -667,9 +692,11 @@ export default function ShoppingCart() {
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const [isBuyNow, setIsBuyNow] = useState(false);
+  const [buyNowProduct, setBuyNowProduct] = useState(null);
+  const [buyNowQuantity, setBuyNowQuantity] = useState(1);
 
   const { showMessage } = useUserNotification();
-
 
   const {
     shippingData,
@@ -679,7 +706,7 @@ export default function ShoppingCart() {
     createShippingAddress,
     updateShippingAddress,
     deleteShippingAddress,
-    setError
+    setError,
   } = useShipping();
 
   const {
@@ -689,7 +716,7 @@ export default function ShoppingCart() {
     getCartItems,
     updateCartItemQuantity,
     deleteCartItem,
-    getCartSummary
+    getCartSummary,
   } = useCart();
 
   const [selectedItems, setSelectedItems] = useState([]); // Track selected item IDs
@@ -705,13 +732,29 @@ export default function ShoppingCart() {
     getShippingAddresses();
   }, []);
 
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const productId = searchParams.get("product_id");
+    const buyNowFlag = searchParams.get("buy_now");
+    const quantity = searchParams.get("quantity");
+
+    if (buyNowFlag === "true" && productId) {
+      setIsBuyNow(true);
+      setBuyNowProduct(productId);
+      setBuyNowQuantity(parseInt(quantity) || 1);
+      // Clear any selected items for regular cart
+      setSelectedItems([]);
+    }
+  }, []);
 
   useEffect(() => {
     if (cartData && Array.isArray(cartData)) {
-      setLocalCartData(cartData.map(item => ({
-        ...item,
-        selected: selectedItems.includes(item.id)
-      })));
+      setLocalCartData(
+        cartData.map((item) => ({
+          ...item,
+          selected: selectedItems.includes(item.id),
+        }))
+      );
     }
   }, [cartData, selectedItems]);
 
@@ -722,59 +765,8 @@ export default function ShoppingCart() {
     }
   }, [shippingData]);
 
-  async function handleApplyPromo() {
-    setPromoCodeLoading(true);
-
-    if (!promoCode) {
-      showMessage("error", "Please enter a promo code");
-      setPromoCodeLoading(false);
-      return;
-    }
-
-    if (selectedItems.length === 0) {
-      showMessage("error", "Please select at least one item");
-      setPromoCodeLoading(false);
-      return;
-    }
-
-    try {
-      const { access_token } = getTokens();
-      const res = await fetch(`${BASE_API_URL}api/coupons/apply/`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${access_token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          "code": promoCode,
-          "product_ids": selectedItems.map(id => {
-            const item = localCartData.find(item => item.id === id);
-            return item ? item.product : null;
-          }).filter(id => id !== null) // Filter out null values
-        })
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        showMessage("error", data.product_ids || data.code || "Something went wrong");
-        return;
-      }
-
-      const data = await res.json();
-
-      if (data.discount_type) {
-        setPromoData(data);
-        setPromoCodeApplied(true);
-        showMessage("success", "Promo code applied successfully!");
-      }
-    } catch (error) {
-      showMessage("error", error.message || "Something went wrong");
-    } finally {
-      setPromoCodeLoading(false);
-    }
-  }
-
-  async function placeOrder() {
+  // Add this function for buy-now orders
+  async function handleBuyNow() {
     setOrderStatusLoading(true);
 
     if (!selectedPayment) {
@@ -783,26 +775,30 @@ export default function ShoppingCart() {
       return;
     }
 
+    if (!selectedAddress) {
+      showMessage("error", "Please select a shipping address");
+      setOrderStatusLoading(false);
+      return;
+    }
+
     try {
       const { access_token } = getTokens();
       const orderData = {
-        "shipping_id": selectedAddress.shipping_id || selectedAddress.id,
-        "cart_item_ids": selectedItems,
-        "payment_method": selectedPayment === 'Cash on Delivery' ? 'COD' : 'ONLINE'
+        product_id: parseInt(buyNowProduct),
+        quantity: buyNowQuantity,
+        payment_method:
+          selectedPayment === "Cash on Delivery" ? "COD" : "ONLINE",
+        shipping_id: selectedAddress.shipping_id || selectedAddress.id,
+        coupon_code: promoCodeAppied ? promoCode : "",
       };
 
-      // Add promo code to order data if applied
-      if (promoCodeAppied && promoCode) {
-        orderData.code = promoCode;
-      }
-
-      const res = await fetch(`${BASE_API_URL}api/orders/place/`, {
+      const res = await fetch(`${BASE_API_URL}api/orders/buy-now/`, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${access_token}`,
-          "Content-Type": "application/json"
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(orderData)
+        body: JSON.stringify(orderData),
       });
 
       if (!res.ok) {
@@ -814,7 +810,7 @@ export default function ShoppingCart() {
       const data = await res.json();
 
       if (data.order_id) {
-        if (selectedPayment === 'Cash on Delivery') {
+        if (selectedPayment === "Cash on Delivery") {
           await getOrderStatus(data.order_id);
           setView("confirmation");
         } else {
@@ -831,78 +827,248 @@ export default function ShoppingCart() {
     }
   }
 
-  const [orderStatus, setOrderStatus] = useState([])
-  const searchParams = useSearchParams()
-  const [orderStatusLoading, setOrderStatusLoading] = useState(false)
-  const order_id = searchParams.get("order_id")
+  async function handleApplyPromo() {
+    setPromoCodeLoading(true);
+
+    if (!promoCode) {
+      showMessage("error", "Please enter a promo code");
+      setPromoCodeLoading(false);
+      return;
+    }
+
+    if (isBuyNow) {
+      // Buy Now coupon application
+      if (!buyNowProduct) {
+        showMessage("error", "No product selected for buy now");
+        setPromoCodeLoading(false);
+        return;
+      }
+
+      try {
+        const { access_token } = getTokens();
+        const res = await fetch(`${BASE_API_URL}api/coupons/apply/`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            code: promoCode,
+            product_ids: [parseInt(buyNowProduct)],
+          }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json();
+          showMessage(
+            "error",
+            data.product_ids || data.code || "Something went wrong"
+          );
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data.discount_type) {
+          setPromoData(data);
+          setPromoCodeApplied(true);
+          showMessage("success", "Promo code applied successfully!");
+        }
+      } catch (error) {
+        showMessage("error", error.message || "Something went wrong");
+      } finally {
+        setPromoCodeLoading(false);
+      }
+    } else {
+      // Regular cart coupon application
+      if (selectedItems.length === 0) {
+        showMessage("error", "Please select at least one item");
+        setPromoCodeLoading(false);
+        return;
+      }
+
+      try {
+        const { access_token } = getTokens();
+        const res = await fetch(`${BASE_API_URL}api/coupons/apply/`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            code: promoCode,
+            product_ids: selectedItems
+              .map((id) => {
+                const item = localCartData.find((item) => item.id === id);
+                return item ? item.product : null;
+              })
+              .filter((id) => id !== null),
+          }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json();
+          showMessage(
+            "error",
+            data.product_ids || data.code || "Something went wrong"
+          );
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data.discount_type) {
+          setPromoData(data);
+          setPromoCodeApplied(true);
+          showMessage("success", "Promo code applied successfully!");
+        }
+      } catch (error) {
+        showMessage("error", error.message || "Something went wrong");
+      } finally {
+        setPromoCodeLoading(false);
+      }
+    }
+  }
+
+  async function handleRegularOrder() {
+    setOrderStatusLoading(true);
+
+    if (!selectedPayment) {
+      showMessage("error", "Please select a payment method");
+      setOrderStatusLoading(false);
+      return;
+    }
+
+    try {
+      const { access_token } = getTokens();
+      const orderData = {
+        shipping_id: selectedAddress.shipping_id || selectedAddress.id,
+        cart_item_ids: selectedItems,
+        payment_method:
+          selectedPayment === "Cash on Delivery" ? "COD" : "ONLINE",
+      };
+
+      // Add promo code to order data if applied
+      if (promoCodeAppied && promoCode) {
+        orderData.coupon_code = promoCode;
+      }
+
+      const res = await fetch(`${BASE_API_URL}api/orders/place/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        showMessage("error", errorData.detail || "Something went wrong");
+        return;
+      }
+
+      const data = await res.json();
+
+      if (data.order_id) {
+        if (selectedPayment === "Cash on Delivery") {
+          await getOrderStatus(data.order_id);
+          setView("confirmation");
+        } else {
+          const url = await generateStripeURL(data.order_id);
+          if (url) {
+            window.location.href = url;
+          }
+        }
+      }
+    } catch (error) {
+      showMessage("error", error.message || "Something went wrong");
+    } finally {
+      setOrderStatusLoading(false);
+    }
+  }
+
+  async function placeOrder() {
+    if (isBuyNow) {
+      await handleBuyNow();
+    } else {
+      await handleRegularOrder();
+    }
+  }
+
+  const [orderStatus, setOrderStatus] = useState([]);
+  const searchParams = useSearchParams();
+  const [orderStatusLoading, setOrderStatusLoading] = useState(false);
+  const order_id = searchParams.get("order_id");
 
   useEffect(() => {
     if (order_id) {
-      getOrderStatus()
+      getOrderStatus();
     }
-  }, [order_id])
+  }, [order_id]);
 
-  async function getOrderStatus(order_id_param) {  // Rename parameter
-    setOrderStatusLoading(true)
+  async function getOrderStatus(order_id_param) {
+    // Rename parameter
+    setOrderStatusLoading(true);
     try {
-      const orderId = order_id_param || order_id;  // Use parameter or state
+      const orderId = order_id_param || order_id; // Use parameter or state
       const res = await fetch(BASE_API_URL + `api/orders/${orderId}/`, {
         method: "GET",
         headers: {
-          "Authorization": "Bearer " + getTokens().access_token,
-          "Content-Type": "application/json"  // Add this line
+          Authorization: "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json", // Add this line
         },
-      })
+      });
 
       if (!res.ok) {
-        showMessage("error", "Something went wrong")
-        return
+        showMessage("error", "Something went wrong");
+        return;
       }
 
-      const data = await res.json()  // Add 'await' here
-      setOrderStatus(data)
-      setView("confirmation")
+      const data = await res.json(); // Add 'await' here
+      setOrderStatus(data);
+      setView("confirmation");
     } catch (error) {
-      showMessage("error", error.message || "Something went wrong")
+      showMessage("error", error.message || "Something went wrong");
     } finally {
-      setOrderStatusLoading(false)
+      setOrderStatusLoading(false);
     }
   }
-
 
   async function generateStripeURL(order_id) {
-    setOrderStatusLoading(true)
+    setOrderStatusLoading(true);
     try {
-      const res = await fetch(BASE_API_URL + "api/payment/create-checkout-session/", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + getTokens().access_token,
-          "Content-Type": "application/json"  // Add this line
-        },
-        body: JSON.stringify({
-          "order_id": order_id
-        })
-      })
+      const res = await fetch(
+        BASE_API_URL + "api/payment/create-checkout-session/",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + getTokens().access_token,
+            "Content-Type": "application/json", // Add this line
+          },
+          body: JSON.stringify({
+            order_id: order_id,
+          }),
+        }
+      );
 
       if (!res.ok) {
-        showMessage("error", "Something went wrong")
-        return null  // Return null on error
+        showMessage("error", "Something went wrong");
+        return null; // Return null on error
       }
 
-      const data = await res.json()  // Add 'await' here
-      return data.url
+      const data = await res.json(); // Add 'await' here
+      return data.url;
     } catch (error) {
-      showMessage("error", error.message || "Something went wrong")
-      return null  // Return null on error
+      showMessage("error", error.message || "Something went wrong");
+      return null; // Return null on error
     } finally {
-      setOrderStatusLoading(false)
+      setOrderStatusLoading(false);
     }
   }
 
-
-
   const handleQuantityChange = async (id, action) => {
-    const item = cartData.find(item => item.id === id);
+    const item = cartData.find((item) => item.id === id);
     if (!item) return;
 
     let newQuantity = item.quantity;
@@ -923,42 +1089,97 @@ export default function ShoppingCart() {
     }
   };
 
-
   useEffect(() => {
     const loadAddresses = async () => {
       try {
         const addresses = await getShippingAddresses();
         setAddresses(addresses || []);
       } catch (err) {
-        console.error('Failed to load addresses:', err);
+        console.error("Failed to load addresses:", err);
       }
     };
 
     loadAddresses();
   }, []);
 
-
-
   const [addresses, setAddresses] = useState([]);
 
   const [selectedAddress, setSelectedAddress] = useState(null);
 
-  // Order summary data
-  const currentSelectedItems = localCartData.filter(item => selectedItems.includes(item.id));
-  const subtotal = currentSelectedItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-  const shipping = currentSelectedItems.length > 0 ? 10 : 0;
-  const tax = subtotal * 0.08;
-  const total = subtotal;
+  const [buyNowProductDetails, setBuyNowProductDetails] = useState(null);
 
-  // Replace the existing total calculation with:
-  const discountAmount = promoData ? parseFloat(promoData.total_amount) - parseFloat(promoData.final_amount) : 0;
+  // Add useEffect to fetch product details for buy-now
+  useEffect(() => {
+    if (isBuyNow && buyNowProduct) {
+      fetchProductDetails(buyNowProduct);
+    }
+  }, [isBuyNow, buyNowProduct]);
+
+  async function fetchProductDetails(productId) {
+    try {
+      const { access_token } = getTokens();
+      const response = await fetch(
+        `${BASE_API_URL}api/user/products/${productId}/`,
+        {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+          },
+        }
+      );
+      if (response.ok) {
+        const product = await response.json();
+        setBuyNowProductDetails(product);
+      }
+    } catch (error) {
+      console.error("Error fetching product details:", error);
+    }
+  }
+
+  // Order summary data
+  const currentSelectedItems = isBuyNow
+    ? buyNowProductDetails
+      ? [
+          {
+            ...buyNowProductDetails,
+            quantity: buyNowQuantity,
+            price: buyNowProductDetails.discounted_price,
+            total_price: buyNowProductDetails.discounted_price * buyNowQuantity,
+          },
+        ]
+      : []
+    : localCartData.filter((item) => selectedItems.includes(item.id));
+  // Update these calculations to handle both buy-now and regular cart with coupons
+  const subtotal = isBuyNow
+    ? buyNowProductDetails
+      ? buyNowProductDetails.discounted_price * buyNowQuantity
+      : 0
+    : currentSelectedItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+
+  // Calculate discount amount and final total based on promo data
+  const discountAmount = promoData
+    ? isBuyNow
+      ? parseFloat(promoData.total_amount || subtotal) -
+        parseFloat(promoData.final_amount || subtotal)
+      : parseFloat(promoData.total_amount) - parseFloat(promoData.final_amount)
+    : 0;
+
   const finalTotal = promoData ? parseFloat(promoData.final_amount) : subtotal;
 
+  const handleBuyNowQuantityChange = (action) => {
+    if (action === "increment") {
+      setBuyNowQuantity((prev) => prev + 1);
+    } else if (action === "decrement") {
+      setBuyNowQuantity((prev) => Math.max(1, prev - 1));
+    }
 
-
+    // Reset coupon when quantity changes
+    setPromoCode("");
+    setPromoCodeApplied(false);
+    setPromoData(null);
+  };
 
   // Add this useEffect hook near the top of your ShoppingCart component
   useEffect(() => {
@@ -966,21 +1187,22 @@ export default function ShoppingCart() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [view]);
 
-
-
-
-  const handleSaveAddress = async (addressData, isEdit = false, addressId = null) => {
+  const handleSaveAddress = async (
+    addressData,
+    isEdit = false,
+    addressId = null
+  ) => {
     try {
       if (isEdit && addressId) {
         const updated = await updateShippingAddress(addressId, addressData);
         // Update local addresses state
-        setAddresses(prev =>
-          prev.map(addr => addr.id === addressId ? updated : addr)
+        setAddresses((prev) =>
+          prev.map((addr) => (addr.id === addressId ? updated : addr))
         );
       } else {
         const newAddress = await createShippingAddress(addressData);
         // Add to local addresses state
-        setAddresses(prev => [...prev, newAddress]);
+        setAddresses((prev) => [...prev, newAddress]);
         setSelectedAddress(newAddress);
       }
       setShowAddressForm(false);
@@ -995,7 +1217,7 @@ export default function ShoppingCart() {
   const handleDeleteAddress = async (addressId) => {
     try {
       await deleteShippingAddress(addressId);
-      setAddresses(prev => prev.filter(addr => addr.id !== addressId));
+      setAddresses((prev) => prev.filter((addr) => addr.id !== addressId));
       if (selectedAddress?.id === addressId) {
         setSelectedAddress(null);
       }
@@ -1005,11 +1227,10 @@ export default function ShoppingCart() {
     }
   };
 
-
   const handleSelectItem = (id) => {
-    setSelectedItems(prev => {
+    setSelectedItems((prev) => {
       if (prev.includes(id)) {
-        return prev.filter(itemId => itemId !== id);
+        return prev.filter((itemId) => itemId !== id);
       } else {
         return [...prev, id];
       }
@@ -1018,7 +1239,7 @@ export default function ShoppingCart() {
 
   const handleSelectAll = (select) => {
     if (select) {
-      setSelectedItems(localCartData.map(item => item.id));
+      setSelectedItems(localCartData.map((item) => item.id));
     } else {
       setSelectedItems([]);
     }
@@ -1028,12 +1249,11 @@ export default function ShoppingCart() {
     try {
       await deleteCartItem(id);
       setShowDeleteModal(false);
-      setSelectedItems(prev => prev.filter(itemId => itemId !== id));
+      setSelectedItems((prev) => prev.filter((itemId) => itemId !== id));
     } catch (err) {
       showMessage("error", err.message || "Failed to delete item");
     }
   };
-
 
   const openDeleteModal = (item) => {
     setItemToDelete(item);
@@ -1062,24 +1282,28 @@ export default function ShoppingCart() {
     setView("confirmation");
   };
 
-
-
   if (orderStatusLoading) {
-    return <Loader />
+    return <Loader />;
   }
-
 
   // Render functions for different views
   const renderCartView = () => (
     <>
       <div className="flex justify-between items-start mb-8">
         <div>
-          <h3 className="text-2xl font-bold">Shopping Cart</h3>
+          <h3 className="text-2xl font-bold">
+            {isBuyNow ? "Buy Now" : "Shopping Cart"}
+          </h3>
           <small className="mb-8 text-gray-500">
-            {localCartData.length} Items in your cart
+            {isBuyNow
+              ? "1 Item in your order"
+              : `${localCartData.length} Items in your cart`}
           </small>
         </div>
-        <Link href={'/'} className="flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn">
+        <Link
+          href={"/"}
+          className="flex lg:hidden items-center gap-2 !px-5 btn-secondary text-btn"
+        >
           <ArrowLeft size={18} />
           Continue Shopping
         </Link>
@@ -1092,89 +1316,159 @@ export default function ShoppingCart() {
           <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
             <div
               className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: '#657e5f' }}
+              style={{ backgroundColor: "#657e5f" }}
             />
             <div
               className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: '#74488d' }}
+              style={{ backgroundColor: "#74488d" }}
             />
           </div>
 
           {/* Glass morphism overlay */}
           <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
           <div className="rounded-lg shadow-sm w-full mb-4">
-            <div className="flex items-center px-6 py-4 border-b border-gray-700">
-              <input
-                type="checkbox"
-                className="cursor-pointer scale-125 mr-4"
-                checked={localCartData.length > 0 && selectedItems.size === localCartData.length}
-                onChange={(e) => handleSelectAll(e.target.checked)}
-              />
-              <span>Select all items</span>
-            </div>
-
-            {cartLoading && (
-              <Loader />
-            ) || (
-                <>
-                  {localCartData.length > 0 && localCartData.map((item) => (
-                    <div key={item.id}>
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5">
-                        <div className="flex items-center gap-5 w-full sm:w-auto">
-                          <input
-                            type="checkbox"
-                            className="cursor-pointer scale-125 mr-2"
-                            checked={selectedItems.includes(item.id)}
-                            onChange={() => handleSelectItem(item.id)}
-                          />
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="w-24 h-28 object-cover rounded"
-                          />
-                          <div className="flex-1">
-                            <h5 className="!text-lg font-semibold">{item.product_name}</h5>
-
-                            <p className="font-medium">${item.total_price.toFixed(2)}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal">
-                          <div className="flex items-center rounded">
-                            <button
-                              onClick={() =>
-                                handleQuantityChange(item.id, "decrement")
-                              }
-                              className="bg-primary px-2 py-2 rounded-tl-md rounded-bl-md transition text-white"
-                            >
-                              -
-                            </button>
-                            <span className="px-4 py-2 bg-primary text-white">
-                              {item.quantity}
-                            </span>
-                            <button
-                              onClick={() =>
-                                handleQuantityChange(item.id, "increment")
-                              }
-                              className="bg-primary rounded-tr-md rounded-br-md px-2 py-2 transition text-white"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <Trash
-                            className="cursor-pointer hover:text-red-500 transition"
-                            onClick={() => openDeleteModal(item)}
-                          />
-                        </div>
-                      </div>
-                      <hr className="border-t border-gray-700" />
+            {isBuyNow ? (
+              // Buy Now Single Item
+              <>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5">
+                  <div className="flex items-center gap-5 w-full sm:w-auto">
+                    <input
+                      type="checkbox"
+                      className="cursor-pointer scale-125 mr-2"
+                      checked={true}
+                      readOnly
+                    />
+                    <img
+                      src={buyNowProductDetails?.image}
+                      alt={buyNowProductDetails?.name}
+                      className="w-24 h-28 object-cover rounded"
+                    />
+                    <div className="flex-1">
+                      <h5 className="!text-lg font-semibold">
+                        {buyNowProductDetails?.title || "Loading..."}
+                      </h5>
+                      <p className="font-medium">
+                        $
+                        {buyNowProductDetails
+                          ? (
+                              buyNowProductDetails.discounted_price *
+                              buyNowQuantity
+                            ).toFixed(2)
+                          : "0.00"}
+                      </p>
                     </div>
-                  )) || (
-                      <p className="text-center mt-5">No product found in cart</p>
+                  </div>
+                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal">
+                    <div className="flex items-center rounded">
+                      <button
+                        onClick={() => handleBuyNowQuantityChange("decrement")}
+                        className="bg-primary px-2 py-2 rounded-tl-md rounded-bl-md transition text-white"
+                      >
+                        -
+                      </button>
+                      <span className="px-4 py-2 bg-primary text-white">
+                        {buyNowQuantity}
+                      </span>
+                      <button
+                        onClick={() => handleBuyNowQuantityChange("increment")}
+                        className="bg-primary rounded-tr-md rounded-br-md px-2 py-2 transition text-white"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <Trash
+                      className="cursor-pointer hover:text-red-500 transition"
+                      onClick={() => {
+                        // Redirect to home or clear buy-now mode
+                        window.location.href = "/";
+                      }}
+                    />
+                  </div>
+                </div>
+                <hr className="border-t border-gray-700" />
+              </>
+            ) : (
+              // Regular Cart Items
+              <>
+                <div className="flex items-center px-6 py-4 border-b border-gray-700">
+                  <input
+                    type="checkbox"
+                    className="cursor-pointer scale-125 mr-4"
+                    checked={
+                      localCartData.length > 0 &&
+                      selectedItems.length === localCartData.length
+                    }
+                    onChange={(e) => handleSelectAll(e.target.checked)}
+                  />
+                  <span>Select all items</span>
+                </div>
+
+                {(cartLoading && <Loader />) || (
+                  <>
+                    {(localCartData.length > 0 &&
+                      localCartData.map((item) => (
+                        <div key={item.id}>
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-6 py-5">
+                            <div className="flex items-center gap-5 w-full sm:w-auto">
+                              <input
+                                type="checkbox"
+                                className="cursor-pointer scale-125 mr-2"
+                                checked={selectedItems.includes(item.id)}
+                                onChange={() => handleSelectItem(item.id)}
+                              />
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-24 h-28 object-cover rounded"
+                              />
+                              <div className="flex-1">
+                                <h5 className="!text-lg font-semibold">
+                                  {item.product_name}
+                                </h5>
+                                <p className="font-medium">
+                                  ${item.total_price.toFixed(2)}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-normal">
+                              <div className="flex items-center rounded">
+                                <button
+                                  onClick={() =>
+                                    handleQuantityChange(item.id, "decrement")
+                                  }
+                                  className="bg-primary px-2 py-2 rounded-tl-md rounded-bl-md transition text-white"
+                                >
+                                  -
+                                </button>
+                                <span className="px-4 py-2 bg-primary text-white">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  onClick={() =>
+                                    handleQuantityChange(item.id, "increment")
+                                  }
+                                  className="bg-primary rounded-tr-md rounded-br-md px-2 py-2 transition text-white"
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <Trash
+                                className="cursor-pointer hover:text-red-500 transition"
+                                onClick={() => openDeleteModal(item)}
+                              />
+                            </div>
+                          </div>
+                          <hr className="border-t border-gray-700" />
+                        </div>
+                      ))) || (
+                      <p className="text-center mt-5">
+                        No product found in cart
+                      </p>
                     )}
-                </>
-              )}
-
-
+                  </>
+                )}
+              </>
+            )}
           </div>
 
           <button className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
@@ -1186,16 +1480,15 @@ export default function ShoppingCart() {
         {/* Order Summary Section */}
         <div className="w-full lg:w-1/3">
           <div className="p-6 rounded-lg shadow-sm relative h-full">
-
             {/* Background gradient circles - positioned at bottom */}
             <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
               <div
                 className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#657e5f' }}
+                style={{ backgroundColor: "#657e5f" }}
               />
               <div
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#74488d' }}
+                style={{ backgroundColor: "#74488d" }}
               />
             </div>
 
@@ -1207,9 +1500,24 @@ export default function ShoppingCart() {
               <div className="flex justify-between items-center">
                 <p className="">
                   Subtotal (
-                  {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)} items)
+                  {isBuyNow
+                    ? `${buyNowQuantity} item`
+                    : `${currentSelectedItems.reduce(
+                        (sum, item) => sum + item.quantity,
+                        0
+                      )} items`}
+                  )
                 </p>
-                <p className="font-semibold">${subtotal.toFixed(2)}</p>
+                <p className="font-semibold">
+                  $
+                  {isBuyNow
+                    ? buyNowProductDetails
+                      ? (
+                          buyNowProductDetails.discounted_price * buyNowQuantity
+                        ).toFixed(2)
+                      : "0.00"
+                    : subtotal.toFixed(2)}
+                </p>
               </div>
 
               {promoData && (
@@ -1217,14 +1525,20 @@ export default function ShoppingCart() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                      <p className="text-green-400 font-medium text-sm">
+                        Coupon Applied
+                      </p>
                     </div>
-                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                    <p className="text-green-400 font-semibold text-sm">
+                      {promoCode}
+                    </p>
                   </div>
                   <p className="text-green-300 text-xs">{promoData.message}</p>
                   <div className="flex justify-between items-center">
-                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
-                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                    <p className="text-green-400 text-sm">Discount:</p>
+                    <p className="font-semibold text-green-400">
+                      -${discountAmount.toFixed(2)}
+                    </p>
                   </div>
                 </div>
               )}
@@ -1236,17 +1550,39 @@ export default function ShoppingCart() {
               <p className="text-lg font-semibold">Total</p>
               <div className="text-right">
                 {promoData && (
-                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                  <p className="text-sm text-gray-400 line-through">
+                    $
+                    {isBuyNow
+                      ? buyNowProductDetails
+                        ? (
+                            buyNowProductDetails.discounted_price *
+                            buyNowQuantity
+                          ).toFixed(2)
+                        : "0.00"
+                      : subtotal.toFixed(2)}
+                  </p>
                 )}
                 <p className="text-lg font-bold text-green-400">
-                  ${finalTotal.toFixed(2)}
+                  $
+                  {isBuyNow
+                    ? promoData
+                      ? promoData.final_amount
+                      : buyNowProductDetails
+                      ? (
+                          buyNowProductDetails.discounted_price * buyNowQuantity
+                        ).toFixed(2)
+                      : "0.00"
+                    : finalTotal.toFixed(2)}
                 </p>
               </div>
             </div>
 
-
+            {/* Promo code section - you may want to disable for buy-now or keep it */}
             <div className="mb-2">
-              <label htmlFor="promo" className="block mb-2 text-sm font-medium text-gray-400">
+              <label
+                htmlFor="promo"
+                className="block mb-2 text-sm font-medium text-gray-400"
+              >
                 Promo Code
               </label>
               <div className="flex gap-2 flex-wrap">
@@ -1256,10 +1592,11 @@ export default function ShoppingCart() {
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Enter promo code"
                   disabled={promoCodeAppied}
-                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${promoCodeAppied
-                      ? 'border-green-500 bg-green-500/5'
-                      : 'border-gray-400 focus:ring-primary'
-                    }`}
+                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${
+                    promoCodeAppied
+                      ? "border-green-500 bg-green-500/5"
+                      : "border-gray-400 focus:ring-primary"
+                  }`}
                 />
                 {promoCodeAppied ? (
                   <button
@@ -1285,15 +1622,14 @@ export default function ShoppingCart() {
             <button
               className="btn !w-full mt-2"
               onClick={handleProceedToCheckout}
-              disabled={currentSelectedItems.length === 0}
+              disabled={isBuyNow ? false : currentSelectedItems.length === 0}
             >
-              Proceed to Checkout
+              {isBuyNow ? "Proceed to Checkout" : "Proceed to Checkout"}
             </button>
 
             <div className="mt-4 text-xs text-center text-gray-400">
               <small className="flex text-xs items-center justify-center gap-1">
-                Secure fast shipping • Easy returns • 30-day
-                guarantee
+                Secure fast shipping • Easy returns • 30-day guarantee
               </small>
             </div>
           </div>
@@ -1308,8 +1644,9 @@ export default function ShoppingCart() {
         <div>
           <h3 className="text-2xl font-bold">Checkout</h3>
           <small className="mb-8 text-gray-500">
-            {selectedItems.map((sum, item) => sum + item.price, 0)} Items
-            selected
+            {isBuyNow
+              ? `1 Item selected (Buy Now)`
+              : `${selectedItems.length} Items selected`}
           </small>
         </div>
         <button
@@ -1329,39 +1666,84 @@ export default function ShoppingCart() {
             <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
               <div
                 className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#657e5f' }}
+                style={{ backgroundColor: "#657e5f" }}
               />
               <div
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#74488d' }}
+                style={{ backgroundColor: "#74488d" }}
               />
             </div>
 
             {/* Glass morphism overlay */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
-            <h4 className="text-lg font-bold mb-4">Selected Items</h4>
-            {localCartData
-              .filter(item => selectedItems.includes(item.id)) // only selected items
-              .map(item => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-4 py-4 border-b border-gray-700 last:border-0"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-16 h-16 object-cover rounded"
-                  />
-                  <div className="flex-1">
-                    <h5 className="font-medium">{item.product_name}</h5>
-                    <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
-                  </div>
-                  <p className="font-medium">
-                    ${(item.price * item.quantity).toFixed(2)}
-                  </p>
-                </div>
-              ))}
 
+            <h4 className="text-lg font-bold mb-4">
+              {isBuyNow ? "Product Details" : "Selected Items"}
+            </h4>
+
+            {isBuyNow ? (
+              <div className="space-y-4">
+                {buyNowProductDetails && (
+                  <div className="flex items-center gap-4 py-4 border-b border-gray-700">
+                    <img
+                      src={buyNowProductDetails.image}
+                      alt={buyNowProductDetails.product_name}
+                      className="w-16 h-16 object-cover rounded"
+                    />
+                    <div className="flex-1">
+                      <h5 className="font-medium">
+                        {buyNowProductDetails.product_name}
+                      </h5>
+                      <p className="text-sm text-gray-400">
+                        Qty: {buyNowQuantity}
+                      </p>
+                      <p className="text-sm text-gray-400">
+                        Price: ${buyNowProductDetails.discounted_price} ×{" "}
+                        {buyNowQuantity} = $
+                        {(
+                          buyNowProductDetails.discounted_price * buyNowQuantity
+                        ).toFixed(2)}
+                      </p>
+                    </div>
+                    <p className="font-medium">
+                      $
+                      {(
+                        buyNowProductDetails.discounted_price * buyNowQuantity
+                      ).toFixed(2)}
+                    </p>
+                  </div>
+                )}
+                {!buyNowProductDetails && (
+                  <div className="text-center py-8">
+                    <p className="text-gray-400">Loading product details...</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              localCartData
+                .filter((item) => selectedItems.includes(item.id))
+                .map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-4 py-4 border-b border-gray-700 last:border-0"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.product_name}
+                      className="w-16 h-16 object-cover rounded"
+                    />
+                    <div className="flex-1">
+                      <h5 className="font-medium">{item.product_name}</h5>
+                      <p className="text-sm text-gray-400">
+                        Qty: {item.quantity}
+                      </p>
+                    </div>
+                    <p className="font-medium">
+                      ${(item.price * item.quantity).toFixed(2)}
+                    </p>
+                  </div>
+                ))
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 mt-6">
@@ -1376,7 +1758,7 @@ export default function ShoppingCart() {
               className="!px-5 btn"
               onClick={() => setShowAddressModal(true)}
             >
-              Add Address
+              {selectedAddress ? "Change Address" : "Add Address"}
             </button>
           </div>
         </div>
@@ -1388,16 +1770,17 @@ export default function ShoppingCart() {
             <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
               <div
                 className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#657e5f' }}
+                style={{ backgroundColor: "#657e5f" }}
               />
               <div
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#74488d' }}
+                style={{ backgroundColor: "#74488d" }}
               />
             </div>
 
             {/* Glass morphism overlay */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
+
             <h4 className="text-xl font-bold mb-6">Order Summary</h4>
 
             {selectedAddress && (
@@ -1417,8 +1800,7 @@ export default function ShoppingCart() {
                     {selectedAddress.street_address}
                   </p>
                   <p className="text-gray-400">
-                    {selectedAddress.city}, {selectedAddress.city}{" "}
-                    {selectedAddress.zipCode}
+                    {selectedAddress.city}, {selectedAddress.zipcode}
                   </p>
                   <p className="text-gray-400">{selectedAddress.phone_no}</p>
                 </div>
@@ -1428,7 +1810,16 @@ export default function ShoppingCart() {
             <div className="space-y-4 mb-6">
               <div className="flex justify-between items-center">
                 <p className="">Subtotal</p>
-                <p className="font-semibold">${subtotal.toFixed(2)}</p>
+                <p className="font-semibold">
+                  $
+                  {isBuyNow
+                    ? buyNowProductDetails
+                      ? (
+                          buyNowProductDetails.discounted_price * buyNowQuantity
+                        ).toFixed(2)
+                      : "0.00"
+                    : subtotal.toFixed(2)}
+                </p>
               </div>
 
               {promoData && (
@@ -1436,14 +1827,22 @@ export default function ShoppingCart() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                      <p className="text-green-400 font-medium text-sm">
+                        Coupon Applied
+                      </p>
                     </div>
-                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                    <p className="text-green-400 font-semibold text-sm">
+                      {promoCode}
+                    </p>
                   </div>
                   <p className="text-green-300 text-xs">{promoData.message}</p>
                   <div className="flex justify-between items-center">
-                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
-                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                    <p className="text-green-400 text-sm">
+                      Discount ({promoData.discount_value}% off)
+                    </p>
+                    <p className="font-semibold text-green-400">
+                      -${discountAmount.toFixed(2)}
+                    </p>
                   </div>
                 </div>
               )}
@@ -1455,13 +1854,24 @@ export default function ShoppingCart() {
               <p className="text-lg font-semibold">Total</p>
               <div className="text-right">
                 {promoData && (
-                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                  <p className="text-sm text-gray-400 line-through">
+                    $
+                    {isBuyNow
+                      ? buyNowProductDetails
+                        ? (
+                            buyNowProductDetails.discounted_price *
+                            buyNowQuantity
+                          ).toFixed(2)
+                        : "0.00"
+                      : subtotal.toFixed(2)}
+                  </p>
                 )}
                 <p className="text-lg font-bold text-green-400">
                   ${finalTotal.toFixed(2)}
                 </p>
               </div>
             </div>
+
             <button
               className="btn !w-full mt-4"
               onClick={handleProceedToPayment}
@@ -1507,11 +1917,11 @@ export default function ShoppingCart() {
             <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
               <div
                 className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#657e5f' }}
+                style={{ backgroundColor: "#657e5f" }}
               />
               <div
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#74488d' }}
+                style={{ backgroundColor: "#74488d" }}
               />
             </div>
 
@@ -1542,10 +1952,14 @@ export default function ShoppingCart() {
             </button>
             <button
               className="!px-5 btn"
-              onClick={placeOrder}  // Change from handleConfirmOrder to placeOrder
+              onClick={placeOrder}
               disabled={!selectedPayment}
             >
-              {orderStatusLoading ? "Loading..." : "Confirm Order"}
+              {orderStatusLoading
+                ? "Processing..."
+                : isBuyNow
+                ? "Complete Purchase"
+                : "Confirm Order"}
             </button>
           </div>
         </div>
@@ -1557,11 +1971,11 @@ export default function ShoppingCart() {
             <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
               <div
                 className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#657e5f' }}
+                style={{ backgroundColor: "#657e5f" }}
               />
               <div
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-                style={{ backgroundColor: '#74488d' }}
+                style={{ backgroundColor: "#74488d" }}
               />
             </div>
 
@@ -1573,10 +1987,11 @@ export default function ShoppingCart() {
               <h5 className="font-medium mb-2">Shipping to:</h5>
               <div className="text-sm">
                 <p>{selectedAddress.full_name}</p>
-                <p className="text-gray-400">{selectedAddress.street_address}</p>
                 <p className="text-gray-400">
-                  {selectedAddress.city},
-                  {selectedAddress.zipCode}
+                  {selectedAddress.street_address}
+                </p>
+                <p className="text-gray-400">
+                  {selectedAddress.city},{selectedAddress.zipCode}
                 </p>
                 <p className="text-gray-400">{selectedAddress.phone_no}</p>
               </div>
@@ -1592,14 +2007,22 @@ export default function ShoppingCart() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <p className="text-green-400 font-medium text-sm">Coupon Applied</p>
+                      <p className="text-green-400 font-medium text-sm">
+                        Coupon Applied
+                      </p>
                     </div>
-                    <p className="text-green-400 font-semibold text-sm">{promoCode}</p>
+                    <p className="text-green-400 font-semibold text-sm">
+                      {promoCode}
+                    </p>
                   </div>
                   <p className="text-green-300 text-xs">{promoData.message}</p>
                   <div className="flex justify-between items-center">
-                    <p className="text-green-400 text-sm">Discount ({promoData.discount_value}% off)</p>
-                    <p className="font-semibold text-green-400">-${discountAmount.toFixed(2)}</p>
+                    <p className="text-green-400 text-sm">
+                      Discount ({promoData.discount_value}% off)
+                    </p>
+                    <p className="font-semibold text-green-400">
+                      -${discountAmount.toFixed(2)}
+                    </p>
                   </div>
                 </div>
               )}
@@ -1611,7 +2034,9 @@ export default function ShoppingCart() {
               <p className="text-lg font-semibold">Total</p>
               <div className="text-right">
                 {promoData && (
-                  <p className="text-sm text-gray-400 line-through">${subtotal.toFixed(2)}</p>
+                  <p className="text-sm text-gray-400 line-through">
+                    ${subtotal.toFixed(2)}
+                  </p>
                 )}
                 <p className="text-lg font-bold text-green-400">
                   ${finalTotal.toFixed(2)}
@@ -1627,8 +2052,10 @@ export default function ShoppingCart() {
   const renderConfirmationView = (orderStatus) => {
     const address = orderStatus.shipping_address;
     const items = orderStatus.items;
-    const subtotal = parseFloat(orderStatus.total_amount);
-    const discount = parseFloat(orderStatus.total_amount) - parseFloat(orderStatus.discounted_amount);
+    const subtotal = parseFloat(orderStatus.discounted_amount);
+    const discount =
+      parseFloat(orderStatus.total_amount) -
+      parseFloat(orderStatus.discounted_amount);
     const shipping = 0; // Replace with actual shipping if available
     const tax = 0; // Replace with actual tax if needed
     const total = parseFloat(orderStatus.discounted_amount);
@@ -1636,7 +2063,9 @@ export default function ShoppingCart() {
     return (
       <div className="max-w-4xl mx-auto py-8">
         <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold mb-2">Order placed successfully!</h1>
+          <h1 className="text-3xl font-bold mb-2">
+            Order placed successfully!
+          </h1>
           <p className="text-lg text-gray-400">Thank you for your order</p>
         </div>
 
@@ -1645,11 +2074,11 @@ export default function ShoppingCart() {
           <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
             <div
               className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: '#657e5f' }}
+              style={{ backgroundColor: "#657e5f" }}
             />
             <div
               className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: '#74488d' }}
+              style={{ backgroundColor: "#74488d" }}
             />
           </div>
 
@@ -1667,7 +2096,9 @@ export default function ShoppingCart() {
             </div>
             <div>
               <p className="text-sm text-gray-400">Payment Status</p>
-              <p className="font-medium">{orderStatus.payment_status?.toUpperCase()}</p>
+              <p className="font-medium">
+                {orderStatus.payment_status?.toUpperCase()}
+              </p>
             </div>
             <div>
               <p className="text-sm text-gray-400">Shipping Address</p>
@@ -1695,11 +2126,13 @@ export default function ShoppingCart() {
                   </div>
                   <div>
                     <p className="font-medium">{item.product_name}</p>
-                    <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
+                    <p className="text-sm text-gray-400">
+                      Qty: {item.quantity}
+                    </p>
                   </div>
                 </div>
                 <p className="font-medium">
-                  ${(parseFloat(item.line_total)).toFixed(2)}
+                  ${parseFloat(item.line_total).toFixed(2)}
                 </p>
               </div>
             ))}
@@ -1709,17 +2142,24 @@ export default function ShoppingCart() {
             <div className="flex justify-between items-center">
               <p className="">
                 Subtotal (
-                {currentSelectedItems.reduce((sum, item) => sum + item.quantity, 0)} items)
+                {currentSelectedItems.reduce(
+                  (sum, item) => sum + item.quantity,
+                  0
+                )}{" "}
+                items)
               </p>
               <p className="font-semibold">${subtotal.toFixed(2)}</p>
             </div>
 
-            {promoData && promoData.discount_value && (
-              <div className="flex justify-between items-center">
-                <p className="text-sm text-green-500">{promoData.message}</p>
-                <p className="font-semibold text-red-500">-{promoData.discount_value}%</p>
-              </div>
-            )}
+            {discount &&
+              (subtotal.toFixed(2) !== promoData
+                ? promoData?.final_amount
+                : total.toFixed(2)) && (
+                <div className="flex justify-between items-center">
+                  <p className="text-sm text-green-500">Discount: </p>
+                  <p className="font-semibold text-red-500">-${discount}</p>
+                </div>
+              )}
           </div>
 
           <hr className="border-t border-gray-700 my-4" />
@@ -1727,22 +2167,29 @@ export default function ShoppingCart() {
           <div className="flex justify-between items-center mb-6">
             <p className="text-lg font-semibold">Total</p>
             <p className="text-lg font-bold">
-              ${promoData ? promoData.final_amount : total.toFixed(2)}
+              $
+              {promoData
+                ? promoData?.final_amount?.toFixed(2)
+                : total.toFixed(2)}
             </p>
           </div>
-
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href={`/order-tracking?order_id=${order_id}`} className="btn">Track My Order</Link>
-          <Link href={'/'} className="btn-secondary" onClick={() => setView("cart")}>
+          <Link href={`/order-tracking?order_id=${order_id}`} className="btn">
+            Track My Order
+          </Link>
+          <Link
+            href={"/"}
+            className="btn-secondary"
+            onClick={() => setView("cart")}
+          >
             Continue Shopping
           </Link>
         </div>
       </div>
     );
   };
-
 
   return (
     <div className="p-4 md:p-6 text-gray-100">
@@ -1803,7 +2250,10 @@ export default function ShoppingCart() {
                         key={address.id}
                         setShowAddressModal={setShowAddressForm}
                         address={address}
-                        isSelected={selectedAddress && selectedAddress.shipping_id === address.shipping_id}
+                        isSelected={
+                          selectedAddress &&
+                          selectedAddress.shipping_id === address.shipping_id
+                        }
                         onSelect={setSelectedAddress}
                         onEdit={() => {
                           setEditingAddress(address);

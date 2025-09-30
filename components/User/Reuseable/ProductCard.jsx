@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { getTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
 import { useUserNotification } from "@/context/UserNotificationContext";
+import { useRouter } from "next/navigation";
 
 export const ProductCard = ({ product, imageId }) => {
   // Generate random image URL between 1-15
@@ -119,43 +120,6 @@ export const ProductCard = ({ product, imageId }) => {
     }
   }
 
-  async function buyNow() {
-    setIsBuyingNow(true);
-    try {
-      // First add to cart
-      const tokens = getTokens();
-      const accessToken = tokens?.access_token;
-
-      if (!accessToken) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const response = await fetch(BASE_API_URL + 'api/cart/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({
-          product_id: product.id.toString(),
-          quantity: 1
-        })
-      });
-
-      if (response.ok) {
-        // Then redirect to cart page
-        window.location.href = "/cart";
-      } else {
-        throw new Error('Failed to add product to cart');
-      }
-    } catch (error) {
-      console.error('Error in buy now:', error);
-      alert('Failed to process your request. Please try again.');
-    } finally {
-      setIsBuyingNow(false);
-    }
-  }
 
   return (
     <motion.div
@@ -256,8 +220,8 @@ export const ProductCard = ({ product, imageId }) => {
         </Link>
 
         <div className="flex flex-col sm:flex-row gap-2 mt-auto">
-          <motion.button
-            onClick={buyNow}
+          <Link
+          href={`/cart?product_id=${product.id.toString()}&buy_now=true`}
             disabled={isBuyingNow}
             className="btn !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             whileHover={{ scale: isBuyingNow ? 1 : 1.05 }}
@@ -271,7 +235,7 @@ export const ProductCard = ({ product, imageId }) => {
             ) : (
               'Buy Now'
             )}
-          </motion.button>
+          </Link>
           <motion.button
             onClick={addToCart}
             disabled={isAddingToCart}

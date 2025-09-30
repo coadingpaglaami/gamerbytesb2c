@@ -16,6 +16,7 @@ import { useUserNotification } from '@/context/UserNotificationContext';
 import { BASE_API_URL } from '@/utils/static';
 import { getTokens } from '@/utils/cookies';
 import Loader from '@/components/Loader';
+import Link from 'next/link';
 
 export default function page({ params }) {
     const { id } = params;
@@ -511,27 +512,78 @@ export default function page({ params }) {
 
                             {/* Share Icons */}
                             <motion.div
-                                className="flex gap-3 mb-4"
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.5, delay: 0.7 }}
-                            >
-                                <span className="">Share:</span>
-                                {[Facebook, Instagram, Youtube, Twitter, Linkedin].map((Icon, index) => (
-                                    <motion.a
-                                        key={index}
-                                        href="#"
-                                        className="hover:text-white transition-colors"
-                                        whileHover={{ scale: 1.2, rotate: 5 }}
-                                        whileTap={{ scale: 0.9 }}
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ duration: 0.3, delay: 0.8 + index * 0.1 }}
-                                    >
-                                        <Icon size={20} />
-                                    </motion.a>
-                                ))}
-                            </motion.div>
+    className="flex gap-3 mb-4"
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5, delay: 0.7 }}
+>
+    <span className="">Share:</span>
+    {[
+        {
+            Icon: Facebook,
+            name: 'Facebook',
+            url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`
+        },
+        {
+            Icon: Twitter,
+            name: 'Twitter', 
+            url: `https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(document.title)}`
+        },
+        {
+            Icon: Linkedin,
+            name: 'LinkedIn',
+            url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`
+        },
+        {
+            Icon: Instagram,
+            name: 'Instagram',
+            url: '#', // Instagram doesn't have direct share, you can copy link instead
+            action: 'copy'
+        },
+        {
+            Icon: Youtube,
+            name: 'YouTube', 
+            url: '#', // YouTube doesn't have direct share, you can copy link instead
+            action: 'copy'
+        }
+    ].map((social, index) => (
+        <motion.button
+            key={index}
+            onClick={() => {
+                if (social.action === 'copy') {
+                    // Copy to clipboard
+                    navigator.clipboard.writeText(window.location.href)
+                        .then(() => {
+                            // Show success message (you can use your notification system)
+                            showMessage('success', `Link copied to clipboard!`);
+                        })
+                        .catch(() => {
+                            // Fallback for older browsers
+                            const textArea = document.createElement('textarea');
+                            textArea.value = window.location.href;
+                            document.body.appendChild(textArea);
+                            textArea.select();
+                            document.execCommand('copy');
+                            document.body.removeChild(textArea);
+                            alert(`Link copied to clipboard!`);
+                        });
+                } else {
+                    // Open share window
+                    window.open(social.url, '_blank', 'width=600,height=400');
+                }
+            }}
+            className="hover:text-white transition-colors"
+            whileHover={{ scale: 1.2, rotate: 5 }}
+            whileTap={{ scale: 0.9 }}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: 0.8 + index * 0.1 }}
+            title={`Share on ${social.name}`}
+        >
+            <social.Icon size={20} />
+        </motion.button>
+    ))}
+</motion.div>
 
                             {/* Price */}
                             <motion.div className="mb-4">
@@ -631,12 +683,13 @@ export default function page({ params }) {
 
                             {/* Action Buttons */}
                             <motion.div
-                                className="flex flex-col md:flex-row gap-4 w-full md:max-w-xl"
+                                className="flex text-center flex-col md:flex-row gap-4 w-full md:max-w-xl"
                                 initial={{ opacity: 0, y: 30 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.6, delay: 1.5 }}
                             >
-                                <motion.button
+                                <Link 
+                                href={`/cart?product_id=${product.id}&buy_now=true`}
                                     className="btn !w-full md:w-auto"
                                     whileHover={{
                                         scale: 1.05,
@@ -646,7 +699,7 @@ export default function page({ params }) {
                                     transition={{ type: "spring", stiffness: 400 }}
                                 >
                                     Buy Now
-                                </motion.button>
+                                </Link>
                                 <motion.button
                                     className="btn-secondary !w-full md:w-auto"
                                     whileHover={{
