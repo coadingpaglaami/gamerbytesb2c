@@ -6,7 +6,56 @@ import { motion } from 'framer-motion'
 import { useEffect, useState } from "react";
 import { useUserNotification } from "@/context/UserNotificationContext";
 import { getUserData } from "@/utils/cookies";
-import Loader from "@/components/Loader";
+
+// Skeleton Loading Component
+const CTASkeleton = () => {
+  return (
+    <div className="relative py-48 h-fit flex items-center overflow-hidden bg-gray-900">
+      {/* Background skeleton - subtle animation */}
+      <div className="absolute z-0 w-full h-full bg-gray-800">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gray-700/20 to-transparent animate-shimmer"></div>
+      </div>
+
+      {/* Color overlay */}
+      <div className="absolute z-1 w-full h-full bg-[black]/40"></div>
+
+      {/* Content skeleton */}
+      <div className="relative z-10 w-full mx-auto max-w-[1920px]">
+        <div className="max-w-2xl grid gap-6 px-4">
+          {/* Title skeleton */}
+          <div className="space-y-3">
+            <div className="h-12 bg-gray-700/60 rounded-lg w-3/4 animate-pulse"></div>
+            <div className="h-12 bg-gray-600/60 rounded-lg w-2/3 animate-pulse"></div>
+          </div>
+
+          {/* Description skeleton */}
+          <div className="space-y-2">
+            <div className="h-6 bg-gray-700/50 rounded w-full animate-pulse"></div>
+          </div>
+
+          {/* Button skeleton */}
+          <div className="mt-20">
+            <div className="h-12 bg-gray-600/60 rounded-lg w-40 animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes shimmer {
+          0% {
+            transform: translateX(-100%);
+          }
+          100% {
+            transform: translateX(100%);
+          }
+        }
+        .animate-shimmer {
+          animation: shimmer 3s infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
 
 export default function CTA() {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -37,7 +86,9 @@ export default function CTA() {
     }
   };
 
-
+  if (promotionsLoading) {
+    return <CTASkeleton />;
+  }
 
   return (
     <motion.div
@@ -62,89 +113,83 @@ export default function CTA() {
       )}
 
       {/* Background image */}
-      {!promotionsLoading && (
-        <>
-          <motion.div
-            initial={{ scale: 1.1 }}
-            whileInView={{ scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            className="absolute z-0 w-full h-full"
-          >
-            <img
-              className="w-full h-full object-cover"
-              src={previewImage || promotionsData.hero_image_2 || "/landing-page/cta.jpg"}
-              alt="Game Bytes CTA Section Background Image"
-              fill
-              priority
-            />
-          </motion.div>
+      <motion.div
+        initial={{ scale: 1.1 }}
+        whileInView={{ scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 1.2, ease: "easeOut" }}
+        className="absolute z-0 w-full h-full"
+      >
+        <img
+          className="w-full h-full object-cover"
+          src={previewImage || promotionsData.hero_image_2 || "/landing-page/cta.jpg"}
+          alt="Game Bytes CTA Section Background Image"
+          fill
+          priority
+        />
+      </motion.div>
 
-          {/* Color overlay */}
-          <motion.div
+      {/* Color overlay */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="absolute z-1 w-full h-full bg-black/10"
+      ></motion.div>
+
+      {/* Content overlay */}
+      <motion.div
+        className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8, delay: 0.2 }}
+      >
+        <div className="max-w-2xl grid gap-6 px-4">
+          <motion.h1
+            className="font-bold leading-tight"
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+          >
+            <span className="text-white">{promotionsData.first_title || "GAMING GEAR"}</span>
+            <br />
+            <motion.span
+              className="text-green"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+            >
+              {promotionsData.second_title || "ADD-ONS"}
+            </motion.span>
+          </motion.h1>
+          <motion.p
+            className="text-lg text-white"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="absolute z-1 w-full h-full bg-black/10"
-          ></motion.div>
-
-          {/* Content overlay */}
-          <motion.div
-            className="relative z-10 text-black w-full mx-auto max-w-[1920px]"
-            initial={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+          >
+            {promotionsData.description || "Enjoy up to 60% off across all categories."}
+          </motion.p>
+          <motion.button
+            className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
+            initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+            transition={{ duration: 0.6, delay: 1 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => window.location.href = promotionsData.product_link || "/"}
           >
-            <div className="max-w-2xl grid gap-6 px-4">
-              <motion.h1
-                className="font-bold leading-tight"
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-              >
-                <span className="text-white">{promotionsData.first_title || "GAMING GEAR"}</span>
-                <br />
-                <motion.span
-                  className="text-green"
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: 0.6 }}
-                >
-                  {promotionsData.second_title || "ADD-ONS"}
-                </motion.span>
-              </motion.h1>
-              <motion.p
-                className="text-lg text-white"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.8 }}
-              >
-                {promotionsData.description || "Enjoy up to 60% off across all categories."}
-              </motion.p>
-              <motion.button
-                className="btn flex mt-20 justify-center items-center gap-2 bg-dark-blue text-white px-6 py-3 rounded-lg"
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 1 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => window.location.href = promotionsData.product_link || "/"}
-              >
-                Shop now
-                <ArrowRight />
-              </motion.button>
-            </div>
-          </motion.div>
-        </>
-      ) || (
-          <Loader />
-        )}
+            Shop now
+            <ArrowRight />
+          </motion.button>
+        </div>
+      </motion.div>
 
       {/* Edit Modal */}
       {isEditing && (

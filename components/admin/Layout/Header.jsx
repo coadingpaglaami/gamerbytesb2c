@@ -2,7 +2,7 @@
 
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
-import { MessageSquare, X } from 'lucide-react'
+import { Bell, MessageSquare, X } from 'lucide-react'
 import React, { useState, useEffect } from 'react'
 
 export default function Header() {
@@ -148,10 +148,20 @@ export default function Header() {
         <header className=''>
             <div className='flex justify-between items-center border-b border-ash w-full p-2 px-5 sticky top-0 z-40'>
                 <h5 className='font-semibold'>Dashboard Overview</h5>
-                <button onClick={() => {
+                <div className='flex gap-4'>
+                    <button onClick={() => {
                     setMessageModalOpen(true);
                 }} className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6]'><MessageSquare size={15} fill='white' /></button>
+                <button
+                    onClick={() => setNotificationOpen(!notificationOpen)}
+                    className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6] relative'
+                >
+                    <Bell size={15} fill='white' />
+                </button>
+                </div>
             </div>
+
+            
 
             {messageModalOpen && (
                 <div className="fixed inset-0 flex items-center justify-center bg-[black]/50 z-50 p-2 sm:p-4">

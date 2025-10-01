@@ -66,13 +66,13 @@ export default function GamingCategories() {
     const fetchCategories = async () => {
       try {
         const response = await fetch(`${BASE_API_URL}api/user/categories/`);
-        
+
         if (!response.ok) {
           throw new Error(`Failed to fetch categories: ${response.status}`);
         }
-        
+
         const data = await response.json();
-        
+
         // Transform API data to match the expected format
         const apiCategories = data.map(category => ({
           id: category.id,
@@ -81,7 +81,7 @@ export default function GamingCategories() {
           // Use fallback icon if we have a mapping, otherwise use Package
           fallbackIcon: iconMap[category.name] || Package
         }));
-        
+
         setCategories(apiCategories);
       } catch (err) {
         console.error("Error fetching categories, using defaults:", err);
@@ -126,12 +126,11 @@ export default function GamingCategories() {
 
   // Loading skeleton component that matches the design
   const CategorySkeleton = () => (
-    <div className="flex-shrink-0 w-36 px-4 py-3 rounded-xl bg-gray-100 animate-pulse">
+    <div className="flex-shrink-0 w-36 px-4 py-3 rounded-xl bg-gray-900/50 animate-pulse">
       <div className="flex flex-col items-center text-center space-y-3">
-        <div className="p-3 rounded-lg bg-gray-200">
-          <div className="w-5 h-5 bg-gray-300 rounded"></div>
+        <div className="p-3 rounded-lg bg-gray-800/80">
         </div>
-        <div className="h-4 w-20 bg-gray-300 rounded"></div>
+        <div className="h-4 w-20 bg-gray-700 rounded"></div>
       </div>
     </div>
   );
@@ -150,9 +149,8 @@ export default function GamingCategories() {
             {/* Left Arrow Button */}
             <motion.button
               onClick={() => scroll("left")}
-              className={`mr-2 p-2 rounded-full transition-all ${
-                showLeftArrow ? "opacity-100" : "opacity-50 pointer-events-none"
-              }`}
+              className={`mr-2 p-2 rounded-full transition-all ${showLeftArrow ? "opacity-100" : "opacity-50 pointer-events-none"
+                }`}
               aria-label="Scroll left"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
@@ -188,12 +186,12 @@ export default function GamingCategories() {
                   categories.map((category, index) => {
                     // For API categories with icon URLs, we need to handle them differently
                     const isApiCategory = typeof category.icon === 'string';
-                    
+
                     return (
                       <motion.div
                         key={category.id}
                         initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }} 
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{
                           duration: 0.5,
                           delay: index * 0.1,
@@ -236,12 +234,12 @@ export default function GamingCategories() {
                                 // For default categories with Lucide icons
                                 <Home size={20} />
                               )}
-                              
+
                               {/* Fallback icon for API categories (hidden by default) */}
                               {isApiCategory && (
-                                <category.fallbackIcon 
-                                  size={20} 
-                                  className={category.icon ? "hidden" : ""} 
+                                <category.fallbackIcon
+                                  size={20}
+                                  className={category.icon ? "hidden" : ""}
                                 />
                               )}
                             </motion.div>
@@ -266,11 +264,10 @@ export default function GamingCategories() {
             {/* Right Arrow Button */}
             <motion.button
               onClick={() => scroll("right")}
-              className={`ml-2 p-2 rounded-full transition-all ${
-                showRightArrow
+              className={`ml-2 p-2 rounded-full transition-all ${showRightArrow
                   ? "opacity-100"
                   : "opacity-50 pointer-events-none"
-              }`}
+                }`}
               aria-label="Scroll right"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}

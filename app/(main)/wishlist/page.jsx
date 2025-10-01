@@ -1,5 +1,6 @@
 'use client'
 
+import { ProductGridSkeleton } from '@/components/ProductSkeleton';
 import { ProductCard } from '@/components/User/Reuseable/ProductCard';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
@@ -47,7 +48,7 @@ export default function WishlistPage() {
                 colors: product.product_details.colors,
                 dealStart: product.product_details.limited_deal_start,
                 dealEnd: product.product_details.limited_deal_end,
-                inWishlist: product.in_wishlist,
+                inWishlist: true,
                 addedAt: product.added_at
             }));
 
@@ -128,9 +129,7 @@ export default function WishlistPage() {
         return (
             <div className='py-10 px-4'>
                 <h3 className='mb-5'>My Wishlist</h3>
-                <div className="flex justify-center items-center py-20">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green"></div>
-                </div>
+                <ProductGridSkeleton />
             </div>
         );
     }
@@ -156,7 +155,9 @@ export default function WishlistPage() {
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+                        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}
+                    >
                         {products.map((product, index) => (
                             <ProductCard 
                                 key={product.id} 

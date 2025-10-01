@@ -205,20 +205,6 @@ const CustomerManagement = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-
-        <div className="flex items-center gap-2">
-          <FiFilter className="text-gray-400" />
-          <select
-            className="border border-gray-300 bg-gray-900 rounded-lg px-3 py-2 focus:ring-primary focus:border-primary"
-            value={selectedFilter}
-            onChange={(e) => setSelectedFilter(e.target.value)}
-          >
-            <option value="all">All Customers</option>
-            <option value="high">High Spenders ($1000+)</option>
-            <option value="medium">Medium Spenders ($500-$1000)</option>
-            <option value="low">Low Spenders (Under $500)</option>
-          </select>
-        </div>
       </div>
 
       {/* Loading State */}

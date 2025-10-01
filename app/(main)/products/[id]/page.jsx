@@ -18,6 +18,124 @@ import { getTokens } from '@/utils/cookies';
 import Loader from '@/components/Loader';
 import Link from 'next/link';
 
+const ProductDetailsSkeleton = () => {
+  return (
+    <div className="min-h-screen px-4">
+      <main className='px-4'>
+        <div className="flex flex-col md:flex-row gap-8 relative px-4">
+          {/* Left side - Images */}
+          <div className="sm:py-6">
+            {/* Main image */}
+            <div className="relative rounded-lg overflow-hidden border border-gray-800 mb-4 aspect-square md:h-96 bg-gray-800">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gray-700/20 to-transparent animate-shimmer"></div>
+            </div>
+
+            {/* Thumbnail images */}
+            <div className="flex gap-3 overflow-x-auto py-2 px-1">
+              {[...Array(4)].map((_, index) => (
+                <div
+                  key={index}
+                  className="flex-shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-lg border-2 border-gray-800 bg-gray-800 animate-pulse"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Right side - Product Details */}
+          <div className="w-full">
+            <div className="py-6 rounded-lg space-y-4">
+              {/* Name and Stock */}
+              <div className="flex justify-between items-start mb-2">
+                <div className="h-8 bg-gray-700/60 rounded w-3/4 animate-pulse"></div>
+                <div className="h-8 w-20 bg-gray-700/60 rounded animate-pulse"></div>
+              </div>
+
+              {/* Product ID */}
+              <div className="h-4 bg-gray-700/50 rounded w-40 animate-pulse"></div>
+
+              {/* Share Icons */}
+              <div className="flex gap-3 mb-4">
+                <div className="h-4 bg-gray-700/50 rounded w-12 animate-pulse"></div>
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="w-5 h-5 bg-gray-700/50 rounded-full animate-pulse"></div>
+                ))}
+              </div>
+
+              {/* Price */}
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-7 bg-gray-700/60 rounded w-24 animate-pulse"></div>
+                <div className="h-6 bg-gray-700/50 rounded w-20 animate-pulse"></div>
+              </div>
+
+              {/* Quantity */}
+              <div className="mb-6">
+                <div className="h-4 bg-gray-700/50 rounded w-20 mb-2 animate-pulse"></div>
+                <div className="flex items-center w-fit">
+                  <div className="w-10 h-9 bg-gray-700/60 rounded-l animate-pulse"></div>
+                  <div className="w-12 h-9 bg-gray-700/60 animate-pulse"></div>
+                  <div className="w-10 h-9 bg-gray-700/60 rounded-r animate-pulse"></div>
+                </div>
+              </div>
+
+              {/* Category */}
+              <div className="flex justify-between mb-4">
+                <div className="h-4 bg-gray-700/50 rounded w-20 animate-pulse"></div>
+                <div className="h-4 bg-gray-700/50 rounded w-32 animate-pulse"></div>
+              </div>
+
+              {/* Colors */}
+              <div className="mb-6">
+                <div className="h-4 bg-gray-700/50 rounded w-32 mb-2 animate-pulse"></div>
+                <div className="flex gap-2">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className="w-8 h-8 bg-gray-700/50 rounded-full animate-pulse"></div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Buttons */}
+              <div className="flex flex-col md:flex-row gap-4 w-full md:max-w-xl">
+                <div className="h-12 bg-gray-700/60 rounded w-full md:flex-1 animate-pulse"></div>
+                <div className="h-12 bg-gray-700/60 rounded w-full md:flex-1 animate-pulse"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs Section */}
+        <div className="mt-8 rounded-lg">
+          {/* Tab Headers */}
+          <div className="border-b border-gray-800">
+            <div className="flex gap-4">
+              <div className="h-10 bg-gray-700/60 rounded-t w-40 animate-pulse"></div>
+              <div className="h-10 bg-gray-700/60 rounded-t w-40 animate-pulse"></div>
+            </div>
+          </div>
+
+          {/* Tab Content */}
+          <div className="p-6 space-y-3">
+            <div className="h-6 bg-gray-700/60 rounded w-48 animate-pulse"></div>
+            <div className="h-4 bg-gray-700/50 rounded w-full animate-pulse"></div>
+            <div className="h-4 bg-gray-700/50 rounded w-5/6 animate-pulse"></div>
+            <div className="h-4 bg-gray-700/50 rounded w-4/6 animate-pulse"></div>
+          </div>
+        </div>
+      </main>
+
+      <style jsx>{`
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        .animate-shimmer {
+          animation: shimmer 2s infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+
 export default function page({ params }) {
     const { id } = params;
     const [activeTab, setActiveTab] = useState('description');
@@ -352,7 +470,7 @@ export default function page({ params }) {
 
     if (loading) {
         return (
-            <Loader />
+        <ProductDetailsSkeleton />
         )
     }
     return (

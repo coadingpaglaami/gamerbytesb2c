@@ -71,49 +71,48 @@ export default function ProductManagementPage() {
 
   // Fetch products
   const getProducts = async (page = 1) => {
-    setLoading(true);
-    try {
-      let url = `${BASE_API_URL}api/admin/products/?page=${page}`;
+  setLoading(true);
+  try {
+    let url = `${BASE_API_URL}api/admin/products/filter/?page=${page}`;
 
-      // Add filters to URL if selected
-      if (selectedCategory) {
-        url += `&category=${selectedCategory}`;
-      }
-      if (selectedStatus) {
-        url += `&status=${selectedStatus}`;
-      }
-      if (searchQuery) {
-        url += `&search=${searchQuery}`;
-      }
-
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getTokens().access_token}`
-        }
-      });
-
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (data?.results?.length > 0) {
-        setProducts(data.results);
-        setProductCount(data.count || 0);
-        setTotalPages(Math.ceil(data.count / 10));
-      } else {
-        setProducts([]);
-        setProductCount(0);
-      }
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      // alert('Failed to fetch products');
-    } finally {
-      setLoading(false);
+    // Add filters to URL if selected
+    if (searchQuery) {
+      url += `&q=${encodeURIComponent(searchQuery)}`;
     }
-  };
+    if (selectedCategory) {
+      url += `&category=${selectedCategory}`;
+    }
+    if (selectedStatus) {
+      url += `&status=${selectedStatus}`;
+    }
+
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getTokens().access_token}`
+      }
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP error! status: ${res.status}`);
+    }
+
+    const data = await res.json();
+    if (data?.results?.length > 0) {
+      setProducts(data.results);
+      setProductCount(data.count || 0);
+      setTotalPages(Math.ceil(data.count / 10));
+    } else {
+      setProducts([]);
+      setProductCount(0);
+    }
+  } catch (error) {
+    console.error('Error fetching products:', error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   // Fetch categories
   const getCategories = async () => {
@@ -221,7 +220,8 @@ export default function ProductManagementPage() {
       dealPrice: product.limited_deal_price,
       regularPriceAfterDeal: product.price,
       dealStart: product.limited_deal_start,
-      dealEnd: product.limited_deal_end
+      dealEnd: product.limited_deal_end,
+      in_wishlist: product.in_wishlist
     });
 
     if (product.images && product.images.length > 0) {
@@ -270,45 +270,10 @@ export default function ProductManagementPage() {
 
   // Handle search
   const handleSearch = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const response = await fetch(`${BASE_API_URL}api/products/search/?q=${encodeURIComponent(searchQuery)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getTokens().access_token}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Search failed');
-      }
-
-      const data = await response.json();
-
-      if (data?.results?.length > 0) {
-        setProducts(data.results);
-        setProductCount(data.count || data.results.length);
-        setTotalPages(1); // Search results typically don't have pagination
-      } else if (data?.length > 0) {
-        // Handle case where API returns array directly
-        setProducts(data);
-        setProductCount(data.length);
-        setTotalPages(1);
-      } else {
-        setProducts([]);
-        setProductCount(0);
-        setTotalPages(1);
-        showMessage("error", 'No products found matching your search');
-      }
-    } catch (error) {
-      console.error('Error searching products:', error);
-      showMessage("error", 'Failed to search products');
-    } finally {
-      setLoading(false);
-    }
-  };
+  e.preventDefault();
+  setCurrentPage(1);
+  getProducts(1);
+};
 
   // Handle color operations
   const handleAddColor = () => {
@@ -559,13 +524,17 @@ export default function ProductManagementPage() {
   // Fetch data on component mount
   useEffect(() => {
     getCategories();
-    getProducts(1);
   }, []);
 
   // Refetch products when filters change
   useEffect(() => {
+  const timeoutId = setTimeout(() => {
+    setCurrentPage(1);
     getProducts(1);
-  }, [selectedCategory, selectedStatus]);
+  }, 500); // Debounce search by 500ms
+
+  return () => clearTimeout(timeoutId);
+}, [searchQuery, selectedCategory, selectedStatus]);
 
   // Handle page change
   const handlePageChange = (page) => {

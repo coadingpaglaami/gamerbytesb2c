@@ -36,56 +36,6 @@ export default function LoginPage() {
     }
   };
 
-  // const handleSubmit = async (e) => {
-  //   e.preventDefault();
-
-  //   // Validate form
-  //   const newErrors = {};
-
-  //   if (!formData.email) {
-  //     newErrors.email = ["Email is required"];
-  //   } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-  //     newErrors.email = ["Email is invalid"];
-  //   }
-
-  //   if (!formData.password) {
-  //     newErrors.password = ["Password is required"];
-  //   }
-
-  //   if (Object.keys(newErrors).length > 0) {
-  //     setErrors(newErrors);
-  //     return;
-  //   }
-
-  //   setIsLoading(true);
-
-  //   // Simulate API call delay
-  //   setTimeout(() => {
-  //     // Simulate successful login
-  //     setLoginSuccess(true);
-
-  //     // Create mock user data
-  //     const mockUser = {
-  //       id: 1,
-  //       name: "Demo User",
-  //       email: formData.email,
-  //       avatar: "/avater.webp",
-  //     };
-
-  //     // Store mock data in localStorage
-  //     localStorage.setItem("access_token", "mock_access_token");
-  //     localStorage.setItem("refresh_token", "mock_refresh_token");
-  //     localStorage.setItem("user", JSON.stringify(mockUser));
-  //     localStorage.setItem("isLoggedIn", "true");
-
-  //     setTimeout(() => {
-  //       router.push("/");
-  //     }, 1500);
-
-  //     setIsLoading(false);
-  //   }, 1000);
-  // };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 

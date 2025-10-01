@@ -116,17 +116,17 @@ export default function Chatbot() {
     setInputMessage('');
     setIsLoading(true);
 
+    //ai chatbot feature
     try {
       if (currentMode === 'ai') {
         // AI mode - use AI_BASE_API_URL
-        const response = await fetch(`${AI_BASE_API_URL}query`, {
+        const response = await fetch(`${BASE_API_URL}api/query/`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            "Authorization": `Bearer ${token}`
           },
-          credentials: "include",
           body: JSON.stringify({
-            session_id: "helloworld123456",
             query: inputMessage
           })
         });
@@ -140,7 +140,7 @@ export default function Chatbot() {
         // Add bot response from API
         const botResponse = {
           id: Date.now() + 1,
-          content: data.answer,
+          content: data.ai_response,
           timestamp: new Date().toISOString(),
           isBot: true,
           mode: 'ai'

@@ -9,7 +9,55 @@ import { useEffect, useState } from "react";
 import Chatbot from "../Reuseable/Chatbot";
 import { useUserNotification } from "@/context/UserNotificationContext";
 import { getUserData } from "@/utils/cookies";
-import Loader from "@/components/Loader";
+
+// Skeleton Loading Component
+const HeroSkeleton = () => {
+  return (
+    <div className="relative py-44 h-fit flex items-center overflow-hidden bg-gray-900">
+      {/* Background skeleton - subtle animation */}
+      <div className="absolute z-0 w-full h-full bg-gray-800">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gray-700/20 to-transparent animate-shimmer"></div>
+      </div>
+
+      {/* Color overlay */}
+      <div className="absolute z-1 w-full h-full bg-[black]/40"></div>
+
+      {/* Content skeleton */}
+      <div className="relative z-10 w-full mx-auto max-w-[1920px]">
+        <div className="max-w-2xl grid gap-6 px-4">
+          {/* Title skeleton */}
+          <div className="space-y-3">
+            <div className="h-12 bg-gray-700/60 rounded-lg w-3/4 animate-pulse"></div>
+            <div className="h-12 bg-gray-600/60 rounded-lg w-2/3 animate-pulse"></div>
+          </div>
+
+          {/* Description skeleton */}
+          <div className="space-y-2">
+            <div className="h-6 bg-gray-700/50 rounded w-full animate-pulse"></div>
+            <div className="h-6 bg-gray-700/50 rounded w-5/6 animate-pulse"></div>
+          </div>
+
+          {/* Button skeleton */}
+          <div className="h-12 bg-gray-600/60 rounded-lg w-32 animate-pulse"></div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes shimmer {
+          0% {
+            transform: translateX(-100%);
+          }
+          100% {
+            transform: translateX(100%);
+          }
+        }
+        .animate-shimmer {
+          animation: shimmer 3s infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
 
 export default function HeroSection() {
   const [messageModalOpen, setMessageModalOpen] = useState(false);
@@ -44,7 +92,6 @@ export default function HeroSection() {
     }
   };
 
-
   const handleSendReply = () => {
     if (!activeAdmin || !replyContent.trim()) return;
 
@@ -78,11 +125,8 @@ export default function HeroSection() {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
-
-  if(promotionLoading){
-    return (
-      <Loader />
-    )
+  if (promotionLoading) {
+    return <HeroSkeleton />;
   }
 
   return (
@@ -156,7 +200,6 @@ export default function HeroSection() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.8 }}
           >
-
             {promotionData.description || `Reach more customers, manage your products easily, and grow your
             business with powerful tools built for sellers.`}
           </motion.p>
@@ -208,7 +251,6 @@ export default function HeroSection() {
                   className="w-full p-2 border rounded"
                 />
               </div>
-
 
               <div>
                 <label className="block text-sm font-medium mb-1">Description</label>

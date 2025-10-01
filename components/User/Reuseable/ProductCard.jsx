@@ -1,28 +1,34 @@
 import { Clock, Heart, Star } from "lucide-react";
 import Link from "next/link";
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
 import { useUserNotification } from "@/context/UserNotificationContext";
 import { useRouter } from "next/navigation";
 
+
 export const ProductCard = ({ product, imageId }) => {
-  // Generate random image URL between 1-15
   const imageUrl = product.image;
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
-  const { showMessage } = useUserNotification()
+  const [isTogglingWishlist, setIsTogglingWishlist] = useState(false); // Add loading state
 
+  const [localProduct, setLocalProduct] = useState(product); // Add local state
+  const { showMessage } = useUserNotification();
+
+  // Update local state when prop changes
+  useEffect(() => {
+    setLocalProduct(product);
+  }, [product]);
 
   async function toggleWishList(product, isWishlisted = false) {
+    setIsTogglingWishlist(true);
     try {
       let res;
       let successMessage;
-
       if (isWishlisted) {
-        // Remove from wishlist
-        res = await fetch(`${BASE_API_URL}api/wishlist/${product.id}/delete/`, {
+        res = await fetch(`${BASE_API_URL}api/wishlist/remove/${product.id}/`, {
           method: "DELETE",
           headers: {
             "Authorization": "Bearer " + getTokens().access_token,
@@ -31,7 +37,6 @@ export const ProductCard = ({ product, imageId }) => {
         });
         successMessage = "Removed from wishlist";
       } else {
-        // Add to wishlist
         res = await fetch(`${BASE_API_URL}api/wishlist/`, {
           method: "POST",
           headers: {
@@ -45,7 +50,6 @@ export const ProductCard = ({ product, imageId }) => {
         successMessage = "Added to wishlist";
       }
 
-      // Check if the request was successful
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
@@ -56,27 +60,30 @@ export const ProductCard = ({ product, imageId }) => {
       }
 
       const data = await res.json();
-
-      // Show success message
       showMessage("success", successMessage);
 
-      // Return the new wishlist state and data
+      // Update local product state immediately
+      setLocalProduct(prev => ({
+        ...prev,
+        in_wishlist: !isWishlisted
+      }));
+
       return {
         isWishlisted: !isWishlisted,
         data: data
       };
-
     } catch (error) {
       console.error("Wishlist toggle error:", error);
       showMessage("error", error.message || "Something went wrong");
-
-      // Return current state on error
       return {
         isWishlisted: isWishlisted,
         error: error.message
       };
+    } finally {
+      setIsTogglingWishlist(false); // Stop loading
     }
   }
+
 
   async function addToCart() {
     setIsAddingToCart(true);
@@ -123,7 +130,7 @@ export const ProductCard = ({ product, imageId }) => {
 
   return (
     <motion.div
-      className="rounded-lg overflow-hidden border border-gray-400 h-full transition-shadow shadow-lg flex flex-col relative"
+      className="rounded-lg overflow-hidden max-w-[30rem] border border-gray-400 h-full transition-shadow shadow-lg flex flex-col relative"
       initial={{ opacity: 0, scale: 0.9 }}
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true }}
@@ -147,14 +154,23 @@ export const ProductCard = ({ product, imageId }) => {
 
 
       {/* Heart icon in top right corner */}
-      <div className="absolute top-3 right-3 z-20" onClick={()=>{
-        toggleWishList(product, product.isWishlisted)
-      }}>
+      <div className="absolute top-3 right-3 z-20">
         <button
-          className="p-2 rounded-full bg-black/30 backdrop-blur-sm hover:bg-red-500 transition-colors"
-          onClick={() => console.log('Favorite clicked')}
+          onClick={() => toggleWishList(localProduct, localProduct.in_wishlist)}
+          disabled={isTogglingWishlist}
+          className="group p-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-red-500/90 hover:border-red-500 transition-all duration-300 shadow-lg hover:shadow-red-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Heart size={18} color={product.isWishlisted || 'white'}  className="text-white" />
+          {isTogglingWishlist ? (
+            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <Heart
+              size={20}
+              className={`transition-all duration-300 ${localProduct.in_wishlist
+                  ? 'fill-red-500 text-red-500'
+                  : 'text-white group-hover:text-white group-hover:fill-white'
+                }`}
+            />
+          )}
         </button>
       </div>
 
@@ -206,22 +222,22 @@ export const ProductCard = ({ product, imageId }) => {
           </p>
 
           <div className="flex items-end justify-between mb-4 mt-auto">
-             <div>
-    <span className="text-lg font-bold text-white">
-      ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
-    </span>
-    {product.originalPrice && (
-      <span className="ml-2 text-sm text-gray-300 line-through">
-        ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
-      </span>
-    )}
-  </div>
+            <div>
+              <span className="text-lg font-bold text-white">
+                ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
+              </span>
+              {product.originalPrice && (
+                <span className="ml-2 text-sm text-gray-300 line-through">
+                  ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
+                </span>
+              )}
+            </div>
           </div>
         </Link>
 
         <div className="flex flex-col sm:flex-row gap-2 mt-auto">
           <Link
-          href={`/cart?product_id=${product.id.toString()}&buy_now=true`}
+            href={`/cart?product_id=${product.id.toString()}&buy_now=true`}
             disabled={isBuyingNow}
             className="btn !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             whileHover={{ scale: isBuyingNow ? 1 : 1.05 }}

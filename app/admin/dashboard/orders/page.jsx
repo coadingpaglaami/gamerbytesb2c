@@ -1,6 +1,7 @@
 'use client'
 
 import Loader from '@/components/Loader';
+import { useAdminNotification } from '@/context/AdminNotificationContext';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
 import React, { useState, useEffect } from 'react';
@@ -20,7 +21,7 @@ const OrderManagement = () => {
   const [orderToEdit, setOrderToEdit] = useState(null);
   const [newStatus, setNewStatus] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
-
+  const {shoeMessage} = useAdminNotification()
   const token = getTokens().access_token;
   const itemsPerPage = 10;
 
@@ -49,7 +50,7 @@ const OrderManagement = () => {
 
       // Add status filter parameter
       if (status && status !== 'all') {
-        url += `&status=${encodeURIComponent(status)}`;
+        url += `&order-status=${encodeURIComponent(status)}`;
       }
 
       const response = await fetch(url, {
@@ -153,8 +154,10 @@ const OrderManagement = () => {
 
   const confirmEdit = async () => {
     if (orderToEdit && newStatus) {
+      setLoading(true)
+      setShowEditModal(false)
       try {
-        const response = await fetch(`${BASE_API_URL}api/orders/${orderToEdit.id}/`, {
+        const response = await fetch(`${BASE_API_URL}api/admin/orders/${orderToEdit.id}/status/`, {
           method: 'PATCH',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -171,12 +174,15 @@ const OrderManagement = () => {
           setShowEditModal(false);
           setOrderToEdit(null);
           setNewStatus('');
+          shoeMessage("success", "Order status updated successfully");
         } else {
           throw new Error('Failed to update order status');
         }
       } catch (err) {
         setError(err.message);
         setShowEditModal(false);
+      }finally{
+        setLoading(false)
       }
     }
   };
@@ -275,6 +281,7 @@ const OrderManagement = () => {
             <option value="PROCESSING">Processing</option>
             <option value="REJECTED">Rejected</option>
             <option value="CANCELLED">Cancelled</option>
+            <option value="COMPLETED">Completed</option>
           </select>
         </div>
       </div>
