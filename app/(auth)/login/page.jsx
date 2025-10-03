@@ -4,12 +4,14 @@ import { storeTokens } from "@/utils/cookies";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from "framer-motion";
 import React, { useState } from "react";
 import { BASE_API_URL } from "@/utils/static";
+import { useUserNotification } from "@/context/UserNotificationContext";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { showMessage } = useUserNotification();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -43,13 +45,13 @@ export default function LoginPage() {
     const newErrors = {};
 
     if (!formData.email) {
-      newErrors.email = ['Email is required'];
+      newErrors.email = ["Email is required"];
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = ['Email is invalid'];
+      newErrors.email = ["Email is invalid"];
     }
 
     if (!formData.password) {
-      newErrors.password = ['Password is required'];
+      newErrors.password = ["Password is required"];
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -63,14 +65,14 @@ export default function LoginPage() {
 
     try {
       const response = await fetch(`${BASE_API_URL}api/login/`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           email: formData.email,
-          password: formData.password
-        })
+          password: formData.password,
+        }),
       });
 
       const data = await response.json();
@@ -78,12 +80,12 @@ export default function LoginPage() {
       if (!response.ok) {
         // Handle API validation errors
         if (data) {
-          setErrors({general: data.non_field_errors});
+          setErrors({ general: data.non_field_errors });
         } else {
-          setErrors({ general: ['Something went wrong. Please try again.'] });
+          setErrors({ general: ["Something went wrong. Please try again."] });
         }
 
-        console.log(errors)
+        console.log(errors);
         return;
       }
 
@@ -92,239 +94,271 @@ export default function LoginPage() {
         // Save tokens and user data
         setLoginSuccess(true);
         setTimeout(() => {
-          storeTokens(data.token.access, data.token.refresh, JSON.stringify(data.user));
-          localStorage.setItem('access_token', data.token.access);
-          localStorage.setItem('refresh_token', data.token.refresh);
-          localStorage.setItem('user', JSON.stringify(data.user));
-          localStorage.setItem("isLoggedIn", "true")
-          router.push('/');
+          storeTokens(
+            data.token.access,
+            data.token.refresh,
+            JSON.stringify(data.user)
+          );
+          localStorage.setItem("access_token", data.token.access);
+          localStorage.setItem("refresh_token", data.token.refresh);
+          localStorage.setItem("user", JSON.stringify(data.user));
+          localStorage.setItem("isLoggedIn", "true");
+          router.push("/");
         }, 2000);
         // Redirect to dashboard or home page
-      }else{
-        setErrors({password: data.non_field_errors[0]})
+      } else {
+        setErrors({ password: data.non_field_errors[0] });
       }
     } catch (error) {
-      console.error('Login error:', error);
-      setErrors({ general: ['Network error. Please try again.'] });
+      console.error("Login error:", error);
+      setErrors({ general: ["Network error. Please try again."] });
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleSocialLogin = async () => {
+  try {
+    const res = await fetch(`${BASE_API_URL}api/google/login/`, {
+      method: "GET",
+    });
+    const data = await res.json(); // Make sure to parse JSON
+
+    if (data.auth_url) {
+      // Redirect the browser to Google OAuth URL
+      window.location.href = data.auth_url;
+    } else {
+      showMessage("Something went wrong!", "error");
+    }
+  } catch (error) {
+    console.error(error.message);
+    showMessage("Network error. Please try again.", "error");
+  }
+};
   return (
-      <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.6 }}
-  >
-    <motion.h2 
-      className="text-center font-bold text-2xl"
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.2 }}
-    >
-      Welcome Back!
-    </motion.h2>
-
-    <AnimatePresence>
-      {signupSuccess && (
-        <motion.div 
-          className="mt-4 p-3 bg-green-100 text-green-700 rounded"
-          initial={{ opacity: 0, scale: 0.9, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: -10 }}
-          transition={{ type: "spring", stiffness: 500 }}
-        >
-          Signup successful! Please login with your credentials.
-        </motion.div>
-      )}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {loginSuccess && (
-        <motion.div 
-          className="mt-4 p-3 bg-green-100 text-green-700 rounded"
-          initial={{ opacity: 0, scale: 0.9, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: -10 }}
-          transition={{ type: "spring", stiffness: 500 }}
-        >
-          Login successful! Redirecting to home page...
-        </motion.div>
-      )}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {errors.general && (
-        <motion.div 
-          className="mt-4 p-3 bg-red-100 text-red-700 rounded"
-          initial={{ opacity: 0, scale: 0.9, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: -10 }}
-          transition={{ type: "spring", stiffness: 500 }}
-        >
-          {errors.general[0]}
-        </motion.div>
-      )}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {router?.query?.signup === "success" && (
-        <motion.div 
-          className="mt-4 p-3 bg-green-100 text-green-700 rounded"
-          initial={{ opacity: 0, scale: 0.9, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: -10 }}
-          transition={{ type: "spring", stiffness: 500 }}
-        >
-          Signup successful! Please login with your credentials.
-        </motion.div>
-      )}
-    </AnimatePresence>
-
-    <motion.form 
-      className="grid gap-5 mt-6" 
-      onSubmit={handleSubmit}
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.3 }}
+      transition={{ duration: 0.6 }}
     >
-      <motion.label
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, delay: 0.4 }}
+      <motion.h2
+        className="text-center font-bold text-2xl"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <motion.p 
-          className="!text-md mb-2 font-thin"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.5 }}
-        >
-          Email
-        </motion.p>
-        <motion.input
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-            errors.email ? "border border-red-500" : ""
-          }`}
-          placeholder="Enter your email..."
-          whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
-          transition={{ type: "spring", stiffness: 300 }}
-        />
-        <AnimatePresence>
-          {errors.email && (
-            <motion.p 
-              className="text-red-500 text-sm mt-1"
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              transition={{ duration: 0.3 }}
-            >
-              {errors.email[0]}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </motion.label>
+        Welcome Back!
+      </motion.h2>
 
-      <motion.label
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, delay: 0.5 }}
-      >
-        <motion.p 
-          className="!text-md mb-2 font-thin"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.6 }}
-        >
-          Password
-        </motion.p>
-        <motion.input
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-            errors.password ? "border border-red-500" : ""
-          }`}
-          placeholder="********"
-          whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
-          transition={{ type: "spring", stiffness: 300 }}
-        />
-        <AnimatePresence>
-          {errors.password && (
-            <motion.p 
-              className="text-red-500 text-sm mt-1"
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              transition={{ duration: 0.3 }}
-            >
-              {errors.password[0]}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </motion.label>
+      <AnimatePresence>
+        {signupSuccess && (
+          <motion.div
+            className="mt-4 p-3 bg-green-100 text-green-700 rounded"
+            initial={{ opacity: 0, scale: 0.9, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -10 }}
+            transition={{ type: "spring", stiffness: 500 }}
+          >
+            Signup successful! Please login with your credentials.
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, delay: 0.6 }}
-      >
-        <Link href="/forget-password" className="text-right text-sm underline">
-          Forgot Password?
-        </Link>
-      </motion.div>
+      <AnimatePresence>
+        {loginSuccess && (
+          <motion.div
+            className="mt-4 p-3 bg-green-100 text-green-700 rounded"
+            initial={{ opacity: 0, scale: 0.9, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -10 }}
+            transition={{ type: "spring", stiffness: 500 }}
+          >
+            Login successful! Redirecting to home page...
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <motion.button
-        type="submit"
-        className="btn !w-full mt-2 flex justify-center items-center"
-        disabled={isLoading}
+      <AnimatePresence>
+        {errors.general && (
+          <motion.div
+            className="mt-4 p-3 bg-red-100 text-red-700 rounded"
+            initial={{ opacity: 0, scale: 0.9, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -10 }}
+            transition={{ type: "spring", stiffness: 500 }}
+          >
+            {errors.general[0]}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {router?.query?.signup === "success" && (
+          <motion.div
+            className="mt-4 p-3 bg-green-100 text-green-700 rounded"
+            initial={{ opacity: 0, scale: 0.9, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -10 }}
+            transition={{ type: "spring", stiffness: 500 }}
+          >
+            Signup successful! Please login with your credentials.
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.form
+        className="grid gap-5 mt-6"
+        onSubmit={handleSubmit}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.7 }}
-        whileHover={{ 
-          scale: 1.02,
-          boxShadow: "0 10px 30px rgba(0,0,0,0.2)"
-        }}
-        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
       >
-        {isLoading ? "Loading..." : "Log in"}
-      </motion.button>
-    </motion.form>
+        <motion.label
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.4 }}
+        >
+          <motion.p
+            className="!text-md mb-2 font-thin"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.5 }}
+          >
+            Email
+          </motion.p>
+          <motion.input
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
+              errors.email ? "border border-red-500" : ""
+            }`}
+            placeholder="Enter your email..."
+            whileFocus={{
+              scale: 1.02,
+              boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
+            }}
+            transition={{ type: "spring", stiffness: 300 }}
+          />
+          <AnimatePresence>
+            {errors.email && (
+              <motion.p
+                className="text-red-500 text-sm mt-1"
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.3 }}
+              >
+                {errors.email[0]}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </motion.label>
 
-    {/* Divider */}
-    <motion.div 
-      className="flex items-center gap-3"
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, delay: 0.8 }}
-    >
-      <hr className="flex-grow border-white" />
-      <span className="text-sm text-white">OR</span>
-      <hr className="flex-grow border-white" />
-    </motion.div>
+        <motion.label
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.5 }}
+        >
+          <motion.p
+            className="!text-md mb-2 font-thin"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.6 }}
+          >
+            Password
+          </motion.p>
+          <motion.input
+            type="password"
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
+              errors.password ? "border border-red-500" : ""
+            }`}
+            placeholder="********"
+            whileFocus={{
+              scale: 1.02,
+              boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
+            }}
+            transition={{ type: "spring", stiffness: 300 }}
+          />
+          <AnimatePresence>
+            {errors.password && (
+              <motion.p
+                className="text-red-500 text-sm mt-1"
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.3 }}
+              >
+                {errors.password[0]}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </motion.label>
 
-    {/* Social Buttons */}
-    <motion.div 
-      className="flex gap-4 justify-center items-center py-4"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.9 }}
-    >
-      <motion.div 
-        className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-        whileHover={{ scale: 1.1, y: -2 }}
-        whileTap={{ scale: 0.95 }}
-        initial={{ opacity: 0, scale: 0 }}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.6 }}
+        >
+          <Link
+            href="/forget-password"
+            className="text-right text-sm underline"
+          >
+            Forgot Password?
+          </Link>
+        </motion.div>
+
+        <motion.button
+          type="submit"
+          className="btn !w-full mt-2 flex justify-center items-center"
+          disabled={isLoading}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.7 }}
+          whileHover={{
+            scale: 1.02,
+            boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
+          }}
+          whileTap={{ scale: 0.98 }}
+        >
+          {isLoading ? "Loading..." : "Log in"}
+        </motion.button>
+      </motion.form>
+
+      {/* Divider */}
+      <motion.div
+        className="flex items-center gap-3"
+        initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, delay: 0.8 }}
       >
-        <Icon icon="flat-color-icons:google" width="35" height="35" />
+        <hr className="flex-grow border-white" />
+        <span className="text-sm text-white">OR</span>
+        <hr className="flex-grow border-white" />
       </motion.div>
-      <motion.div 
+
+      {/* Social Buttons */}
+      <motion.div
+        className="flex gap-4 justify-center items-center py-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.9 }}
+      >
+        <motion.button
+          onClick={handleSocialLogin}
+          className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+          whileHover={{ scale: 1.1, y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          <Icon icon="flat-color-icons:google" width="35" height="35" />
+        </motion.button>
+        {/* <motion.div 
         className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
         whileHover={{ scale: 1.1, y: -2 }}
         whileTap={{ scale: 0.95 }}
@@ -332,21 +366,21 @@ export default function LoginPage() {
         animate={{ opacity: 1, scale: 1 }}
       >
         <Icon icon="logos:apple" width="35" height="35" />
+      </motion.div> */}
       </motion.div>
-    </motion.div>
 
-    {/* Sign up link */}
-    <motion.p 
-      className="text-center text-sm"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 1.2 }}
-    >
-      Don&apos;t have an account?{" "}
-      <Link href="/signup" className="text-green">
-        Sign up
-      </Link>
-    </motion.p>
-  </motion.div>
+      {/* Sign up link */}
+      <motion.p
+        className="text-center text-sm"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 1.2 }}
+      >
+        Don&apos;t have an account?{" "}
+        <Link href="/signup" className="text-green">
+          Sign up
+        </Link>
+      </motion.p>
+    </motion.div>
   );
 }

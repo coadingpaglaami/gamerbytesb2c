@@ -15,6 +15,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -2122,7 +2123,13 @@ export default function ShoppingCart() {
                 <div className="flex items-center gap-4">
                   {/* Replace `item.image` with actual image if available */}
                   <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
-                    <span className="text-sm text-gray-500">No Image</span>
+                   <Image
+                   src={items[0].product.images[0] || ""}
+                   alt="product image"
+                   width={400}
+                   height={400}
+                   className="object-center"
+                   />
                   </div>
                   <div>
                     <p className="font-medium">{item.product_name}</p>

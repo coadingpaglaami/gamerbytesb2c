@@ -9,18 +9,11 @@ import { getTokens, getUserData } from '@/utils/cookies';
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      content: "Hello! I'm your AI assistant. How can I help you today?",
-      timestamp: new Date().toISOString(),
-      isBot: true,
-      mode: 'ai' // 'ai' or 'human'
-    }
-  ]);
+  const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [currentMode, setCurrentMode] = useState('ai'); // 'ai' or 'human'
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const messagesEndRef = useRef(null);
   const user = getUserData() // get user id with user.id
   const token = getTokens().access_token
@@ -29,6 +22,92 @@ export default function Chatbot() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Load AI chat history when component mounts or switches to AI mode
+  useEffect(() => {
+    if (currentMode === 'ai' && messages.length === 0) {
+      loadAIChatHistory();
+    }
+  }, [currentMode]);
+
+  // Fetch AI chat history
+  const loadAIChatHistory = async () => {
+    setIsLoadingHistory(true);
+    try {
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`${BASE_API_URL}api/history/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch history: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Transform chat history to message format
+      const historyMessages = [];
+
+      
+      if (data && data.length > 0) {
+        data.forEach(chat => {
+
+          // Add AI response
+          historyMessages.unshift({
+            id: `bot-${chat.id}`,
+            content: chat.ai_response,
+            timestamp: new Date().toISOString(),
+            isBot: true,
+            mode: 'ai',
+            chat_id: chat.id
+          });
+          
+          // Add user query
+          historyMessages.unshift({
+            id: `user-${chat.id}`,
+            content: chat.query,
+            timestamp: new Date().toISOString(),
+            isBot: false,
+            mode: 'ai',
+            chat_id: chat.id
+          });
+          
+          console.log("Data history:", historyMessages)
+          
+        });
+      } else {
+        // If no history, show welcome message
+        historyMessages.push({
+          id: 1,
+          content: "Hello! I'm your AI assistant. How can I help you today?",
+          timestamp: new Date().toISOString(),
+          isBot: true,
+          mode: 'ai'
+        });
+      }
+
+      setMessages(historyMessages);
+    } catch (error) {
+      console.error('Error loading chat history:', error);
+      // Show welcome message on error
+      setMessages([{
+        id: 1,
+        content: "Hello! I'm your AI assistant. How can I help you today?",
+        timestamp: new Date().toISOString(),
+        isBot: true,
+        mode: 'ai'
+      }]);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
 
   // Fetch human messages when switching to human mode
   const fetchHumanMessages = async () => {
@@ -101,65 +180,84 @@ export default function Chatbot() {
     return await response.json();
   };
 
+  // Send message to AI
+  const sendAIMessage = async (message) => {
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${BASE_API_URL}api/query/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        query: message
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`AI API error: ${response.status}`);
+    }
+
+    return await response.json();
+  };
+
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isLoading) return;
 
     // Add user message
     const userMessage = {
-      id: Date.now(),
+      id: `temp-user-${Date.now()}`,
       content: inputMessage,
       timestamp: new Date().toISOString(),
       isBot: false,
       mode: currentMode
     };
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = inputMessage;
     setInputMessage('');
     setIsLoading(true);
 
-    //ai chatbot feature
     try {
       if (currentMode === 'ai') {
-        // AI mode - use AI_BASE_API_URL
-        const response = await fetch(`${BASE_API_URL}api/query/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            query: inputMessage
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
-        }
-
-        const data = await response.json();
+        // AI mode - call AI API
+        const data = await sendAIMessage(currentInput);
 
         // Add bot response from API
         const botResponse = {
-          id: Date.now() + 1,
+          id: `bot-${data.chat_id}`,
           content: data.ai_response,
           timestamp: new Date().toISOString(),
           isBot: true,
-          mode: 'ai'
+          mode: 'ai',
+          chat_id: data.chat_id
         };
+        
+        // Update user message with chat_id
+        setMessages(prev => prev.map(msg => 
+          msg.id === userMessage.id 
+            ? { ...msg, id: `user-${data.chat_id}`, chat_id: data.chat_id }
+            : msg
+        ));
+        
+        // Add bot response
         setMessages(prev => [...prev, botResponse]);
       } else {
         // Human mode - use BASE_API_URL
-        const data = await sendHumanMessage(inputMessage);
+        const data = await sendHumanMessage(currentInput);
 
         // Update the temporary message with real ID from API
         setMessages(prev => prev.map(msg =>
-          msg.id === Date.now() ? { ...msg, id: data.id } : msg
+          msg.id === userMessage.id ? { ...msg, id: data.id } : msg
         ));
       }
     } catch (error) {
       console.error('Error sending message:', error);
 
       const errorResponse = {
-        id: Date.now() + 1,
+        id: `error-${Date.now()}`,
         content: currentMode === 'ai'
           ? "I'm having trouble connecting right now. Please try again shortly."
           : "Unable to send message to support. Please try again.",
@@ -184,7 +282,7 @@ export default function Chatbot() {
         setMessages(humanMessages);
       } else {
         // Start new human conversation
-        setMessages(prev => [...prev, {
+        setMessages([{
           id: Date.now(),
           content: "You're now connected to human support. Please describe your issue and our team will assist you shortly.",
           timestamp: new Date().toISOString(),
@@ -196,7 +294,7 @@ export default function Chatbot() {
       setCurrentMode('human');
     } catch (error) {
       console.error('Error switching to human support:', error);
-      setMessages(prev => [...prev, {
+      setMessages([{
         id: Date.now(),
         content: "Unable to connect to human support. Please try again later.",
         timestamp: new Date().toISOString(),
@@ -211,13 +309,8 @@ export default function Chatbot() {
   // Switch back to AI mode
   const switchToAIMode = () => {
     setCurrentMode('ai');
-    setMessages([{
-      id: 1,
-      content: "Hello! I'm your AI assistant. How can I help you today?",
-      timestamp: new Date().toISOString(),
-      isBot: true,
-      mode: 'ai'
-    }]);
+    setMessages([]);
+    loadAIChatHistory();
   };
 
   const formatTime = (timestamp) => {
@@ -329,38 +422,48 @@ export default function Chatbot() {
 
             {/* Messages Container */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.isBot ? 'justify-start' : 'justify-end'}`}
-                >
-                  <div
-                    className={`max-w-[85%] rounded-lg p-3 text-sm ${message.isBot
-                      ? message.mode === 'ai'
-                        ? 'bg-gray-700 text-gray-100'
-                        : 'bg-green-700 text-gray-100'
-                      : 'bg-blue-600 text-white'
-                      }`}
-                  >
-                    <p className="text-xs sm:text-sm">{message.content}</p>
-                    <p
-                      className={`text-[10px] sm:text-xs mt-1 ${message.isBot
-                        ? message.mode === 'ai'
-                          ? 'text-gray-400'
-                          : 'text-green-300'
-                        : 'text-blue-200'
-                        }`}
-                    >
-                      {formatTime(message.timestamp)}
-                      {message.mode === 'human' && (
-                        <span className="ml-2 text-[8px] uppercase">
-                          {message.isBot ? 'Support' : 'You'}
-                        </span>
-                      )}
-                    </p>
+              {isLoadingHistory ? (
+                <div className="flex justify-center items-center h-full">
+                  <div className="flex space-x-2">
+                    <div className="w-3 h-3 rounded-full bg-blue-400 animate-bounce"></div>
+                    <div className="w-3 h-3 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                    <div className="w-3 h-3 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
                   </div>
                 </div>
-              ))}
+              ) : (
+                messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex ${message.isBot ? 'justify-start' : 'justify-end'}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-lg p-3 text-sm ${message.isBot
+                        ? message.mode === 'ai'
+                          ? 'bg-gray-700 text-gray-100'
+                          : 'bg-green-700 text-gray-100'
+                        : 'bg-blue-600 text-white'
+                        }`}
+                    >
+                      <p className="text-xs sm:text-sm">{message.content}</p>
+                      <p
+                        className={`text-[10px] sm:text-xs mt-1 ${message.isBot
+                          ? message.mode === 'ai'
+                            ? 'text-gray-400'
+                            : 'text-green-300'
+                          : 'text-blue-200'
+                          }`}
+                      >
+                        {formatTime(message.timestamp)}
+                        {message.mode === 'human' && (
+                          <span className="ml-2 text-[8px] uppercase">
+                            {message.isBot ? 'Support' : 'You'}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
 
               {(isLoading && currentMode === 'ai') &&(
                 <div className="flex justify-start">

@@ -26,7 +26,7 @@ export default async function RootLayout({ children }) {
 
   if(auth) redirect('/')
   return (
-    <html lang="en">
+    <div>
       <body
         className={`${jetbrains_mono.variable} antialiased min-h-screen flex p-5 items-center justify-center relative`}
       >
@@ -62,6 +62,6 @@ export default async function RootLayout({ children }) {
           {children}
         </div>
       </body>
-    </html>
+    </div>
   );
 }

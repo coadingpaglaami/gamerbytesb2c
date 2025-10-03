@@ -21,8 +21,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body
+    <div>
+      <section
         className={`${jetbrains_mono.variable} antialiased mx-auto`}
       >
         <Navbar />
@@ -30,7 +30,7 @@ export default function RootLayout({ children }) {
         {children}
         </div>
         <Footer />
-      </body>
-    </html>
+      </section>
+    </div>
   );
 }
