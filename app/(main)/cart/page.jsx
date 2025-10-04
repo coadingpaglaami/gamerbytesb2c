@@ -2093,7 +2093,15 @@ export default function ShoppingCart() {
             </div>
             <div>
               <p className="text-sm text-gray-400">Estimated Delivery</p>
-              <p className="font-medium">July 31, 2025</p>
+              <p className="font-medium">
+                {orderStatus?.estimated_delivery
+                  ? new Intl.DateTimeFormat("en-US", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    }).format(new Date(orderStatus.estimated_delivery))
+                  : ""}
+              </p>
             </div>
             <div>
               <p className="text-sm text-gray-400">Payment Status</p>
@@ -2123,13 +2131,13 @@ export default function ShoppingCart() {
                 <div className="flex items-center gap-4">
                   {/* Replace `item.image` with actual image if available */}
                   <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
-                   <Image
-                   src={items[0].product.images[0] || ""}
-                   alt="product image"
-                   width={400}
-                   height={400}
-                   className="object-center"
-                   />
+                    <Image
+                      src={item.product.images[0] || ""}
+                      alt="product image"
+                      width={400}
+                      height={400}
+                      className="object-center"
+                    />
                   </div>
                   <div>
                     <p className="font-medium">{item.product_name}</p>
