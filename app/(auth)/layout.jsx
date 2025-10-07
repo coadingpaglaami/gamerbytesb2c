@@ -27,7 +27,7 @@ export default async function RootLayout({ children }) {
   if(auth) redirect('/')
   return (
     <div>
-      <body
+      <div
         className={`${jetbrains_mono.variable} antialiased min-h-screen flex p-5 items-center justify-center relative`}
       >
         {/* Background Image */}
@@ -61,7 +61,7 @@ export default async function RootLayout({ children }) {
         <div className="relative z-20 text-white max-w-[800px] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">
           {children}
         </div>
-      </body>
+      </div>
     </div>
   );
 }
