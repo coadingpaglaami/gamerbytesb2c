@@ -20,15 +20,13 @@ import "../globals.css";
 
 export default function layout({ children }) {
     return (
-        <html lang="en">
-            <body
-                className={`${jetbrains_mono.variable} antialiased mx-auto`}
-            >
-                <Navbar />
-                <div className="max-w-[1920px] mx-auto mt-28">
-                    {children}
-                </div>
-            </body>
-        </html>
+        <div
+            className={`${jetbrains_mono.variable} antialiased mx-auto`}
+        >
+            <Navbar />
+            <div className="max-w-[1920px] mx-auto mt-28">
+                {children}
+            </div>
+        </div>
     )
 }

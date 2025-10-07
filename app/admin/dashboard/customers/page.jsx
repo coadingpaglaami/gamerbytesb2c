@@ -42,7 +42,7 @@ const CustomerManagement = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch customers');
+        throw new Error("Can't get customers");
       }
 
       const data = await response.json();

@@ -97,7 +97,7 @@ export default function Navbar() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch cart items');
+        throw new Error("Can't get cart items");
       }
 
       const data = await response.json();

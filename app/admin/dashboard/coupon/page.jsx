@@ -78,7 +78,7 @@ export default function CouponManagement() {
                 setAvailableCategories(Array.isArray(categoriesData) ? categoriesData : []);
             }
         } catch (err) {
-            console.error('Failed to fetch products and categories:', err);
+            console.error("Can't get products and categories:", err);
         }
     };
 
@@ -94,7 +94,7 @@ export default function CouponManagement() {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to fetch coupons');
+                throw new Error("Can't get coupons");
             }
 
             const data = await response.json();

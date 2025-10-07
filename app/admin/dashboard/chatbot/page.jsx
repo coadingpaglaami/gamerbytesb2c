@@ -109,7 +109,7 @@ export default function ChatbotTraining() {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch history: ${response.status}`);
+        throw new Error(`Can't get history: ${response.status}`);
       }
 
       const convertedData = await response.json();

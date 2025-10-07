@@ -53,7 +53,7 @@ export default function ProfilePage() {
       });
 
       if (!res.ok) {
-        throw new Error('Failed to fetch profile');
+        throw new Error("Can't get profile");
       }
 
       const data = await res.json();

@@ -552,8 +552,9 @@ export default function page({ params }) {
                 key={selectedImage}
                 src={selectedImage}
                 alt={product.name}
-                className="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                 initial={{ opacity: 0, scale: 0.9 }}
+                style={{aspectRatio: "1280:720"}}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3 }}
               />
@@ -811,7 +812,7 @@ export default function page({ params }) {
                 <label className="block mb-2">Available Colors:</label>
                 <div className="flex gap-2">
                   {product?.colors?.map((color, index) => (
-                    <motion.button
+                    <motion.div
                       key={color}
                       className={`w-8 h-8 rounded-full border-2 ${
                         selectedColor === color
@@ -819,7 +820,6 @@ export default function page({ params }) {
                           : "border-gray-200"
                       }`}
                       style={{ backgroundColor: color.toLowerCase() }}
-                      onClick={() => setSelectedColor(color)}
                       title={color}
                       whileHover={{ scale: 1.2, y: -2 }}
                       whileTap={{ scale: 0.9 }}

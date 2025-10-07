@@ -35,7 +35,7 @@ export default function Page({ params }) {
             );
 
             if (!response.ok) {
-                throw new Error('Failed to fetch products');
+                throw new Error("Can't get products");
             }
 
             const data = await response.json();

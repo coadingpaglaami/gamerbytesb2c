@@ -68,7 +68,7 @@ export default function GamingCategories() {
         const response = await fetch(`${BASE_API_URL}api/user/categories/`);
 
         if (!response.ok) {
-          throw new Error(`Failed to fetch categories: ${response.status}`);
+          throw new Error(`Can't get categories: ${response.status}`);
         }
 
         const data = await response.json();

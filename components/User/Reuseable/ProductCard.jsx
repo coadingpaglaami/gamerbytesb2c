@@ -239,7 +239,7 @@ export const ProductCard = ({ product, imageId }) => {
           <Link
             href={`/cart?product_id=${product.id.toString()}&buy_now=true`}
             disabled={isBuyingNow}
-            className="btn !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn !w-full sm:w-1/2 py-2 text-center text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             whileHover={{ scale: isBuyingNow ? 1 : 1.05 }}
             whileTap={{ scale: isBuyingNow ? 1 : 0.95 }}
           >

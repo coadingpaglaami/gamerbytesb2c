@@ -24,7 +24,7 @@ export default function WishlistPage() {
             });
             
             if (!response.ok) {
-                throw new Error('Failed to fetch wishlist');
+                throw new Error("Can't get wishlist");
             }
             
             const data = await response.json();

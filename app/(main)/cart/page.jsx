@@ -41,7 +41,7 @@ const useCart = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to fetch cart items");
+        throw new Error("Can't get cart items");
       }
 
       const data = await response.json();
@@ -268,7 +268,7 @@ const useShipping = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to fetch shipping addresses");
+        throw new Error("Can't get shipping addresses");
       }
 
       const data = await response.json();

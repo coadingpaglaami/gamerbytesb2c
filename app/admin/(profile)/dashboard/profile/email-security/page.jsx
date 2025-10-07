@@ -73,7 +73,7 @@ export default function AccountSettingsPage() {
       });
 
       const data = await response.json();
-      if (response.status !== 200) throw new Error(data.detail || 'Failed to fetch email preferences');
+      if (response.status !== 200) throw new Error(data.detail || "Can't get email preferences");
       setEmailData((prev) => ({
         ...prev,
         primary: data.primary_email || '',

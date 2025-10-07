@@ -47,7 +47,7 @@ export default function Chatbot() {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch history: ${response.status}`);
+        throw new Error(`Can't get history: ${response.status}`);
       }
 
       const data = await response.json();
@@ -125,7 +125,7 @@ export default function Chatbot() {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch messages: ${response.status}`);
+        throw new Error(`Can't get messages: ${response.status}`);
       }
 
       const data = await response.json();

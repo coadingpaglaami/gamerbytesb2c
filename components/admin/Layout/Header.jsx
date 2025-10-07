@@ -35,7 +35,7 @@ export default function Header() {
                 }
             });
 
-            if (!response.ok) throw new Error('Failed to fetch conversations');
+            if (!response.ok) throw new Error("Can't get conversations");
 
             const data = await response.json();
             
@@ -70,7 +70,7 @@ export default function Header() {
                 }
             });
 
-            if (!response.ok) throw new Error('Failed to fetch messages');
+            if (!response.ok) throw new Error("Can't get messages");
 
             const data = await response.json();
             

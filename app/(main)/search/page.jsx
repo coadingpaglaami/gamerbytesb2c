@@ -33,7 +33,7 @@ export default function SearchPage() {
           setAllCategories(categoriesData);
         }
       } catch (err) {
-        console.error('Failed to fetch categories:', err);
+        console.error("Can't get categories:", err);
       }
     };
 
@@ -80,7 +80,7 @@ export default function SearchPage() {
         const response = await fetch(`${BASE_API_URL}api/products/filter/?${queryString}`);
 
         if (!response.ok) {
-          throw new Error('Failed to fetch products');
+          throw new Error("Can't get products");
         }
 
         const data = await response.json();

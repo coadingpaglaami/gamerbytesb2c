@@ -68,7 +68,7 @@ const OrderTrackingPage = () => {
       setOrderData(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to fetch order details"
+        err instanceof Error ? err.message : "Can't get order details"
       );
       setOrderData(null);
     } finally {

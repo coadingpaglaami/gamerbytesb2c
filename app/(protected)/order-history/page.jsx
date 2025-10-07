@@ -40,7 +40,7 @@ const OrderTrackingPage = () => {
                     }
                 });
 
-                if (!response.ok) throw new Error("Failed to fetch orders");
+                if (!response.ok) throw new Error("Can't get orders");
 
                 const data = await response.json();
 

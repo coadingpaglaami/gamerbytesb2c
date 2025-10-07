@@ -127,7 +127,7 @@ export default function ProfilePage() {
           setImagePreview(data.profile_image_url);
         }
       } else {
-        console.error('Failed to fetch profile data');
+        console.error("Can't get profile data");
       }
     } catch (error) {
       console.error('Error fetching profile data:', error);

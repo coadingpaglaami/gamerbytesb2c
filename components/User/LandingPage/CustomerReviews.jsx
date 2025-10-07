@@ -93,7 +93,7 @@ export default function CustomerReviews() {
         setReviews(data);
         setLoading(false);
       } catch (err) {
-        setError("Failed to fetch reviews");
+        setError("Can't get reviews");
         setLoading(false);
       }
     };
