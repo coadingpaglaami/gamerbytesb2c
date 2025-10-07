@@ -64,24 +64,30 @@ export default function Footer() {
             <div className="pt-2">
               <h4 className="mb-3 font-bold">Follow Us</h4>
               <div className="flex space-x-4">
-                {[Facebook, Instagram, Youtube, Twitter, Linkedin].map(
-                  (Icon, index) => (
-                    <motion.a
-                      key={index}
-                      href="#"
-                      className="hover:text-white transition-colors"
-                      whileHover={{ y: -3, scale: 1.1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 400,
-                        damping: 10,
-                      }}
-                    >
-                      <Icon size={20} />
-                    </motion.a>
-                  )
-                )}
-              </div>
+  {[
+    { Icon: Facebook, url: "https://www.facebook.com/" },
+    { Icon: Instagram, url: "https://www.instagram.com/" },
+    { Icon: Youtube, url: "https://www.youtube.com/" },
+    { Icon: Twitter, url: "https://twitter.com/" },
+    { Icon: Linkedin, url: "https://www.linkedin.com/" }
+  ].map((social, index) => (
+    <motion.a
+      key={index}
+      href={social.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="hover:text-white transition-colors"
+      whileHover={{ y: -3, scale: 1.1 }}
+      transition={{
+        type: "spring",
+        stiffness: 400,
+        damping: 10,
+      }}
+    >
+      <social.Icon size={20} />
+    </motion.a>
+  ))}
+</div>
             </div>
           </motion.div>
 
@@ -155,6 +161,9 @@ export default function Footer() {
               solutions.
             </p>
             <motion.button
+              onClick={()=>{
+                window.location.href = "https://example.com"
+              }}
               className="flex items-center font-bold bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors"
               whileHover={{ x: 5, scale: 1.02 }}
               whileTap={{ scale: 0.98 }}

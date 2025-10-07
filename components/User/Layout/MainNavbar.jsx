@@ -1,5 +1,6 @@
 "use client";
 
+import { useUserNotification } from "@/context/UserNotificationContext";
 import { clearTokens } from "@/utils/cookies";
 import { Logo } from "@/utils/image";
 import {
@@ -20,7 +21,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function Navbar() {
-  const cartItems = 3; // This would typically come from your state/cart context
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
@@ -28,6 +28,8 @@ export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const { cartBadgeCount } = useUserNotification()
+
 
   useEffect(() => {
     // Check if user is logged in
@@ -115,11 +117,11 @@ export default function Navbar() {
               >
                 <div className="relative">
                   <ShoppingCart className="h-6 w-6 text-white" />
-                  {/* {cartItems > 0 && (
+                  {cartBadgeCount > 0 && (
                     <span className="absolute -top-2 -right-2 bg-green-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                      {cartItems}
+                      {cartBadgeCount}
                     </span>
-                  )} */}
+                  )}
                 </div>
                 <span className="text-xs mt-1 text-white">Cart</span>
               </Link>
@@ -261,9 +263,9 @@ export default function Navbar() {
                 {/* Cart with badge */}
                 <Link href="/cart" className="relative">
                   <ShoppingCart className="h-6 w-6 text-white" />
-                  {cartItems > 0 && (
+                  {cartBadgeCount > 0 && (
                     <span className="absolute -top-2 -right-2 bg-green-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                      {cartItems}
+                      {cartBadgeCount}
                     </span>
                   )}
                 </Link>
@@ -325,7 +327,7 @@ export default function Navbar() {
                           <Settings className="h-4 w-4 mr-2" />
                           Order Tracking
                         </Link>
-                      
+
                         <button
                           onClick={handleLogout}
                           className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"

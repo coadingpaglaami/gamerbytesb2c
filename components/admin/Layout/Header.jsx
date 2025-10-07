@@ -38,7 +38,7 @@ export default function Header() {
             if (!response.ok) throw new Error("Can't get conversations");
 
             const data = await response.json();
-            
+
             // Transform API data to match component structure
             const transformedAdmins = data.map(user => ({
                 id: user.id,
@@ -60,7 +60,6 @@ export default function Header() {
 
     // Fetch conversation messages for a specific user
     const fetchConversationMessages = async (userId) => {
-        setLoading(true);
         try {
             const response = await fetch(`${API_BASE_URL}api/admin/conversation/${userId}/`, {
                 method: 'GET',
@@ -73,7 +72,7 @@ export default function Header() {
             if (!response.ok) throw new Error("Can't get messages");
 
             const data = await response.json();
-            
+
             // Transform messages to match component structure
             const transformedMessages = data.map(msg => ({
                 id: msg.id,
@@ -83,11 +82,17 @@ export default function Header() {
                 isRead: msg.is_read
             }));
 
-            setMessages(transformedMessages);
+            // Only update if there are new messages (compare by length or check for new IDs)
+            setMessages(prev => {
+                // If lengths are different or if we detect new message IDs, update
+                if (prev.length !== transformedMessages.length ||
+                    JSON.stringify(prev.map(m => m.id).sort()) !== JSON.stringify(transformedMessages.map(m => m.id).sort())) {
+                    return transformedMessages;
+                }
+                return prev;
+            });
         } catch (error) {
             console.error('Error fetching messages:', error);
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -112,8 +117,8 @@ export default function Header() {
             if (!response.ok) throw new Error('Failed to send message');
 
             const newMessage = await response.json();
-            
-            // Add the new message to the current conversation
+
+            // Immediately add the new message to the current conversation
             setMessages(prev => [...prev, {
                 id: newMessage.id || Date.now(),
                 content: replyContent,
@@ -122,6 +127,9 @@ export default function Header() {
             }]);
 
             setReplyContent('');
+
+            // Also refresh the conversations list to update last message
+            fetchConversations();
         } catch (error) {
             console.error('Error sending message:', error);
             alert('Failed to send message. Please try again.');
@@ -144,39 +152,58 @@ export default function Header() {
         }
     }, [activeAdmin]);
 
+
+    // Add this useEffect hook after your existing useEffect hooks
+    useEffect(() => {
+        let intervalId;
+
+        if (messageModalOpen && activeAdmin) {
+            // Fetch messages immediately when an admin is selected
+            fetchConversationMessages(activeAdmin.id);
+
+            // Set up interval to fetch messages every 2 seconds
+            intervalId = setInterval(() => {
+                if (activeAdmin) {
+                    fetchConversationMessages(activeAdmin.id);
+                }
+            }, 2000);
+        }
+
+        // Cleanup interval when component unmounts or activeAdmin changes
+        return () => {
+            if (intervalId) {
+                clearInterval(intervalId);
+            }
+        };
+    }, [messageModalOpen, activeAdmin, AUTH_TOKEN]);
+
     return (
         <header className=''>
             <div className='flex justify-between items-center border-b border-ash w-full p-2 px-5 sticky top-0 z-40'>
                 <h5 className='font-semibold'>Dashboard Overview</h5>
                 <div className='flex gap-4'>
                     <button onClick={() => {
-                    setMessageModalOpen(true);
-                }} className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6]'><MessageSquare size={15} fill='white' /></button>
-                <button
-                    onClick={() => setNotificationOpen(!notificationOpen)}
-                    className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6] relative'
-                >
-                    <Bell size={15} fill='white' />
-                </button>
+                        setMessageModalOpen(true);
+                    }} className='p-3 rounded-full bg-gradient-to-r from-[#963EC8] to-[#41E3E6]'><MessageSquare size={15} fill='white' /></button>
                 </div>
             </div>
 
-            
+
 
             {messageModalOpen && (
                 <div className="fixed inset-0 flex items-center justify-center bg-[black]/50 z-50 p-2 sm:p-4">
                     <div className="bg-gray-800 p-4 sm:p-6 rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] flex flex-col">
                         <div className="flex justify-between items-center mb-4">
                             <h5 className="font-semibold text-white text-lg">Messages</h5>
-                            <X 
-                                size="24" 
-                                className="cursor-pointer text-white" 
+                            <X
+                                size="24"
+                                className="cursor-pointer text-white"
                                 onClick={() => {
                                     setMessageModalOpen(false);
                                     setActiveAdmin(null);
                                     setReplyContent('');
                                     setMessages([]);
-                                }} 
+                                }}
                             />
                         </div>
 
@@ -190,7 +217,7 @@ export default function Header() {
                                 ) : (
                                     <ul className="space-y-2 sm:space-y-4">
                                         {admins.map(admin => (
-                                            <li 
+                                            <li
                                                 key={admin.id}
                                                 className={`cursor-pointer p-2 sm:p-3 rounded-lg ${activeAdmin?.id === admin.id ? 'bg-gray-700' : 'hover:bg-gray-700'}`}
                                                 onClick={() => setActiveAdmin(admin)}
@@ -220,7 +247,7 @@ export default function Header() {
                             <div className={`w-full md:w-2/3 p-2 sm:p-4 flex flex-col ${activeAdmin ? 'flex' : 'hidden md:flex'}`}>
                                 {activeAdmin ? (
                                     <>
-                                        <button 
+                                        <button
                                             className="md:hidden flex items-center text-gray-400 mb-4"
                                             onClick={() => setActiveAdmin(null)}
                                         >
@@ -229,7 +256,7 @@ export default function Header() {
                                             </svg>
                                             Back to list
                                         </button>
-                                        
+
                                         <div className="mb-4 h-[300px] sm:h-[400px] overflow-y-auto hide-scrollbar">
                                             {loading ? (
                                                 <div className="flex justify-center items-center h-full">
@@ -241,11 +268,11 @@ export default function Header() {
                                                 </div>
                                             ) : (
                                                 messages.map(message => (
-                                                    <div 
-                                                        key={message.id} 
+                                                    <div
+                                                        key={message.id}
                                                         className={`mb-4 ${message.sentByAdmin ? '' : 'text-right'}`}
                                                     >
-                                                        <div 
+                                                        <div
                                                             className={`p-3 rounded-lg inline-block max-w-[85%] sm:max-w-[80%] ${message.sentByAdmin ? 'bg-gray-700' : 'bg-blue-600'}`}
                                                         >
                                                             <p className="text-white text-sm sm:text-base">{message.content}</p>
@@ -259,15 +286,15 @@ export default function Header() {
                                         </div>
 
                                         <div className="border-t border-gray-600 pt-4 mt-auto">
-                                            <textarea 
-                                                placeholder="Your reply..." 
-                                                rows="2" 
+                                            <textarea
+                                                placeholder="Your reply..."
+                                                rows="2"
                                                 className="w-full p-3 rounded-lg border border-gray-600 bg-gray-700 text-white text-sm sm:text-base"
                                                 value={replyContent}
                                                 onChange={(e) => setReplyContent(e.target.value)}
                                                 disabled={sending}
                                             />
-                                            <button 
+                                            <button
                                                 className="mt-3 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                                                 onClick={handleSendReply}
                                                 disabled={sending || !replyContent.trim()}

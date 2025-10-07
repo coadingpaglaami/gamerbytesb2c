@@ -123,6 +123,26 @@ export default function SignupPage() {
     }
   };
 
+  const handleSocialLogin = async () => {
+    try {
+      const res = await fetch(`${BASE_API_URL}api/google/login/`, {
+        method: "GET",
+      });
+      const data = await res.json(); // Make sure to parse JSON
+  
+      if (data.auth_url) {
+        // Redirect the browser to Google OAuth URL
+        window.location.href = data.auth_url;
+      } else {
+        showMessage("Something went wrong!", "error");
+      }
+    } catch (error) {
+      console.error(error.message);
+      showMessage("Network error. Please try again.", "error");
+    }
+  };
+
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -273,7 +293,8 @@ export default function SignupPage() {
 
       {/* Social Buttons */}
       <motion.div
-        className="flex gap-4 justify-center items-center py-4"
+        onClick={handleSocialLogin}
+        className="flex gap-4 justify-center items-center py-4 cursor-pointer"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 1.1 }}

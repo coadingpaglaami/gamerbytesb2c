@@ -120,12 +120,16 @@ export default function LimitedDeals() {
           in_wishlist: product.in_wishlist
         }));
 
-        // For first page, replace products; for subsequent pages, append
-        if (currentPage === 1) {
-          setProducts(transformedProducts);
-        } else {
-          setProducts(prev => [...prev, ...transformedProducts]);
-        }
+        // Prevent duplicates by checking if product ID already exists
+        setProducts(prev => {
+          if (currentPage === 1) {
+            return transformedProducts;
+          } else {
+            const existingIds = new Set(prev.map(p => p.id));
+            const newProducts = transformedProducts.filter(product => !existingIds.has(product.id));
+            return [...prev, ...newProducts];
+          }
+        });
 
         // Check if there's a next page
         if (!data.next) {
@@ -206,8 +210,8 @@ export default function LimitedDeals() {
       )}
 
       {/* Products grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}
+      <div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
       >
         {products.length === 0 && !loading && (
           <p className="text-center col-span-full text-gray-500">

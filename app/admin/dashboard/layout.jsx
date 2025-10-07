@@ -10,8 +10,7 @@ export default async function Layout({ children }) {
 
   if (!auth) redirect('/')
   return (
-    <html>
-      <body>
+   
         <div className="flex h-screen relative">
           {/* Sidebar - increased z-index to ensure it stays above header */}
           <div className="block sticky top-0 h-screen z-50">
@@ -29,7 +28,6 @@ export default async function Layout({ children }) {
             </main>
           </div>
         </div>
-      </body>
-    </html>
+     
   );
 }

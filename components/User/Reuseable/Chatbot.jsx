@@ -109,32 +109,47 @@ export default function Chatbot() {
     }
   };
 
-  // Fetch human messages when switching to human mode
-  const fetchHumanMessages = async () => {
-    try {
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
 
-      const response = await fetch(`${BASE_API_URL}api/user/messages/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+  const fetchAndUpdateHumanMessages = async () => {
+  try {
+    const humanMessages = await fetchHumanMessages();
+    
+    // Only update if there are new messages
+    if (humanMessages.length > messages.length) {
+      setMessages(humanMessages);
+    }
+  } catch (error) {
+    console.error('Error fetching human messages:', error);
+  }
+};
 
-      if (!response.ok) {
-        throw new Error(`Can't get messages: ${response.status}`);
-      }
+// Update the fetchHumanMessages function to ensure proper message ordering
+const fetchHumanMessages = async () => {
+  try {
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
 
-      const data = await response.json();
+    const response = await fetch(`${BASE_API_URL}api/user/messages/`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
 
-      // Get the current user's email
-      const currentUserEmail = getUserData().email;
+    if (!response.ok) {
+      throw new Error(`Can't get messages: ${response.status}`);
+    }
 
-      // Transform API messages to chat format
-      const humanMessages = data.map(msg => {
+    const data = await response.json();
+
+    // Get the current user's email
+    const currentUserEmail = getUserData().email;
+
+    // Transform API messages to chat format and sort by timestamp
+    const humanMessages = data
+      .map(msg => {
         // Determine if the message is from the current user or another user
         const isMessageFromUser = msg.sender_email === currentUserEmail;
 
@@ -146,15 +161,15 @@ export default function Chatbot() {
           mode: 'human',
           originalData: msg,
         };
-      });
+      })
+      .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)); // Sort by timestamp
 
-      return humanMessages;
-    } catch (error) {
-      console.error('Error fetching human messages:', error);
-      return [];
-    }
-  };
-
+    return humanMessages;
+  } catch (error) {
+    console.error('Error fetching human messages:', error);
+    return [];
+  }
+};
 
   // Send message to human support
   const sendHumanMessage = async (message) => {
@@ -316,6 +331,25 @@ export default function Chatbot() {
   const formatTime = (timestamp) => {
     return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
+  useEffect(() => {
+  let intervalId;
+
+  if (isOpen && currentMode === 'human') {
+    // Fetch human messages immediately when switching to human mode
+    fetchAndUpdateHumanMessages();
+
+    // Set up interval to fetch messages every 2 seconds
+    intervalId = setInterval(fetchAndUpdateHumanMessages, 2000);
+  }
+
+  // Cleanup interval when component unmounts or mode changes
+  return () => {
+    if (intervalId) {
+      clearInterval(intervalId);
+    }
+  };
+}, [isOpen, currentMode, token]);
 
   if (isMinimized) {
     return (

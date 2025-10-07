@@ -322,7 +322,7 @@ export default function ProductManagementPage() {
       }
 
       const newCategory = await response.json();
-      setCategories(prev => [...prev, newCategory]);
+      setCategories(prev => [...prev, newCategory.category]);
       setProductData(prev => ({ ...prev, category: newCategory.id }));
       setNewCategoryName('');
       setShowNewCategoryInput(false);
@@ -583,17 +583,17 @@ export default function ProductManagementPage() {
         {/* Tabs */}
         <div className="flex border-b border-gray-700 mb-6 overflow-x-auto">
           <button
-            className={`px-4 py-2 font-medium whitespace-nowrap ${activeTab === 'products' ? 'text-[#41E3E6] border-b-2 border-[#41E3E6]' : 'text-gray-400 hover:text-gray-300'}`}
+            className={`px-4 py-2 font-medium whitespace-nowrap `}
             onClick={() => setActiveTab('products')}
           >
             Products
           </button>
-          <button
+          {/* <button
             className={`px-4 py-2 font-medium whitespace-nowrap ${activeTab === 'bulkUpload' ? 'text-[#41E3E6] border-b-2 border-[#41E3E6]' : 'text-gray-400 hover:text-gray-300'}`}
             onClick={() => setActiveTab('bulkUpload')}
           >
             Bulk Upload
-          </button>
+          </button> */}
         </div>
 
         {/* Products Tab */}

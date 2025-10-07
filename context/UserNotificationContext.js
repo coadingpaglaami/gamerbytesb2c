@@ -43,6 +43,7 @@ export const UserNotificationProvider = ({ children }) => {
 
   const [promotionLoading, setPromotionLoading] = useState(false);
   const [promotionsLoading, setPromotionsLoading] = useState(false);
+  const [cartBadgeCount ,setCartBadgeCount] = useState(null)
 
   const [promotionData, setPromotionData] = useState({
     first_title: "START BUYING",
@@ -76,6 +77,27 @@ export const UserNotificationProvider = ({ children }) => {
       setPromotionLoading(false)
     }
   }
+
+
+const getCartItems = async () => {
+
+      const { access_token } = getTokens();
+      const response = await fetch(`${BASE_API_URL}api/cart/`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Can't get cart items");
+      }
+
+      const data = await response.json();
+      setCartBadgeCount(data.length)
+  };
+
 
   async function getPromotionsData() {
     setPromotionsLoading(true)
@@ -159,6 +181,7 @@ export const UserNotificationProvider = ({ children }) => {
   useEffect(() => {
     getPromotionData()
     getPromotionsData()
+    getCartItems()
   }, [])
 
   const showMessage = (type, message) => {
@@ -178,7 +201,7 @@ export const UserNotificationProvider = ({ children }) => {
   };
 
   return (
-    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage, promotionData, setPromotionData, updatePromotion, promotionsData, setPromotionsData, getPromotionsData, updatePromotions, promotionLoading, promotionsLoading }}>
+    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage, promotionData, setPromotionData, updatePromotion, promotionsData, getCartItems, setPromotionsData, getPromotionsData, updatePromotions, promotionLoading, promotionsLoading, cartBadgeCount }}>
       {children}
     </UserNotificationContext.Provider>
   );

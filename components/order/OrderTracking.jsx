@@ -25,7 +25,7 @@ const OrderTrackingPage = () => {
 
   // Handle tracking from URL params on component mount
   useEffect(() => {
-    const idFromParams = searchParams.get("trackingId");
+    const idFromParams = searchParams.get("order_id");
     if (idFromParams) {
       setTrackingId(idFromParams);
       handleTrackOrder(idFromParams);
@@ -154,6 +154,14 @@ const OrderTrackingPage = () => {
   const statusSteps = order
     ? getStatusSteps(orderData?.status || "PENDING")
     : [];
+
+
+    useEffect(()=>{
+      console.log(trackingId)
+      if(trackingId){
+        handleTrackOrder()
+      }
+    }, [trackingId])
 
   return (
     <motion.div
@@ -563,17 +571,6 @@ const OrderTrackingPage = () => {
                     value: order.summary.subtotal,
                     color: "text-gray-100",
                   },
-                  {
-                    label: "Delivery fee",
-                    value: order.summary.deliveryFee,
-                    color: "text-gray-100",
-                  },
-                  {
-                    label: "Tax",
-                    value: order.summary.tax,
-                    color: "text-gray-100",
-                  },
-                  { label: "Total Discount", value: -order.summary.discount },
                 ].map((item, index) => (
                   <motion.div
                     key={index}
@@ -599,7 +596,7 @@ const OrderTrackingPage = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <span>Total</span>
-                  <span>${order.summary.total.toFixed(2)}</span>
+                  <span>${parseFloat(order.total_amount).toFixed(2)}</span>
                 </motion.div>
               </motion.div>
             </motion.div>

@@ -21,66 +21,75 @@ export default function Featured() {
   const token = getTokens().access_token;
 
   useEffect(() => {
-    const fetchLimitedDeals = async () => {
-      try {
-        // Use different loading state for initial load vs pagination
-        if (currentPage === 1) {
-          setLoading(true);
-        } else {
-          setLoadingMore(true);
-        }
-        
-        const response = await fetch(BASE_API_URL + `api/top/products/?page=${currentPage}`, {
-          headers: token ? {
-            "Authorization": `Bearer ${token}`
-          } : {}
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        
-        // Check if there are no more products
-        if (!data || data.length === 0) {
-          setHasMore(false);
-          return;
-        }
-
-        const transformedProducts = data.map((product, index) => ({
-          id: product.id,
-          name: product.title,
-          image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
-          rating: 4.5,
-          totalRatings: Math.floor(Math.random() * 100) + 50,
-          description: product.description,
-          price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
-          discount: product.discount,
-          originalPrice: parseFloat(product.price),
-          availableStock: product.available_stock,
-          productCode: product.product_code,
-          category: product.category_detail,
-          colors: product.colors,
-          dealStart: product.limited_deal_start,
-          dealEnd: product.limited_deal_end,
-          in_wishlist: product.in_wishlist
-        }));
-
-        setProducts(prev => [...prev, ...transformedProducts]);
-
-
-      } catch (err) {
-        console.error('Error fetching limited deals:', err);
-        setError('Failed to load featured products');
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
+  const fetchLimitedDeals = async () => {
+    try {
+      // Use different loading state for initial load vs pagination
+      if (currentPage === 1) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
       }
-    };
+      
+      const response = await fetch(BASE_API_URL + `api/top/products/?page=${currentPage}`, {
+        headers: token ? {
+          "Authorization": `Bearer ${token}`
+        } : {}
+      });
 
-    fetchLimitedDeals();
-  }, [currentPage]);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Check if there are no more products
+      if (!data || data.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      const transformedProducts = data.map((product, index) => ({
+        id: product.id,
+        name: product.title,
+        image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
+        rating: 4.5,
+        totalRatings: Math.floor(Math.random() * 100) + 50,
+        description: product.description,
+        price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
+        discount: product.discount,
+        originalPrice: parseFloat(product.price),
+        availableStock: product.available_stock,
+        productCode: product.product_code,
+        category: product.category_detail,
+        colors: product.colors,
+        dealStart: product.limited_deal_start,
+        dealEnd: product.limited_deal_end,
+        in_wishlist: product.in_wishlist
+      }));
+
+      // Prevent duplicates by checking if product ID already exists
+      setProducts(prev => {
+        const existingIds = new Set(prev.map(p => p.id));
+        const newProducts = transformedProducts.filter(product => !existingIds.has(product.id));
+        return [...prev, ...newProducts];
+      });
+
+      // If we got fewer products than expected or empty array, no more pages
+      if (data.length === 0) {
+        setHasMore(false);
+      }
+
+    } catch (err) {
+      console.error('Error fetching limited deals:', err);
+      setError('Failed to load featured products');
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  fetchLimitedDeals();
+}, [currentPage]);
 
   const handleLoadMore = () => {
     if (!loadingMore && hasMore) {
@@ -133,9 +142,9 @@ export default function Featured() {
       )}
 
       {/* Products grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}
-      >
+      <div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
+>
         {products.length === 0 && !loading && (
           <p className="text-center col-span-full text-gray-500">
             No featured products available at the moment.

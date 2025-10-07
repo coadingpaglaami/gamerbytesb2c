@@ -61,13 +61,13 @@ export default function Page({ params }) {
     };
 
     if (loading) {
-    return (
-        <div className='p-4'>
-            <div className='h-10 w-48 bg-gray-700/60 rounded mb-6 animate-pulse'></div>
-            <ProductGridSkeleton />
-        </div>
-    );
-}
+        return (
+            <div className='p-4'>
+                <div className='h-10 w-48 bg-gray-700/60 rounded mb-6 animate-pulse'></div>
+                <ProductGridSkeleton />
+            </div>
+        );
+    }
 
     if (error) {
         return (
@@ -110,9 +110,9 @@ export default function Page({ params }) {
                 </div>
             ) : (
                 <>
-                    <motion.div
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
-                        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}
+                    <motion.div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+                        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
+
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.8, delay: 0.2 }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useUserNotification } from "@/context/UserNotificationContext";
 import { clearTokens } from "@/utils/cookies";
 import { Logo } from "@/utils/image";
 import {
@@ -29,6 +30,8 @@ export default function Navbar() {
   const [userData, setUserData] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const router = useRouter();
+
+  const {cartBadgeCount} = useUserNotification()
 
   useEffect(() => {
     // Check if user is logged in
@@ -192,9 +195,9 @@ export default function Navbar() {
                 >
                   <div className="relative">
                     <ShoppingCart className="h-6 w-6 text-white" />
-                    {cartData.length > 0 && (
+                    {cartBadgeCount > 0 && (
                       <span className="absolute -top-2 -right-2 bg-green-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                        {cartItems}
+                        {cartBadgeCount}
                       </span>
                     )}
                   </div>
@@ -332,9 +335,9 @@ export default function Navbar() {
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 <ShoppingCart className="h-5 w-5 mr-2" /> CART
-                {cartItems > 0 && (
+                {cartBadgeCount > 0 && (
                   <span className="ml-2 bg-green-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                    {cartItems}
+                    {cartBadgeCount}
                   </span>
                 )}
               </Link>

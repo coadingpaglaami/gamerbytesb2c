@@ -1,16 +1,24 @@
-'use client'
+import AdminWrapper from "./AdminWrapper"
 
-import { AdminToast } from '@/components/AdminToast'
-import { AdminNotificationProvider } from '@/context/AdminNotificationContext'
-import React from 'react'
+// app/admin/layout.js
+export const metadata = {
+  title: "Admin Dashboard - Gamer Bytes",
+  description: "Gamer Bytes Admin Dashboard",
+  robots: {
+    index: false,
+    follow: false,
+    noindex: true,
+    nofollow: true,
+    noarchive: true,
+    nosnippet: true,
+    noimageindex: true,
+  },
+}
 
-export default function layout({children}) {
+export default function AdminLayout({ children }) {
   return (
-    <div className='admin'>
-        <AdminNotificationProvider>
-          <AdminToast />
-            {children}
-        </AdminNotificationProvider>
-    </div>
+    <AdminWrapper>
+      {children}
+    </AdminWrapper>
   )
 }

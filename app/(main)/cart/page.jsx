@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  CloudCog,
   Lock,
   Pen,
   Trash,
@@ -1229,6 +1230,8 @@ export default function ShoppingCart() {
   };
 
   const handleSelectItem = (id) => {
+    setPromoData(null)
+    setPromoCodeApplied(false)
     setSelectedItems((prev) => {
       if (prev.includes(id)) {
         return prev.filter((itemId) => itemId !== id);
@@ -2055,11 +2058,12 @@ export default function ShoppingCart() {
     const items = orderStatus.items;
     const subtotal = parseFloat(orderStatus.discounted_amount);
     const discount =
-      parseFloat(orderStatus.total_amount) -
-      parseFloat(orderStatus.discounted_amount);
+      parseFloat(orderStatus.discounted_amount) -
+      parseFloat(orderStatus.final_amount);
     const shipping = 0; // Replace with actual shipping if available
     const tax = 0; // Replace with actual tax if needed
     const total = parseFloat(orderStatus.discounted_amount);
+
 
     return (
       <div className="max-w-4xl mx-auto py-8">
@@ -2147,7 +2151,8 @@ export default function ShoppingCart() {
                   </div>
                 </div>
                 <p className="font-medium">
-                  ${parseFloat(item.line_total).toFixed(2)}
+                  ${parseFloat(item.price).toFixed(2)}
+                  {console.log(item)}
                 </p>
               </div>
             ))}
@@ -2184,14 +2189,14 @@ export default function ShoppingCart() {
             <p className="text-lg font-bold">
               $
               {promoData
-                ? promoData?.final_amount?.toFixed(2)
-                : total.toFixed(2)}
+  ? Number(promoData.final_amount).toFixed(2)
+  : total.toFixed(2)}
             </p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href={`/order-tracking?order_id=${order_id}`} className="btn">
+          <Link href={`/order-tracking?order_id=${orderStatus.order_number}`} className="btn">
             Track My Order
           </Link>
           <Link

@@ -15,7 +15,7 @@ export const ProductCard = ({ product, imageId }) => {
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false); // Add loading state
 
   const [localProduct, setLocalProduct] = useState(product); // Add local state
-  const { showMessage } = useUserNotification();
+  const { showMessage, getCartItems } = useUserNotification();
 
   // Update local state when prop changes
   useEffect(() => {
@@ -113,8 +113,8 @@ export const ProductCard = ({ product, imageId }) => {
       if (response.ok) {
         // Show success feedback (you could add a toast notification here)
         console.log('Product added to cart successfully');
+        getCartItems()
         showMessage("success", 'Product added to cart successfully')
-
       } else {
         const error = await response.json()
         console.log(error.detail)
@@ -135,7 +135,7 @@ export const ProductCard = ({ product, imageId }) => {
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
-      whileHover={{ y: -20, transition: { duration: 0.2 } }}
+      whileHover={{ y: -10, transition: { duration: 0.2 } }}
     >
 
       {product.dealEnd && (

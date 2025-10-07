@@ -179,7 +179,7 @@ export default function page({ params }) {
     limited_deal_end: "",
   });
 
-  const { showMessage } = useUserNotification();
+  const { showMessage, getCartItems } = useUserNotification();
 
   const [thumbnailImages, setThumbnailImages] = useState([]);
 
@@ -387,6 +387,7 @@ export default function page({ params }) {
       if (response.ok) {
         // Show success feedback (you could add a toast notification here)
         console.log("Product added to cart successfully");
+        getCartItems()
         showMessage("success", "Product added to cart successfully");
       } else {
         const error = await response.json();
