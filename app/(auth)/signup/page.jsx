@@ -287,7 +287,7 @@ export default function SignupPage() {
         >
           <Icon icon="flat-color-icons:google" width="35" height="35" />
         </motion.div>
-        <motion.div
+        {/* <motion.div
           className="w-14 h-14 flex items-center justify-center bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
           whileHover={{ scale: 1.1, y: -2 }}
           whileTap={{ scale: 0.95 }}
@@ -295,7 +295,7 @@ export default function SignupPage() {
           animate={{ opacity: 1, scale: 1 }}
         >
           <Icon icon="logos:apple" width="35" height="35" />
-        </motion.div>
+        </motion.div> */}
       </motion.div>
 
       {/* Login link */}
