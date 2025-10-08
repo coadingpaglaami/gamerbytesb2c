@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Bot, X, Send, MessageSquare, Minus, User } from 'lucide-react';
 import { AI_BASE_API_URL, BASE_API_URL } from '@/utils/static';
 import { getTokens, getUserData } from '@/utils/cookies';
+import { useUserNotification } from '@/context/UserNotificationContext';
 
 
 export default function Chatbot() {
@@ -17,6 +18,8 @@ export default function Chatbot() {
   const messagesEndRef = useRef(null);
   const user = getUserData() // get user id with user.id
   const token = getTokens().access_token
+
+  const {showMessage} = useUserNotification()
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -220,6 +223,10 @@ const fetchHumanMessages = async () => {
   };
 
   const handleSendMessage = async () => {
+    if(!getTokens().access_token){
+    return showMessage("error", "Please login first")
+
+    }
     if (!inputMessage.trim() || isLoading) return;
 
     // Add user message
@@ -288,6 +295,10 @@ const fetchHumanMessages = async () => {
 
   // Switch to human support mode
   const switchToHumanSupport = async () => {
+    if(!getTokens().access_token){
+    return showMessage("error", "Please login first")
+
+    }
     setIsLoading(true);
     try {
       const humanMessages = await fetchHumanMessages();
