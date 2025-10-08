@@ -48,7 +48,7 @@ export default function WishlistPage() {
                 colors: product.product_details.colors,
                 dealStart: product.product_details.limited_deal_start,
                 dealEnd: product.product_details.limited_deal_end,
-                inWishlist: true,
+                in_wishlist: true,
                 addedAt: product.added_at
             }));
 
