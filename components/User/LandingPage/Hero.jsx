@@ -214,7 +214,7 @@ export default function HeroSection() {
               href={promotionData.product_link || "/"}
               className="btn bg-dark-blue text-white px-6 py-3 rounded-lg block w-fit"
             >
-              Shop now
+              Shop Now
             </a>
           </motion.div>
         </div>

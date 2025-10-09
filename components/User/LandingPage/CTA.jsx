@@ -185,7 +185,7 @@ export default function CTA() {
             whileTap={{ scale: 0.98 }}
             onClick={() => window.location.href = promotionsData.product_link || "/"}
           >
-            Shop now
+            Shop Now
             <ArrowRight />
           </motion.button>
         </div>

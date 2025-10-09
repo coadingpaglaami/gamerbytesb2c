@@ -122,12 +122,12 @@ export default function ChatbotTraining() {
       setConversionRate(data.conversation_rate || 0);
 
       // Set pagination info
-      if (data.total_conversations) {
-        setTotalPages(Math.ceil(data.total_conversations / 10) || 1);
+      if (data.total_training_data) {
+        setTotalPages(Math.ceil(data.total_training_data / 10) || 1);
       }
 
-      // Transform all_chat_history to conversations format
-      const formattedConversations = (data.all_chat_history || []).map(
+      // Transform all_training_data to conversations format
+      const formattedConversations = (data.all_training_data || []).map(
         (chat) => ({
           id: chat.id,
           user: chat.query || "Data missing",

@@ -1279,6 +1279,8 @@ export default function ShoppingCart() {
   const handleProceedToPayment = () => {
     if (selectedAddress) {
       setView("payment");
+    }else{
+      showMessage("error", "Please select address first")
     }
   };
 
@@ -1287,7 +1289,11 @@ export default function ShoppingCart() {
   };
 
   if (orderStatusLoading) {
-    return <Loader />;
+    return(
+      <div className="min-h-screen">
+         <Loader />
+      </div>
+    )
   }
 
   // Render functions for different views
@@ -1570,7 +1576,7 @@ export default function ShoppingCart() {
                   $
                   {isBuyNow
                     ? promoData
-                      ? promoData.final_amount
+                      ? parseFloat(promoData.final_amount).toFixed(2)
                       : buyNowProductDetails
                       ? (
                           buyNowProductDetails.discounted_price * buyNowQuantity
@@ -1879,7 +1885,6 @@ export default function ShoppingCart() {
             <button
               className="btn !w-full mt-4"
               onClick={handleProceedToPayment}
-              disabled={!selectedAddress}
             >
               Proceed to Payment
             </button>

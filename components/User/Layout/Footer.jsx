@@ -18,24 +18,41 @@ import {
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { BASE_API_URL } from "@/utils/static";
+import { getTokens } from "@/utils/cookies";
 
 export default function Footer() {
   const [messageModalOpen, setMessageModalOpen] = useState(false);
   const [messageSent, setMessageSent] = useState(false);
   const [message, setMessage] = useState({
-    name: "",
-    email: "",
     content: "",
   });
 
   async function sendMessage(e) {
     e.preventDefault();
-    setMessageSent(true);
-    setMessage({
-      name: "",
-      email: "",
-      content: "",
-    });
+    try {
+      setMessageSent(true);
+
+      const res = await fetch(BASE_API_URL + "api/user/message/send/", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + getTokens().access_token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ content: message.content })
+      })
+
+      const data = await res.json()
+
+      if (res.ok) {
+        setMessageSent(true)
+      } else {
+        showMessage("error", "something went wrong")
+      }
+    } catch (error) {
+      showMessage("error", "something went wrong")
+
+    }
   }
   return (
     <motion.footer
@@ -64,87 +81,87 @@ export default function Footer() {
             <div className="pt-2">
               <h4 className="mb-3 font-bold">Follow Us</h4>
               <div className="flex space-x-4">
-  {[
-    { Icon: Facebook, url: "https://www.facebook.com/" },
-    { Icon: Instagram, url: "https://www.instagram.com/" },
-    { Icon: Youtube, url: "https://www.youtube.com/" },
-    { Icon: Twitter, url: "https://twitter.com/" },
-    { Icon: Linkedin, url: "https://www.linkedin.com/" }
-  ].map((social, index) => (
-    <motion.a
-      key={index}
-      href={social.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="hover:text-white transition-colors"
-      whileHover={{ y: -3, scale: 1.1 }}
-      transition={{
-        type: "spring",
-        stiffness: 400,
-        damping: 10,
-      }}
-    >
-      <social.Icon size={20} />
-    </motion.a>
-  ))}
-</div>
+                {[
+                  { Icon: Facebook, url: "https://www.facebook.com/" },
+                  { Icon: Instagram, url: "https://www.instagram.com/" },
+                  { Icon: Youtube, url: "https://www.youtube.com/" },
+                  { Icon: Twitter, url: "https://twitter.com/" },
+                  { Icon: Linkedin, url: "https://www.linkedin.com/" }
+                ].map((social, index) => (
+                  <motion.a
+                    key={index}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-white transition-colors"
+                    whileHover={{ y: -3, scale: 1.1 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 400,
+                      damping: 10,
+                    }}
+                  >
+                    <social.Icon size={20} />
+                  </motion.a>
+                ))}
+              </div>
             </div>
           </motion.div>
 
           {/* Middle Column - Customer Support */}
           <div className="mx-auto">
-          <motion.div
-            className="space-y-4"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <h4 className="text-lg font-semibold">Customer Support</h4>
-            <ul className="space-y-2">
-              <motion.li whileHover={{ x: 5 }}>
-                <Link
-                  href="/order-tracking"
-                  className="hover:text-white transition-colors"
-                >
-                  Track Your Order
-                </Link>
-              </motion.li>
-              <motion.li whileHover={{ x: 5 }}>
-                <Link
-                  href="/order-history"
-                  className="hover:text-white transition-colors"
-                >
-                  Order History
-                </Link>
-              </motion.li>
-              <motion.li whileHover={{ x: 5 }}>
-                <button
-                  onClick={() => setMessageModalOpen(true)}
-                  className="hover:text-white transition-colors"
-                >
-                  Help Center
-                </button>
-              </motion.li>
-            </ul>
-            <div className="pt-2">
-              <h4 className="mb-2 font-bold">Contact Us</h4>
-              <ul className="space-y-1">
-                <li><a
-          href="mailto:romer@aidistribution.com"
-          className="hover:underline"
-        >
-          romer@aidistribution.com
-        </a></li>
-                <li>
-                   <a href="tel:+13157670368" className="hover:underline">
-          +1 (315) 767-0368
-        </a>
-                </li>
-                <li>Office Hours: Mon-Fri, 9am-5pm EST</li>
+            <motion.div
+              className="space-y-4"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+            >
+              <h4 className="text-lg font-semibold">Customer Support</h4>
+              <ul className="space-y-2">
+                <motion.li whileHover={{ x: 5 }}>
+                  <Link
+                    href="/order-tracking"
+                    className="hover:text-white transition-colors"
+                  >
+                    Track Your Order
+                  </Link>
+                </motion.li>
+                <motion.li whileHover={{ x: 5 }}>
+                  <Link
+                    href="/order-history"
+                    className="hover:text-white transition-colors"
+                  >
+                    Order History
+                  </Link>
+                </motion.li>
+                <motion.li whileHover={{ x: 5 }}>
+                  <button
+                    onClick={() => setMessageModalOpen(true)}
+                    className="hover:text-white transition-colors"
+                  >
+                    Help Center
+                  </button>
+                </motion.li>
               </ul>
-            </div>
-          </motion.div>
+              <div className="pt-2">
+                <h4 className="mb-2 font-bold">Contact Us</h4>
+                <ul className="space-y-1">
+                  <li><a
+                    href="mailto:romer@aidistribution.com"
+                    className="hover:underline"
+                  >
+                    romer@aidistribution.com
+                  </a></li>
+                  <li>
+                    <a href="tel:+13157670368" className="hover:underline">
+                      +1 (315) 767-0368
+                    </a>
+                  </li>
+                  <li>Office Hours: Mon-Fri, 9am-5pm EST</li>
+                </ul>
+              </div>
+            </motion.div>
           </div>
 
           {/* Right Column - AI Platform */}
@@ -161,7 +178,7 @@ export default function Footer() {
               solutions.
             </p>
             <motion.button
-              onClick={()=>{
+              onClick={() => {
                 window.location.href = "https://example.com"
               }}
               className="flex items-center font-bold bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors"
@@ -233,7 +250,7 @@ export default function Footer() {
                   />
                 </div>
                 <form onSubmit={sendMessage} className="grid gap-4">
-                  <label>
+                  {/* <label>
                     <p className="!text-sm mb-2">Your name</p>
                     <input
                       type="text"
@@ -246,13 +263,19 @@ export default function Footer() {
                       type="text"
                       className="p-3 rounded-lg border border-primary w-full"
                     />
-                  </label>
+                  </label> */}
                   <label>
                     <p className="!text-sm mb-2">Your message</p>
                     <textarea
                       type="text"
                       placeholder="Tell us about your needs..."
                       rows={6}
+                      onChange={(e) => {
+                        setMessage((prev) => ({
+                          ...prev,  // Spread the previous state to keep other properties
+                          content: e.target.value,  // Update the 'content' property
+                        }));
+                      }}
                       className="p-3 rounded-lg border placeholder:text-xs border-primary w-full"
                     />
                   </label>

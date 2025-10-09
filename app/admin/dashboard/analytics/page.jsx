@@ -4,6 +4,7 @@ import { FiArrowUpRight, FiUsers, FiShoppingBag, FiGlobe } from 'react-icons/fi'
 import { Bar, Pie } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement } from 'chart.js';
 import { getTokens } from '@/utils/cookies';
+import { BASE_API_URL } from '@/utils/static';
  
 // Register ChartJS components
 ChartJS.register(
@@ -26,7 +27,7 @@ const AnalyticsDashboard = () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `https://px6r97t4-8000.inc1.devtunnels.ms/b2c/api/dashboard/analytics/?filter=${filter}`,
+        `${BASE_API_URL}api/dashboard/analytics/?filter=${filter}`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,

@@ -21,7 +21,7 @@ const OrderManagement = () => {
   const [orderToEdit, setOrderToEdit] = useState(null);
   const [newStatus, setNewStatus] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
-  const {shoeMessage} = useAdminNotification()
+  const {showMessage} = useAdminNotification()
   const token = getTokens().access_token;
   const itemsPerPage = 10;
 
@@ -41,7 +41,8 @@ const OrderManagement = () => {
     setError(null);
 
     try {
-      let url = `${BASE_API_URL}api/orders/?page=${page}`;
+      // let url = `${BASE_API_URL}api/orders/?page=${page}`;
+      let url = `${BASE_API_URL}api/admin/orders/status/?page=${page}`;
 
       // Add search query parameter
       if (search) {
@@ -174,7 +175,7 @@ const OrderManagement = () => {
           setShowEditModal(false);
           setOrderToEdit(null);
           setNewStatus('');
-          shoeMessage("success", "Order status updated successfully");
+          showMessage("success", "Order status updated successfully");
         } else {
           throw new Error('Failed to update order status');
         }
@@ -196,7 +197,7 @@ const OrderManagement = () => {
   const confirmDelete = async () => {
     if (orderToDelete) {
       try {
-        const response = await fetch(`${BASE_API_URL}api/orders/${orderToDelete}/`, {
+        const response = await fetch(`${BASE_API_URL}api/admin/orders/${orderToDelete}/delete/`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -280,8 +281,6 @@ const OrderManagement = () => {
             <option value="Pending">Pending</option>
             <option value="Processing">Processing</option>
             <option value="Rejected">Rejected</option>
-            <option value="Cancelled">Cancelled</option>
-            <option value="Completed">Completed</option>
           </select>
         </div>
       </div>
@@ -455,8 +454,6 @@ const OrderManagement = () => {
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
                 <option value="delivered">Delivered</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>

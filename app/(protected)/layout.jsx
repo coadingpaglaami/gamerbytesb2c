@@ -17,8 +17,14 @@ export const metadata = {
 
 //global css import
 import "../globals.css";
+import { checkAuth } from '@/utils/cookie-server';
+import { redirect } from 'next/navigation';
 
-export default function layout({ children }) {
+export default async function layout({ children }) {
+    const userLoggedIn = await checkAuth()
+    if(!userLoggedIn){
+        redirect('/login')
+    }
     return (
         <div
             className={`${jetbrains_mono.variable} antialiased mx-auto`}

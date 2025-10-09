@@ -588,6 +588,11 @@ const OrderTrackingPage = () => {
                   </motion.div>
                 ))}
 
+
+                {
+                  console.log("order:",order)
+                }
+
                 <motion.div
                   className="flex justify-between font-bold text-base pt-3 mt-3 border-t border-gray-500"
                   initial={{ opacity: 0, scale: 0.95 }}
@@ -596,7 +601,7 @@ const OrderTrackingPage = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <span>Total</span>
-                  <span>${parseFloat(order.total_amount).toFixed(2)}</span>
+                  <span>${parseFloat(order.summary.subtotal).toFixed(2)}</span>
                 </motion.div>
               </motion.div>
             </motion.div>

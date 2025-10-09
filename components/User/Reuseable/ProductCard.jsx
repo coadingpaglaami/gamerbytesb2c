@@ -1,6 +1,6 @@
 import { Clock, Heart, Star } from "lucide-react";
 import Link from "next/link";
-import { motion } from 'framer-motion';
+import { calcGeneratorDuration, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { getTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
@@ -16,6 +16,8 @@ export const ProductCard = ({ product, imageId }) => {
 
   const [localProduct, setLocalProduct] = useState(product); // Add local state
   const { showMessage, getCartItems } = useUserNotification();
+
+
 
   // Update local state when prop changes
   useEffect(() => {
@@ -217,58 +219,90 @@ export const ProductCard = ({ product, imageId }) => {
             <span className="text-xs text-gray-300">({product.totalRatings})</span>
           </div> */}
 
-          <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
-            {product.description}
-          </p>
+         <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
+  {product.description}
+</p>
 
-          <div className="flex items-end justify-between mb-4 mt-auto">
-            <div>
-              <span className="text-lg font-bold text-white">
-                ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
-              </span>
-              {product.originalPrice && (
-                <span className="ml-2 text-sm text-gray-300 line-through">
-                  ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
-                </span>
-              )}
-            </div>
-          </div>
-        </Link>
+<div className="flex items-end justify-between mb-4 mt-auto">
+  <div>
+    <span className="text-lg font-bold text-white">
+      ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
+    </span>
+    {product.originalPrice && (
+      <span className="ml-2 text-sm text-gray-300 line-through">
+        ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
+      </span>
+    )}
+  </div>
+  
+  {/* Improved Available Stock Design */}
+  <div className="flex items-center gap-1.5">
+    <span className="text-xs text-gray-400">Stock:</span>
+    <span className={`text-sm font-semibold px-2 py-0.5 rounded ${
+      product.availableStock > 10 
+        ? 'bg-green-500/20 text-green-400' 
+        : product.availableStock > 0 
+        ? 'bg-yellow-500/20 text-yellow-400' 
+        : 'bg-red-500/20 text-red-400'
+    }`}>
+      {product.availableStock > 0 ? product.availableStock : 'Out'}
+    </span>
+  </div>
+</div>
+</Link>
 
-        <div className="flex flex-col sm:flex-row gap-2 mt-auto">
-          <Link
-            href={`/cart?product_id=${product.id.toString()}&buy_now=true`}
-            disabled={isBuyingNow}
-            className="btn !w-full sm:w-1/2 py-2 text-center text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            whileHover={{ scale: isBuyingNow ? 1 : 1.05 }}
-            whileTap={{ scale: isBuyingNow ? 1 : 0.95 }}
-          >
-            {isBuyingNow ? (
-              <div className="flex items-center justify-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Processing...
-              </div>
-            ) : (
-              'Buy Now'
-            )}
-          </Link>
-          <motion.button
-            onClick={addToCart}
-            disabled={isAddingToCart}
-            className="btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            whileHover={{ scale: isAddingToCart ? 1 : 1.05 }}
-            whileTap={{ scale: isAddingToCart ? 1 : 0.95 }}
-          >
-            {isAddingToCart ? (
-              <div className="flex items-center justify-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Adding...
-              </div>
-            ) : (
-              'Add Cart'
-            )}
-          </motion.button>
-        </div>
+<div className="flex flex-col sm:flex-row gap-2 mt-auto">
+  <Link
+    href={product.availableStock > 0 ? `/cart?product_id=${product.id.toString()}&buy_now=true` : '#'}
+    onClick={(e) => {
+      if (product.availableStock === 0) {
+        e.preventDefault();
+        showMessage?.('error', 'Product is out of stock');
+      }
+    }}
+    className={`btn !w-full sm:w-1/2 py-2 text-center text-sm font-medium ${
+      product.availableStock === 0 || isBuyingNow 
+        ? 'opacity-50 cursor-not-allowed pointer-events-none' 
+        : ''
+    }`}
+    whileHover={{ scale: (isBuyingNow || product.availableStock === 0) ? 1 : 1.05 }}
+    whileTap={{ scale: (isBuyingNow || product.availableStock === 0) ? 1 : 0.95 }}
+  >
+    {product.availableStock === 0 ? (
+      'No stock'
+    ) : isBuyingNow ? (
+      <div className="flex items-center justify-center">
+        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+        Processing...
+      </div>
+    ) : (
+      'Buy Now'
+    )}
+  </Link>
+  
+  <motion.button
+    onClick={addToCart}
+    disabled={isAddingToCart || product.availableStock === 0}
+    className={`btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium ${
+      (isAddingToCart || product.availableStock === 0) 
+        ? 'opacity-50 cursor-not-allowed' 
+        : ''
+    }`}
+    whileHover={{ scale: (isAddingToCart || product.availableStock === 0) ? 1 : 1.05 }}
+    whileTap={{ scale: (isAddingToCart || product.availableStock === 0) ? 1 : 0.95 }}
+  >
+    {product.availableStock === 0 ? (
+      'No stock'
+    ) : isAddingToCart ? (
+      <div className="flex items-center justify-center">
+        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+        Adding...
+      </div>
+    ) : (
+      'Add to Cart'
+    )}
+  </motion.button>
+</div>
       </div>
     </motion.div>
   );

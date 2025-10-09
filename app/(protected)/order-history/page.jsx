@@ -32,7 +32,7 @@ const OrderTrackingPage = () => {
     useEffect(() => {
         const fetchOrders = async () => {
             try {
-                const response = await fetch(BASE_API_URL + 'api/orders/', {
+                const response = await fetch(BASE_API_URL + 'api/orders/history/', {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
@@ -125,7 +125,7 @@ const OrderTrackingPage = () => {
                 >
                     Order History
                 </motion.h3>
-                <motion.a
+                {/* <motion.a
                     href="#"
                     className="flex items-center text-primary hover:text-primary-dark transition text-sm"
                     initial={{ opacity: 0, x: 20 }}
@@ -135,7 +135,7 @@ const OrderTrackingPage = () => {
                 >
                     <FiHelpCircle className="mr-2" size={16} />
                     Help and Support
-                </motion.a>
+                </motion.a> */}
             </motion.div>
 
             {/* Filters and Search */}
@@ -155,6 +155,7 @@ const OrderTrackingPage = () => {
                         { key: "all", label: "All", bgClass: "bg-primary" },
                         { key: "delivered", label: "Delivered", bgClass: "bg-green-600" },
                         { key: "pending", label: "Pending", bgClass: "bg-yellow-600" },
+                        { key: "processing", label: "Processing", bgClass: "bg-blue-600" },
                         { key: "returned", label: "Returned", bgClass: "bg-red-600" }
                     ].map((filter, index) => (
                         <motion.button
@@ -199,7 +200,7 @@ const OrderTrackingPage = () => {
                         />
                     </div>
 
-                    <div className="relative">
+                    {/* <div className="relative">
                         <motion.button
                             onClick={() => setShowDatePicker(!showDatePicker)}
                             className="flex items-center px-4 py-2 text-sm bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition"
@@ -243,7 +244,7 @@ const OrderTrackingPage = () => {
                                 </motion.div>
                             )}
                         </AnimatePresence>
-                    </div>
+                    </div> */}
                 </motion.div>
             </motion.div>
 
