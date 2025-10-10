@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { BASE_API_URL } from "@/utils/static";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, EyeOff } from "lucide-react";
 
 
 export default function SignupPage() {
@@ -19,6 +20,8 @@ export default function SignupPage() {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -35,7 +38,28 @@ export default function SignupPage() {
       });
     }
   };
+  // const handleChange = (e) => {
+  //   const { name, value } = e.target;
 
+  //   // Allow only letters (a-z, A-Z)
+  //   const onlyLetters = /^[A-Za-z]*$/;
+
+  //   if (onlyLetters.test(value)) {
+  //     setFormData((prev) => ({
+  //       ...prev,
+  //       [name]: value,
+  //     }));
+
+  //     // Clear error when user types valid input
+  //     if (errors[name]) {
+  //       setErrors((prev) => {
+  //         const newErrors = { ...prev };
+  //         delete newErrors[name];
+  //         return newErrors;
+  //       });
+  //     }
+  //   }
+  // };
   const handleSubmit = async (e) => {
 
     e.preventDefault();
@@ -46,10 +70,16 @@ export default function SignupPage() {
     if (!formData.name) {
       newErrors.name = ["Name is required"];
     }
+    else if (!/^[A-Za-z\s]+$/.test(formData.name)) {
+      newErrors.name = ["Name can only contain letters (A–Z or a–z) and spaces"];
+    }
+    else if (formData.name.length >= 50) {
+      newErrors.name = ["Name has to be in 50 characters"]
+    }
 
     if (!formData.email) {
       newErrors.email = ["Email is required"];
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(formData.email)) {
       newErrors.email = ["Email is invalid"];
     }
 
@@ -57,6 +87,8 @@ export default function SignupPage() {
       newErrors.password = ["Password is required"];
     } else if (formData.password.length < 8) {
       newErrors.password = ["Password must be at least 8 characters"];
+    } else if (!/[A-Za-z]/.test(formData.password) || !/[0-9]/.test(formData.password)) {
+      newErrors.password = ["Password must be a mix of letters and numbers"];
     }
 
     if (formData.password !== formData.confirm_password) {
@@ -94,8 +126,9 @@ export default function SignupPage() {
         // Handle API validation errors
         if (data.email && Array.isArray(data.email)) {
           // Handle email-specific error like "user with this email already exists"
-          setErrors(data);
+          setErrors(data.email);
         } else if (data.errors) {
+
           // Handle other field validation errors
           setErrors(data.errors);
         } else {
@@ -129,7 +162,7 @@ export default function SignupPage() {
         method: "GET",
       });
       const data = await res.json(); // Make sure to parse JSON
-  
+
       if (data.auth_url) {
         // Redirect the browser to Google OAuth URL
         window.location.href = data.auth_url;
@@ -199,17 +232,47 @@ export default function SignupPage() {
             >
               {field.label}
             </motion.p>
-            <motion.input
-              type={field.type}
-              name={field.name}
-              value={formData[field.name]}
-              onChange={handleChange}
-              className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors[field.name] ? "border border-red-500" : ""
-                }`}
-              placeholder={field.placeholder}
-              whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
-              transition={{ type: "spring", stiffness: 300 }}
-            />
+            <div className="relative">
+              <motion.input
+                type={
+                  field.name === "password"
+                    ? (showPassword ? "text" : "password")
+                    : field.name === "confirm_password"
+                      ? (showConfirmPassword ? "text" : "password")
+                      : field.type
+                }
+                name={field.name}
+                value={formData[field.name]}
+                onChange={handleChange}
+                className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors[field.name] ? "border border-red-500" : ""
+                  }`}
+                placeholder={field.placeholder}
+                whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
+                transition={{ type: "spring", stiffness: 300 }}
+              />
+
+              {(field.name === "password" || field.name === "confirm_password") && (
+                <motion.button
+                  type="button"
+                  className="absolute inset-y-0 right-4 flex items-center text-gray-500"
+                  onClick={() =>
+                    field.name === "password"
+                      ? setShowPassword(!showPassword)
+                      : setShowConfirmPassword(!showConfirmPassword)
+                  }
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  {field.name === "password" ? (
+                    showPassword ? <EyeOff size={20} /> : <Eye size={20} />
+                  ) : showConfirmPassword ? (
+                    <EyeOff size={20} />
+                  ) : (
+                    <Eye size={20} />
+                  )}
+                </motion.button>
+              )}
+            </div>
             <AnimatePresence>
               {errors[field.name] && (
                 <motion.p

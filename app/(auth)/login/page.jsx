@@ -8,6 +8,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import React, { useState } from "react";
 import { BASE_API_URL } from "@/utils/static";
 import { useUserNotification } from "@/context/UserNotificationContext";
+import { Eye, EyeOff } from 'lucide-react';
+
+
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +24,7 @@ export default function LoginPage() {
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -46,7 +50,7 @@ export default function LoginPage() {
 
     if (!formData.email) {
       newErrors.email = ["Email is required"];
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(formData.email)) {
       newErrors.email = ["Email is invalid"];
     }
 
@@ -118,23 +122,23 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = async () => {
-  try {
-    const res = await fetch(`${BASE_API_URL}api/google/login/`, {
-      method: "GET",
-    });
-    const data = await res.json(); // Make sure to parse JSON
+    try {
+      const res = await fetch(`${BASE_API_URL}api/google/login/`, {
+        method: "GET",
+      });
+      const data = await res.json(); // Make sure to parse JSON
 
-    if (data.auth_url) {
-      // Redirect the browser to Google OAuth URL
-      window.location.href = data.auth_url;
-    } else {
-      showMessage("Something went wrong!", "error");
+      if (data.auth_url) {
+        // Redirect the browser to Google OAuth URL
+        window.location.href = data.auth_url;
+      } else {
+        showMessage("Something went wrong!", "error");
+      }
+    } catch (error) {
+      console.error(error.message);
+      showMessage("Network error. Please try again.", "error");
     }
-  } catch (error) {
-    console.error(error.message);
-    showMessage("Network error. Please try again.", "error");
-  }
-};
+  };
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -231,9 +235,8 @@ export default function LoginPage() {
             name="email"
             value={formData.email}
             onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-              errors.email ? "border border-red-500" : ""
-            }`}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.email ? "border border-red-500" : ""
+              }`}
             placeholder="Enter your email..."
             whileFocus={{
               scale: 1.02,
@@ -269,21 +272,30 @@ export default function LoginPage() {
           >
             Password
           </motion.p>
-          <motion.input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-              errors.password ? "border border-red-500" : ""
-            }`}
-            placeholder="********"
-            whileFocus={{
-              scale: 1.02,
-              boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
-            }}
-            transition={{ type: "spring", stiffness: 300 }}
-          />
+          <div className="relative w-full">
+            <motion.input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              className={`bg-white p-5 rounded-lg w-full text-black pr-12 focus:outline-none focus:border-none ${errors.password ? "border border-red-500" : ""
+                }`}
+              placeholder="********"
+              whileFocus={{
+                scale: 1.02,
+                boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
+              }}
+              transition={{ type: "spring", stiffness: 300 }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-600"
+            >
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
           <AnimatePresence>
             {errors.password && (
               <motion.p
