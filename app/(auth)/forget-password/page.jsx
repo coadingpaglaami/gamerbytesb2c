@@ -82,7 +82,7 @@ export default function page() {
     }
   };
 
-  const updatePassword = async (email, newPassword, confirmPassword) => {
+  const updatePassword = async (email,otp, newPassword, confirmPassword) => {
     setIsLoading(true);
     setError('');
     try {
@@ -185,12 +185,12 @@ export default function page() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long");
       return;
     }
 
-    const success = await updatePassword(email, password, confirmPassword);
+    const success = await updatePassword(otp,email, password, confirmPassword);
     if (success) {
       setStep('success');
       setError('');
