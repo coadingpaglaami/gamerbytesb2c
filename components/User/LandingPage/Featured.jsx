@@ -43,12 +43,12 @@ export default function Featured() {
       const data = await response.json();
       
       // Check if there are no more products
-      if (!data || data.length === 0) {
+      if (!data || data.results.length === 0) {
         setHasMore(false);
         return;
       }
 
-      const transformedProducts = data.map((product, index) => ({
+      const transformedProducts = data.results.map((product, index) => ({
         id: product.id,
         name: product.title,
         image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
