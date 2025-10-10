@@ -277,7 +277,7 @@ const CustomerManagement = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {customer.contact_email || 'N/A'}
+                      {customer.email || 'N/A'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {customer.phone_number || 'N/A'}
