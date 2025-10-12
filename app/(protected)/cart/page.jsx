@@ -229,7 +229,7 @@ const useCart = () => {
     );
     const totalPrice = cartData.reduce(
       (sum, item) =>
-        sum + (item.discounted_price || item.price || 0) * (item.quantity || 0),
+        sum + (item.discounted_price || item.price || item.final_price || 0) * (item.quantity || 0),
       0
     );
 
