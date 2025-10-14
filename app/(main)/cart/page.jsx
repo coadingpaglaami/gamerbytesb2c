@@ -454,9 +454,8 @@ const AddressCard = ({
 }) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${
-        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
-      }`}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+        }`}
       onClick={() => {
         console.log(address);
         onSelect(address);
@@ -472,7 +471,7 @@ const AddressCard = ({
         </div>
       </div>
       <div className="flex gap-2">
-        <button onClick={() => onDelete(address.id)} className="p-3">
+        <button onClick={() => onDelete(address.shipping_id)} className="p-3">
           <Trash2 color="red" />
         </button>
         <button onClick={() => onEdit(address)} className="p-3">
@@ -663,17 +662,15 @@ const AddressForm = ({
 const PaymentMethodCard = ({ method, isSelected, onSelect }) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${
-        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
-      }`}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+        }`}
       onClick={() => onSelect(method)}
     >
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div
-            className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-              isSelected ? "border-primary bg-primary" : "border-gray-500"
-            }`}
+            className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-gray-500"
+              }`}
           >
             {isSelected && <Check size={12} className="text-white" />}
           </div>
@@ -805,7 +802,7 @@ export default function ShoppingCart() {
 
       if (!res.ok) {
         const errorData = await res.json();
-        showMessage("error", errorData.detail || "Something went wrong");
+        showMessage("error", errorData[0] || errorData.detail || "Something went wrong");
         return;
       }
 
@@ -1069,27 +1066,94 @@ export default function ShoppingCart() {
     }
   }
 
-  const handleQuantityChange = async (id, action) => {
-    const item = cartData.find((item) => item.id === id);
-    if (!item) return;
+  const handleQuantityChange = (() => {
+    // Private variables for this function only
+    const pendingUpdates = new Map(); // itemId -> quantity
+    let debounceTimer = null;
+    const DEBOUNCE_DELAY = 500; // Reduced to 500ms for better UX
 
-    let newQuantity = item.quantity;
-    if (action === "increment") {
-      newQuantity = item.quantity + 1;
-    } else if (action === "decrement" && item.quantity > 1) {
-      newQuantity = item.quantity - 1;
-    }
+    // Batch update function
+    const batchUpdateBackend = async () => {
+      if (pendingUpdates.size === 0) return;
 
-    setPromoCode("");
-    setPromoCodeApplied(false);
-    setPromoData(null);
+      const updates = Array.from(pendingUpdates.entries());
+      pendingUpdates.clear();
 
-    try {
-      await updateCartItemQuantity(id, newQuantity);
-    } catch (err) {
-      // Error handled in hook
-    }
-  };
+      try {
+        const { access_token } = getTokens();
+
+        // Send all updates at once
+        const updatePromises = updates.map(([itemId, quantity]) =>
+          fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${access_token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ quantity }),
+          }).then((response) => {
+            if (!response.ok) {
+              throw new Error(`Failed to update item ${itemId}`);
+            }
+            return response.json();
+          })
+        );
+
+        await Promise.all(updatePromises);
+
+        // If all updates succeed, we don't need to update UI again
+        // since we already updated it optimistically
+
+      } catch (err) {
+        console.error("Error in batch update:", err);
+
+        // On error, refresh from server to sync state
+        await getCartItems();
+        setError("Failed to update cart items. Changes reverted.");
+      }
+    };
+
+    // Return the actual handler function
+    return async (id, action) => {
+      const item = cartData.find((item) => item.id === id);
+      if (!item) return;
+
+      let newQuantity = item.quantity;
+      if (action === "increment") {
+        newQuantity = item.quantity + 1;
+      } else if (action === "decrement" && item.quantity > 1) {
+        newQuantity = item.quantity - 1;
+      }
+
+      // Reset promo code state
+      setPromoCode("");
+      setPromoCodeApplied(false);
+      setPromoData(null);
+
+      // Immediate UI update (optimistic update)
+      setCartData((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.map((item) => {
+          if (item.id === id) {
+            return { ...item, quantity: newQuantity };
+          }
+          return item;
+        });
+      });
+
+      // Add to pending updates
+      pendingUpdates.set(id, newQuantity);
+
+      // Clear existing timer and set new one
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+
+      debounceTimer = setTimeout(() => {
+        batchUpdateBackend();
+      }, DEBOUNCE_DELAY);
+    };
+  })();
 
   useEffect(() => {
     const loadAddresses = async () => {
@@ -1141,13 +1205,13 @@ export default function ShoppingCart() {
   const currentSelectedItems = isBuyNow
     ? buyNowProductDetails
       ? [
-          {
-            ...buyNowProductDetails,
-            quantity: buyNowQuantity,
-            price: buyNowProductDetails.discounted_price,
-            total_price: buyNowProductDetails.discounted_price * buyNowQuantity,
-          },
-        ]
+        {
+          ...buyNowProductDetails,
+          quantity: buyNowQuantity,
+          price: buyNowProductDetails.discounted_price,
+          total_price: buyNowProductDetails.discounted_price * buyNowQuantity,
+        },
+      ]
       : []
     : localCartData.filter((item) => selectedItems.includes(item.id));
   // Update these calculations to handle both buy-now and regular cart with coupons
@@ -1156,15 +1220,15 @@ export default function ShoppingCart() {
       ? buyNowProductDetails.discounted_price * buyNowQuantity
       : 0
     : currentSelectedItems.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-      );
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
 
   // Calculate discount amount and final total based on promo data
   const discountAmount = promoData
     ? isBuyNow
       ? parseFloat(promoData.total_amount || subtotal) -
-        parseFloat(promoData.final_amount || subtotal)
+      parseFloat(promoData.final_amount || subtotal)
       : parseFloat(promoData.total_amount) - parseFloat(promoData.final_amount)
     : 0;
 
@@ -1189,40 +1253,233 @@ export default function ShoppingCart() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [view]);
 
+  // Helper validation functions
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const isValidPhoneNumber = (phone) => {
+    // Basic phone validation - adjust regex based on your requirements
+    const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
   const handleSaveAddress = async (
     addressData,
     isEdit = false,
     addressId = null
   ) => {
     try {
+
+      const fieldValidations = [
+        {
+          field: 'fullName',
+          value: addressData.fullName,
+          message: 'Please enter your full name',
+          validate: (val) => {
+            const name = val?.trim() || '';
+            return name.length >= 2 &&
+              name.length <= 100 &&
+              /^[a-zA-Z\s\-'.]+$/.test(name) && // Allows letters, spaces, hyphens, apostrophes
+              name.split(' ').filter(part => part.length > 0).length >= 2; // At least two name parts
+          },
+          customMessage: (val) => {
+            const name = val?.trim() || '';
+            if (name.length < 2) return 'Full name must be at least 2 characters long';
+            if (name.length > 100) return 'Full name cannot exceed 100 characters';
+            if (!/^[a-zA-Z\s\-'.]+$/.test(name)) return 'Full name can only contain letters, spaces, hyphens, and apostrophes';
+            if (name.split(' ').filter(part => part.length > 0).length < 2) return 'Please enter both first and last name';
+            return 'Please enter your full name';
+          }
+        },
+        {
+          field: 'phoneNumber',
+          value: addressData.phoneNumber,
+          message: 'Please enter a valid phone number',
+          validate: (val) => {
+            const phone = val?.trim() || '';
+            const cleaned = phone.replace(/\D/g, ''); // Remove non-digits
+            return cleaned.length >= 10 &&
+              cleaned.length <= 15 &&
+              isValidPhoneNumber(phone);
+          },
+          customMessage: (val) => {
+            const phone = val?.trim() || '';
+            const cleaned = phone.replace(/\D/g, '');
+            if (cleaned.length < 10) return 'Phone number must be at least 10 digits';
+            if (cleaned.length > 15) return 'Phone number cannot exceed 15 digits';
+            if (!isValidPhoneNumber(phone)) return 'Please enter a valid phone number format';
+            return 'Please enter a valid phone number';
+          }
+        },
+        {
+          field: 'city',
+          value: addressData.city,
+          message: 'Please select a city',
+          validate: (val) => {
+            const city = val?.trim() || '';
+            return city.length >= 2 &&
+              city.length <= 50 &&
+              /^[a-zA-Z\s\-']+$/.test(city);
+          },
+          customMessage: (val) => {
+            const city = val?.trim() || '';
+            if (!city) return 'Please select a city';
+            if (city.length < 2) return 'City name must be at least 2 characters long';
+            if (city.length > 50) return 'City name cannot exceed 50 characters';
+            if (!/^[a-zA-Z\s\-']+$/.test(city)) return 'City name can only contain letters, spaces, and hyphens';
+            return 'Please select a city';
+          }
+        },
+        {
+          field: 'streetAddress',
+          value: addressData.streetAddress,
+          message: 'Please enter your street address',
+          validate: (val) => {
+            const address = val?.trim() || '';
+            return address.length >= 5 &&
+              address.length <= 200 &&
+              /^[a-zA-Z0-9\s\-\#\.\,]+$/.test(address);
+          },
+          customMessage: (val) => {
+            const address = val?.trim() || '';
+            if (address.length < 5) return 'Street address must be at least 5 characters long';
+            if (address.length > 200) return 'Street address cannot exceed 200 characters';
+            if (!/^[a-zA-Z0-9\s\-\#\.\,]+$/.test(address)) return 'Street address contains invalid characters';
+            return 'Please enter your street address';
+          }
+        },
+        {
+          field: 'zipCode',
+          value: addressData.zipCode,
+          message: 'Please enter a valid zip code',
+          validate: (val) => {
+            const zipCode = val?.trim() || '';
+            return zipCode.length >= 3 &&
+              zipCode.length <= 10 &&
+              /^[a-zA-Z0-9\-\s]+$/.test(zipCode);
+          },
+          customMessage: (val) => {
+            const zipCode = val?.trim() || '';
+            if (zipCode.length < 3) return 'Zip code must be at least 3 characters long';
+            if (zipCode.length > 10) return 'Zip code cannot exceed 10 characters';
+            if (!/^[a-zA-Z0-9\-\s]+$/.test(zipCode)) return 'Zip code can only contain letters, numbers, and hyphens';
+            return 'Please enter a valid zip code';
+          }
+        },
+        {
+          field: 'apartment',
+          value: addressData.apartment,
+          message: 'Please enter apartment/suite number',
+          validate: (val) => {
+            const apartment = val?.trim() || '';
+            return apartment.length >= 1 && // Reduced minimum length
+              apartment.length <= 20 &&
+              /^[a-zA-Z0-9\-\#\s]+$/.test(apartment);
+          },
+          customMessage: (val) => {
+            const apartment = val?.trim() || '';
+            if (!apartment) return 'Please enter apartment/suite number';
+            if (apartment.length > 20) return 'Apartment number cannot exceed 20 characters';
+            if (!/^[a-zA-Z0-9\-\#\s]+$/.test(apartment)) return 'Apartment number contains invalid characters';
+            return 'Please enter apartment/suite number';
+          },
+          optional: true // Mark as optional if not always required
+        },
+        {
+          field: 'floor',
+          value: addressData.floor,
+          message: 'Please enter floor number',
+          validate: (val) => {
+            const floor = val?.trim() || '';
+            if (!floor) return true; // Optional field
+            return floor.length >= 1 &&
+              floor.length <= 10 &&
+              /^[a-zA-Z0-9\-\s]+$/.test(floor);
+          },
+          customMessage: (val) => {
+            const floor = val?.trim() || '';
+            if (floor.length > 10) return 'Floor number cannot exceed 10 characters';
+            if (!/^[a-zA-Z0-9\-\s]+$/.test(floor)) return 'Floor number contains invalid characters';
+            return 'Please enter floor number';
+          },
+          optional: true // Mark as optional
+        }
+      ];
+
+      // Check each field individually and show specific error
+      for (const validation of fieldValidations) {
+        // Skip validation if field is optional and empty
+        if (validation.optional && (!validation.value || validation.value.trim() === '')) {
+          continue;
+        }
+
+        if (!validation.validate(validation.value)) {
+          const errorMessage = validation.customMessage ? validation.customMessage(validation.value) : validation.message;
+          showMessage("error", errorMessage);
+          return;
+        }
+      }
+
+      // Validate email if provided
+      if (addressData.email && !isValidEmail(addressData.email)) {
+        showMessage("error", "Please enter a valid email address");
+        return;
+      }
+
+      // For edit operations, validate addressId
+      if (isEdit && !addressId) {
+        showMessage("error", "Address ID is required for editing");
+        return;
+      }
+
+      // Prepare clean data
+      const cleanAddressData = {
+        fullName: addressData.fullName.trim(),
+        phoneNumber: addressData.phoneNumber.trim(),
+        email: addressData.email?.trim() || '',
+        city: addressData.city.trim(),
+        streetAddress: addressData.streetAddress.trim(),
+        apartment: addressData.apartment?.trim() || null, // Use null instead of empty string
+        floor: addressData.floor?.trim() || null, // Use null instead of empty string
+        zipCode: addressData.zipCode.trim()
+      };
+
+      let result;
+
       if (isEdit && addressId) {
-        const updated = await updateShippingAddress(addressId, addressData);
-        // Update local addresses state
+        result = await updateShippingAddress(addressId, cleanAddressData);
         setAddresses((prev) =>
-          prev.map((addr) => (addr.id === addressId ? updated : addr))
+          prev.map((addr) => (addr.id === addressId ? result : addr))
         );
       } else {
-        const newAddress = await createShippingAddress(addressData);
-        // Add to local addresses state
-        setAddresses((prev) => [...prev, newAddress]);
-        setSelectedAddress(newAddress);
+        result = await createShippingAddress(cleanAddressData);
+        setAddresses((prev) => [...prev, result]);
+        setSelectedAddress(result);
       }
+
       setShowAddressForm(false);
       setShowAddressModal(false);
       setEditingAddress(null);
       showMessage("success", "Address saved successfully!");
+
     } catch (err) {
+      console.error("Save address error:", err);
       showMessage("error", err.message || "Failed to save address");
     }
   };
 
+
+
   const handleDeleteAddress = async (addressId) => {
     try {
       await deleteShippingAddress(addressId);
-      setAddresses((prev) => prev.filter((addr) => addr.id !== addressId));
-      if (selectedAddress?.id === addressId) {
+      setAddresses((prev) => prev.filter((addr) => addr.shipping_id !== addressId));
+      if (selectedAddress?.shipping_id === addressId) {
         setSelectedAddress(null);
       }
+      getShippingAddresses()
       showMessage("success", "Address deleted successfully!");
     } catch (err) {
       showMessage("error", err.message || "Failed to delete address");
@@ -1279,7 +1536,7 @@ export default function ShoppingCart() {
   const handleProceedToPayment = () => {
     if (selectedAddress) {
       setView("payment");
-    }else{
+    } else {
       showMessage("error", "Please select address first")
     }
   };
@@ -1289,9 +1546,9 @@ export default function ShoppingCart() {
   };
 
   if (orderStatusLoading) {
-    return(
+    return (
       <div className="min-h-screen">
-         <Loader />
+        <Loader />
       </div>
     )
   }
@@ -1361,9 +1618,9 @@ export default function ShoppingCart() {
                         $
                         {buyNowProductDetails
                           ? (
-                              buyNowProductDetails.discounted_price *
-                              buyNowQuantity
-                            ).toFixed(2)
+                            buyNowProductDetails.discounted_price *
+                            buyNowQuantity
+                          ).toFixed(2)
                           : "0.00"}
                       </p>
                     </div>
@@ -1471,20 +1728,20 @@ export default function ShoppingCart() {
                           <hr className="border-t border-gray-700" />
                         </div>
                       ))) || (
-                      <p className="text-center mt-5">
-                        No product found in cart
-                      </p>
-                    )}
+                        <p className="text-center mt-5">
+                          No product found in cart
+                        </p>
+                      )}
                   </>
                 )}
               </>
             )}
           </div>
 
-          <button className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
+          <Link href={'/'} className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
             <ArrowLeft size={18} />
             <p className="text-white">Continue Shopping</p>
-          </button>
+          </Link>
         </div>
 
         {/* Order Summary Section */}
@@ -1513,9 +1770,9 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? `${buyNowQuantity} item`
                     : `${currentSelectedItems.reduce(
-                        (sum, item) => sum + item.quantity,
-                        0
-                      )} items`}
+                      (sum, item) => sum + item.quantity,
+                      0
+                    )} items`}
                   )
                 </p>
                 <p className="font-semibold">
@@ -1523,8 +1780,8 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? buyNowProductDetails
                       ? (
-                          buyNowProductDetails.discounted_price * buyNowQuantity
-                        ).toFixed(2)
+                        buyNowProductDetails.discounted_price * buyNowQuantity
+                      ).toFixed(2)
                       : "0.00"
                     : subtotal.toFixed(2)}
                 </p>
@@ -1565,9 +1822,9 @@ export default function ShoppingCart() {
                     {isBuyNow
                       ? buyNowProductDetails
                         ? (
-                            buyNowProductDetails.discounted_price *
-                            buyNowQuantity
-                          ).toFixed(2)
+                          buyNowProductDetails.discounted_price *
+                          buyNowQuantity
+                        ).toFixed(2)
                         : "0.00"
                       : subtotal.toFixed(2)}
                   </p>
@@ -1578,10 +1835,10 @@ export default function ShoppingCart() {
                     ? promoData
                       ? parseFloat(promoData.final_amount).toFixed(2)
                       : buyNowProductDetails
-                      ? (
+                        ? (
                           buyNowProductDetails.discounted_price * buyNowQuantity
                         ).toFixed(2)
-                      : "0.00"
+                        : "0.00"
                     : finalTotal.toFixed(2)}
                 </p>
               </div>
@@ -1602,11 +1859,10 @@ export default function ShoppingCart() {
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Enter promo code"
                   disabled={promoCodeAppied}
-                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${
-                    promoCodeAppied
-                      ? "border-green-500 bg-green-500/5"
-                      : "border-gray-400 focus:ring-primary"
-                  }`}
+                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${promoCodeAppied
+                    ? "border-green-500 bg-green-500/5"
+                    : "border-gray-400 focus:ring-primary"
+                    }`}
                 />
                 {promoCodeAppied ? (
                   <button
@@ -1635,6 +1891,7 @@ export default function ShoppingCart() {
               disabled={isBuyNow ? false : currentSelectedItems.length === 0}
             >
               {isBuyNow ? "Proceed to Checkout" : "Proceed to Checkout"}
+              {console.log(localCartData)}
             </button>
 
             <div className="mt-4 text-xs text-center text-gray-400">
@@ -1825,8 +2082,8 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? buyNowProductDetails
                       ? (
-                          buyNowProductDetails.discounted_price * buyNowQuantity
-                        ).toFixed(2)
+                        buyNowProductDetails.discounted_price * buyNowQuantity
+                      ).toFixed(2)
                       : "0.00"
                     : subtotal.toFixed(2)}
                 </p>
@@ -1869,9 +2126,9 @@ export default function ShoppingCart() {
                     {isBuyNow
                       ? buyNowProductDetails
                         ? (
-                            buyNowProductDetails.discounted_price *
-                            buyNowQuantity
-                          ).toFixed(2)
+                          buyNowProductDetails.discounted_price *
+                          buyNowQuantity
+                        ).toFixed(2)
                         : "0.00"
                       : subtotal.toFixed(2)}
                   </p>
@@ -1967,8 +2224,8 @@ export default function ShoppingCart() {
               {orderStatusLoading
                 ? "Processing..."
                 : isBuyNow
-                ? "Complete Purchase"
-                : "Confirm Order"}
+                  ? "Complete Purchase"
+                  : "Confirm Order"}
             </button>
           </div>
         </div>
@@ -2105,10 +2362,10 @@ export default function ShoppingCart() {
               <p className="font-medium">
                 {orderStatus?.estimated_delivery
                   ? new Intl.DateTimeFormat("en-US", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    }).format(new Date(orderStatus.estimated_delivery))
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }).format(new Date(orderStatus.estimated_delivery))
                   : ""}
               </p>
             </div>
@@ -2141,7 +2398,7 @@ export default function ShoppingCart() {
                   {/* Replace `item.image` with actual image if available */}
                   <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
                     <Image
-                      src={item.product.images[0] || ""}
+                      src={item.product.images && item.product.images[0] || ""}
                       alt="product image"
                       width={400}
                       height={400}
@@ -2194,8 +2451,8 @@ export default function ShoppingCart() {
             <p className="text-lg font-bold">
               $
               {promoData
-  ? Number(promoData.final_amount).toFixed(2)
-  : total.toFixed(2)}
+                ? Number(promoData.final_amount).toFixed(2)
+                : total.toFixed(2)}
             </p>
           </div>
         </div>
@@ -2257,15 +2514,17 @@ export default function ShoppingCart() {
             </div>
 
             {showAddressForm ? (
-              <AddressForm
-                onSave={handleSaveAddress}
-                onCancel={() => {
-                  setShowAddressForm(false);
-                  setEditingAddress(null);
-                }}
-                initialData={editingAddress || {}}
-                loading={loading}
-              />
+              <>
+                <AddressForm
+                  onSave={handleSaveAddress}
+                  onCancel={() => {
+                    setShowAddressForm(false);
+                    setEditingAddress(null);
+                  }}
+                  initialData={editingAddress || {}}
+                  loading={loading}
+                />
+              </>
             ) : (
               <>
                 {addresses.length > 0 ? (
@@ -2283,6 +2542,8 @@ export default function ShoppingCart() {
                         onEdit={() => {
                           setEditingAddress(address);
                           setShowAddressForm(true);
+
+                          console.log("address edinting", showAddressForm)
                         }}
                         onDelete={handleDeleteAddress}
                       />

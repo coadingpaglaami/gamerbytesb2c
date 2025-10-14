@@ -338,93 +338,100 @@ export default function ProductManagementPage() {
     e.preventDefault();
     setLoading(true);
 
-    // Validate required fields
-    if (!productData.title || !productData.category ||
-      productData.productType !== 'limitedDeal' && (productData.price <= 0 || productData.stock < 0 || !productData.description)) {
-      showMessage("error", 'Please fill in all required fields');
-      setLoading(false);
-      return;
-    }
 
-    // Additional validation for limited deal products
-    if (productData.productType === 'limitedDeal') {
-      if (productData.dealPrice <= 0) {
-        showMessage("error", 'Deal price must be greater than 0 for limited deal products');
-        setLoading(false);
-        return;
-      }
-      if (productData.regularPriceAfterDeal <= 0) {
-        showMessage("error", 'Regular price after deal must be greater than 0');
-        setLoading(false);
-        return;
-      }
-    }
 
     try {
-      const formData = new FormData();
-      formData.append('title', productData.title);
-      formData.append('category', productData.category);
-      formData.append('price', productData.price || productData.regularPriceAfterDeal);
-      formData.append('discount', productData.discount);
-      formData.append('available_stock', productData.stock);
-      formData.append('status', productData.status);
-      formData.append('description', productData.description);
+        const formData = new FormData();
+        formData.append('title', productData.title.trim());
+        formData.append('category', productData.category);
+        formData.append('price', productData.price || productData.regularPriceAfterDeal);
+        formData.append('discount', productData.discount || 0);
+        formData.append('available_stock', productData.stock);
+        formData.append('status', productData.status);
+        formData.append('description', productData.description.trim());
 
-      // Handle colors
-      if (productData.colors.length > 0) {
-        formData.append('colors', JSON.stringify(productData.colors));
-      }
+        // Handle colors
+        if (productData.colors && productData.colors.length > 0) {
+            formData.append('colors', JSON.stringify(productData.colors));
+        }
 
-      // Handle limited deal data
-      if (productData.productType === 'limitedDeal') {
-        formData.append('limited_deal_price', productData.dealPrice);
+        // Handle limited deal data
+        if (productData.productType === 'limitedDeal') {
+            formData.append('limited_deal_price', productData.dealPrice);
+            formData.append('limited_deal_start', productData.dealStart);
+            formData.append('limited_deal_end', productData.dealEnd);
+        }
 
-        // Calculate deal start and end times
-        const now = new Date();
-        const dealEnd = new Date(now);
+        // Handle images
+        if (previewImages && previewImages.length > 0) {
+            previewImages.forEach((img) => {
+                if (img.file) {
+                    formData.append('images_upload', img.file);
+                }
+            });
+        }
 
-        formData.append('limited_deal_start', productData.dealStart);
-        formData.append('limited_deal_end', productData.dealEnd);
-      }
+        const url = isEditing
+            ? `${BASE_API_URL}api/admin/products/${editingProduct.id}/`
+            : `${BASE_API_URL}api/admin/products/`;
 
-      // Handle images
-      if (previewImages && previewImages.length > 0) {
-        previewImages.forEach((img) => {
-          if (img.file) {
-            formData.append('images_upload', img.file);
-          }
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Authorization': `Bearer ${getTokens().access_token}`
+            },
+            body: formData
         });
-      }
 
-      const url = isEditing
-        ? `${BASE_API_URL}api/admin/products/${editingProduct.id}/`
-        : `${BASE_API_URL}api/admin/products/`;
+        if (!response.ok) {
+            const errorData = await response.json();
+            
+            // Handle backend validation errors with the format res.[field_name][0]
+            if (typeof errorData === 'object' && errorData !== null) {
+                // Extract the first error message from backend response
+                const errorFields = Object.keys(errorData);
+                if (errorFields.length > 0) {
+                    const firstErrorField = errorFields[0];
+                    const errorMessage = errorData[firstErrorField]?.[0] || `Validation error for ${firstErrorField}`;
+                    
+                    // Map backend field names to user-friendly names
+                    const fieldNameMap = {
+                        'title': 'Product Title',
+                        'category': 'Category',
+                        'price': 'Price',
+                        'available_stock': 'Stock Quantity',
+                        'status': 'Status',
+                        'description': 'Description',
+                        'limited_deal_price': 'Deal Price',
+                        'regular_price_after_deal': 'Regular Price After Deal',
+                        'limited_deal_start': 'Deal Start Time',
+                        'limited_deal_end': 'Deal End Time',
+                        'images_upload': 'Product Images',
+                        'colors': 'Colors'
+                    };
+                    
+                    const friendlyFieldName = fieldNameMap[firstErrorField] || firstErrorField;
+                    const userFriendlyMessage = `${friendlyFieldName}: ${errorMessage}`;
+                    
+                    throw new Error(userFriendlyMessage);
+                }
+            }
+            
+            throw new Error(errorData.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+        }
 
-      const method = isEditing ? 'PUT' : 'POST';
-
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          'Authorization': `Bearer ${getTokens().access_token}`
-        },
-        body: formData
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
-      }
-
-      showMessage("success", `Product ${isEditing ? 'updated' : 'added'} successfully`);
-      getProducts();
-      closeBottomSheet();
+        showMessage("success", `Product ${isEditing ? 'updated' : 'added'} successfully`);
+        getProducts();
+        closeBottomSheet();
     } catch (error) {
-      console.error(`Error ${isEditing ? 'updating' : 'adding'} product:`, error);
-      showMessage("error", error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+        console.error(`Error ${isEditing ? 'updating' : 'adding'} product:`, error);
+        showMessage("error", error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
 
   // Close bottom sheet and reset form
   const closeBottomSheet = () => {

@@ -109,7 +109,7 @@ export default function Footer() {
           </motion.div>
 
           {/* Middle Column - Customer Support */}
-          <div className="mx-auto">
+          <div>
             <motion.div
               className="space-y-4"
               initial={{ opacity: 0, y: 20 }}
@@ -179,7 +179,7 @@ export default function Footer() {
             </p>
             <motion.button
               onClick={() => {
-                window.location.href = "https://example.com"
+                window.location.href = "https://gamerbytes.us"
               }}
               className="flex items-center font-bold bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors"
               whileHover={{ x: 5, scale: 1.02 }}

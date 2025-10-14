@@ -242,7 +242,7 @@ export default function page({ params }) {
   }, []);
 
   useEffect(() => {
-    setSelectedImage(product.images[0]);
+    setSelectedImage(product?.images && product?.images[0]);
   }, [product]);
 
   const handleSubmitReview = async () => {
@@ -699,8 +699,8 @@ export default function page({ params }) {
                     url: `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(
                       window.location.href
                     )}&media=${encodeURIComponent(
-                      product.images?.[0] ?
-                        (product.images[0].startsWith('http') ? product.images[0] : `${window.location.origin}${product.images[0]}`)
+                      product?.images && product?.images[0] ?
+                        (product?.images[0].startsWith('http') ? product?.images[0] : `${window.location.origin}${product.images[0]}`)
                         : ''
                     )}&description=${encodeURIComponent(
                       `${product.name} - ${product.description?.substring(0, 150) || ''}`
@@ -919,7 +919,7 @@ export default function page({ params }) {
           Adding...
         </div>
       ) 
-      : 'Add to Cart'}
+      : 'Add Cart'}
   </motion.button>
 </motion.div>
             </div>

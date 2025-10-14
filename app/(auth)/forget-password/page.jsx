@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { BASE_API_URL } from '@/utils/static';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function page() {
   const [step, setStep] = useState('email');
@@ -16,6 +17,8 @@ export default function page() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [resetPassword1, setResetPassword1] = useState(false);
+  const [resetPassword2, setResetPassword2] = useState(false);
 
   // For countdown timer
   const [counter, setCounter] = useState(0);
@@ -25,6 +28,28 @@ export default function page() {
   const sendOtp = async (email) => {
     setIsLoading(true);
     setError('');
+const newErrors = {};
+    if (email) {
+      newErrors.email = ["Email is required"];
+    } else {
+      const email = email.trim();
+      const emailErrors = [];
+
+      // Basic email format check
+      if (!/\S+@\S+\.\S+/.test(email)) {
+        emailErrors.push("Email is invalid");
+      }
+
+      // Check for special characters before @
+      const localPart = email.split('@')[0];
+      if (localPart && /[^a-zA-Z0-9._+-]/.test(localPart)) {
+        emailErrors.push("Email contains invalid characters before @");
+      }
+
+      if (emailErrors.length > 0) {
+                throw new Error("Please enter a valid email");
+      }
+    }
 
     try {
       const formData = new FormData();
@@ -37,7 +62,7 @@ export default function page() {
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to send OTP');
+        throw new Error(errorData.message || errorData.email || 'Failed to send OTP');
       }
 
       const data = await res.json();
@@ -77,35 +102,81 @@ export default function page() {
       setIsLoading(false);
     }
   };
+const updatePassword = async (email, newPassword, confirmPassword) => {
+  setIsLoading(true);
+  setError('');
 
-  const updatePassword = async (email, newPassword, confirmPassword) => {
-    setIsLoading(true);
-    setError('');
-    try {
-      const formData = new FormData();
-      formData.append('email', email);
-      formData.append('new_password', newPassword);
-      formData.append('confirm_password', confirmPassword);
-
-      const res = await fetch(`${BASE_API_URL}api/reset-password/`, {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to reset password');
-      }
-
-      const data = await res.json();
-      return data.success ?? true;
-    } catch (err) {
-      setError(err.message || 'Failed to reset password. Please try again.');
-      return false;
-    } finally {
-      setIsLoading(false);
+  try {
+    // Validate passwords match
+    if (newPassword !== confirmPassword) {
+      throw new Error("Password and confirm password should be same");
     }
-  };
+
+    // Validate password is provided
+    if (!newPassword) {
+      throw new Error("Password is required");
+    }
+
+    // Validate password strength
+    const passwordErrors = [];
+
+    // Check if password contains only numbers
+    if (/^\d+$/.test(newPassword)) {
+      passwordErrors.push("Please mix up with characters, numbers and alphabet");
+    }
+    // Check if password contains only letters
+    else if (/^[a-zA-Z]+$/.test(newPassword)) {
+      passwordErrors.push("Please mix up with characters, numbers and alphabet");
+    }
+    // Check for proper mix of character types
+    else {
+      const hasLetter = /[a-zA-Z]/.test(newPassword);
+      const hasNumber = /\d/.test(newPassword);
+
+      if (!hasLetter || !hasNumber) {
+        passwordErrors.push("Please mix up with characters, numbers and alphabet");
+      }
+    }
+
+    // Check minimum length
+    if (newPassword.length < 6) {
+      passwordErrors.push("Password must be at least 6 characters long");
+    }
+
+    // If there are any validation errors, throw them
+    if (passwordErrors.length > 0) {
+      throw new Error(passwordErrors.join(', '));
+    }
+
+    // If validation passes, make the API call
+    const formData = new FormData();
+    formData.append('email', email);
+    formData.append('new_password', newPassword);
+    formData.append('confirm_password', confirmPassword);
+    formData.append('otp', otp);
+
+    const res = await fetch(`${BASE_API_URL}api/reset-password/`, {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.message || 'Failed to reset password');
+    }
+
+    const data = await res.json();
+    return data.success ?? true;
+
+  } catch (err) {
+    // Set the error state and re-throw the error so the caller can handle it
+    setError(err.message || 'Failed to reset password. Please try again.');
+    throw err; // Re-throw the error
+  } finally {
+    setIsLoading(false);
+  }
+};
+  
 
   // Handlers
   const handleSendOtp = async (e) => {
@@ -466,7 +537,7 @@ export default function page() {
           </motion.div>
         )}
 
-        {step === 'reset' && (
+        {step == 'reset' && (
           <motion.div
             key="reset"
             initial={{ opacity: 0, x: -20 }}
@@ -502,64 +573,94 @@ export default function page() {
               transition={{ duration: 0.5, delay: 0.3 }}
             >
               <motion.label
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: 0.4 }}
-              >
-                <motion.p
-                  className="!text-md mb-2 font-thin"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3, delay: 0.5 }}
-                >
-                  Password
-                </motion.p>
-                <motion.input
-                  type="password"
-                  className="bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none"
-                  placeholder="********"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  disabled={isLoading}
-                  whileFocus={{
-                    scale: 1.02,
-                    boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
-                  }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                />
-              </motion.label>
+  initial={{ opacity: 0, x: -20 }}
+  animate={{ opacity: 1, x: 0 }}
+  transition={{ duration: 0.4, delay: 0.4 }}
+>
+  <div className='relative'>
+    <motion.p
+      className="!text-md mb-2 font-thin"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3, delay: 0.5 }}
+    >
+      Password
+    </motion.p>
+    <motion.input
+      type={resetPassword1 ? "text" : "password"}
+      className="bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none pr-12"
+      placeholder="********"
+      value={password}
+      onChange={e => setPassword(e.target.value)}
+      required
+      minLength={6}
+      disabled={isLoading}
+      whileFocus={{
+        scale: 1.02,
+        boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
+      }}
+      transition={{ type: "spring", stiffness: 300 }}
+    />
+    <div className="absolute right-3 top-[65px] transform -translate-y-1/2">
+      <button
+        type="button"
+        onClick={() => setResetPassword1(!resetPassword1)}
+        className="text-gray-500 hover:text-gray-700 bg-transparent p-2 rounded-lg"
+      >
+        {resetPassword1 ? (
+          <EyeOff className="w-5 h-5" />
+        ) : (
+          <Eye className="w-5 h-5" />
+        )}
+      </button>
+    </div>
+  </div>
+</motion.label>
 
-              <motion.label
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: 0.5 }}
-              >
-                <motion.p
-                  className="!text-md mb-2 font-thin"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3, delay: 0.6 }}
-                >
-                  Confirm Password
-                </motion.p>
-                <motion.input
-                  type="password"
-                  className="bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none"
-                  placeholder="********"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  disabled={isLoading}
-                  whileFocus={{
-                    scale: 1.02,
-                    boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
-                  }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                />
-              </motion.label>
+<motion.label
+  initial={{ opacity: 0, x: -20 }}
+  animate={{ opacity: 1, x: 0 }}
+  transition={{ duration: 0.4, delay: 0.5 }}
+>
+  <div className='relative'>
+    <motion.p
+      className="!text-md mb-2 font-thin"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3, delay: 0.6 }}
+    >
+      Confirm Password
+    </motion.p>
+    <motion.input
+      type={resetPassword2 ? "text" : "password"}
+      className="bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none pr-12"
+      placeholder="********"
+      value={confirmPassword}
+      onChange={e => setConfirmPassword(e.target.value)}
+      required
+      minLength={6}
+      disabled={isLoading}
+      whileFocus={{
+        scale: 1.02,
+        boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
+      }}
+      transition={{ type: "spring", stiffness: 300 }}
+    />
+    <div className="absolute right-3 top-[65px] transform -translate-y-1/2">
+      <button
+        type="button"
+        onClick={() => setResetPassword2(!resetPassword2)}
+        className="text-gray-500 hover:text-gray-700 bg-transparent p-2 rounded-lg"
+      >
+        {resetPassword2 ? (
+          <EyeOff className="w-5 h-5" />
+        ) : (
+          <Eye className="w-5 h-5" />
+        )}
+      </button>
+    </div>
+  </div>
+</motion.label>
 
               <motion.button
                 type="submit"

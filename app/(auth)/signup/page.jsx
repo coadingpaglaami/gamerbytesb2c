@@ -43,26 +43,112 @@ export default function SignupPage() {
     // Validate form
     const newErrors = {};
 
+    // Name validation
     if (!formData.name) {
       newErrors.name = ["Name is required"];
+    } else {
+      const nameErrors = [];
+      const name = formData.name.trim();
+
+      // Check for numbers
+      if (/\d/.test(name)) {
+        nameErrors.push("Name should not contain numbers");
+      }
+
+      // Check for special characters (allow only letters, spaces, hyphens, and apostrophes)
+      if (/[^a-zA-Z\s\-']/.test(name)) {
+        nameErrors.push("Name should not contain special characters or emojis");
+      }
+
+      // Check length (reasonable limits)
+      if (name.length < 2) {
+        nameErrors.push("Name must be at least 2 characters");
+      } else if (name.length > 50) {
+        nameErrors.push("Name must be less than 50 characters");
+      }
+
+      if (nameErrors.length > 0) {
+        newErrors.name = nameErrors;
+      }
     }
 
+    // Email validation
     if (!formData.email) {
       newErrors.email = ["Email is required"];
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = ["Email is invalid"];
+    } else {
+      const email = formData.email.trim();
+      const emailErrors = [];
+
+      // Basic email format check
+      if (!/\S+@\S+\.\S+/.test(email)) {
+        emailErrors.push("Email is invalid");
+      }
+
+      // Check for special characters before @
+      const localPart = email.split('@')[0];
+      if (localPart && /[^a-zA-Z0-9._+-]/.test(localPart)) {
+        emailErrors.push("Email contains invalid characters before @");
+      }
+
+      if (emailErrors.length > 0) {
+        newErrors.email = emailErrors;
+      }
     }
 
+    // Password validation
     if (!formData.password) {
       newErrors.password = ["Password is required"];
-    } else if (formData.password.length < 8) {
-      newErrors.password = ["Password must be at least 8 characters"];
+    } else {
+      const passwordErrors = [];
+
+      if (formData.password.length < 8) {
+        passwordErrors.push("Password must be at least 8 characters");
+      }
+
+      // Check if password contains only numbers
+      if (/^\d+$/.test(formData.password)) {
+        passwordErrors.push("Please mix up with characters, numbers and alphabet");
+      }
+      // Check if password contains only letters
+      else if (/^[a-zA-Z]+$/.test(formData.password)) {
+        passwordErrors.push("Please mix up with characters, numbers and alphabet");
+      }
+      // Check for proper mix of character types
+      else {
+        const hasLetter = /[a-zA-Z]/.test(formData.password);
+        const hasNumber = /\d/.test(formData.password);
+
+        if (!hasLetter || !hasNumber) {
+          passwordErrors.push("Please mix up with characters, numbers and alphabet");
+        }
+      }
+
+      // Optional: Additional strength checks
+      if (!/(?=.*[a-z])/.test(formData.password)) {
+        passwordErrors.push("Include at least one lowercase letter");
+      }
+
+      if (!/(?=.*[A-Z])/.test(formData.password)) {
+        passwordErrors.push("Include at least one uppercase letter");
+      }
+
+      if (!/(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?])/.test(formData.password)) {
+        passwordErrors.push("Include at least one special character");
+      }
+
+      if (passwordErrors.length > 0) {
+        newErrors.password = passwordErrors;
+      }
     }
 
-    if (formData.password !== formData.confirm_password) {
+    // Confirm password validation
+    if (!formData.confirm_password) {
+      newErrors.confirm_password = ["Please confirm your password"];
+    } else if (formData.password !== formData.confirm_password) {
       newErrors.confirm_password = ["Passwords do not match"];
     }
 
+    // Terms validation
     if (!termsAgreed) {
       newErrors.terms = ["You must agree to the terms and conditions"];
     }
@@ -129,7 +215,7 @@ export default function SignupPage() {
         method: "GET",
       });
       const data = await res.json(); // Make sure to parse JSON
-  
+
       if (data.auth_url) {
         // Redirect the browser to Google OAuth URL
         window.location.href = data.auth_url;

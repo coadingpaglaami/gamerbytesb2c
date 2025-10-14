@@ -26,6 +26,9 @@ export const ProductCard = ({ product, imageId }) => {
 
   async function toggleWishList(product, isWishlisted = false) {
     setIsTogglingWishlist(true);
+    if(!getTokens().access_token){
+      return showMessage("error", "Please login first to perform this action")
+    }
     try {
       let res;
       let successMessage;
@@ -299,7 +302,7 @@ export const ProductCard = ({ product, imageId }) => {
         Adding...
       </div>
     ) : (
-      'Add to Cart'
+      'Add Cart'
     )}
   </motion.button>
 </div>

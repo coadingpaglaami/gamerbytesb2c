@@ -258,17 +258,6 @@ export default function LimitedDeals() {
         </div>
       )}
 
-      {/* No more products message */}
-      {!hasMore && products.length > 0 && (
-        <motion.div
-          className="text-center mt-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <p className="text-gray-500">No more deals to load</p>
-        </motion.div>
-      )}
     </motion.div>
   );
 }

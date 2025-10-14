@@ -503,10 +503,11 @@ export default function ProfilePage() {
                 {isEditing.contact ? (
                   <input
                     type="email"
+                    disabled
                     name="contact_email"
                     value={profileData.contact_email}
                     onChange={handleInputChange}
-                    className="bg-gray-700 text-white rounded p-2 w-full"
+                    className="bg-gray-700 text-gray-50 cursor-not-allowed rounded p-2 w-full"
                   />
                 ) : (
                   <p className="font-medium">{profileData.contact_email || "Not provided"}</p>

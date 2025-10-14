@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import React, { useState } from "react";
 import { BASE_API_URL } from "@/utils/static";
 import { useUserNotification } from "@/context/UserNotificationContext";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +22,8 @@ export default function LoginPage() {
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -44,14 +47,56 @@ export default function LoginPage() {
     // Validate form
     const newErrors = {};
 
+    // Email validation
     if (!formData.email) {
       newErrors.email = ["Email is required"];
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = ["Email is invalid"];
+    } else {
+      const email = formData.email.trim();
+      const emailErrors = [];
+
+      // Basic email format check
+      if (!/\S+@\S+\.\S+/.test(email)) {
+        emailErrors.push("Email is invalid");
+      }
+
+      // Check for special characters before @
+      const localPart = email.split('@')[0];
+      if (localPart && /[^a-zA-Z0-9._+-]/.test(localPart)) {
+        emailErrors.push("Email contains invalid characters before @");
+      }
+
+      if (emailErrors.length > 0) {
+        newErrors.email = emailErrors;
+      }
     }
 
+    // Password validation
     if (!formData.password) {
       newErrors.password = ["Password is required"];
+    } else {
+      const passwordErrors = [];
+
+      // Check if password contains only numbers
+      if (/^\d+$/.test(formData.password)) {
+        passwordErrors.push("Please mix up with characters, numbers and alphabet");
+      }
+      // Check if password contains only letters
+      else if (/^[a-zA-Z]+$/.test(formData.password)) {
+        passwordErrors.push("Please mix up with characters, numbers and alphabet");
+      }
+      // Check for proper mix of character types
+      else {
+        const hasLetter = /[a-zA-Z]/.test(formData.password);
+        const hasNumber = /\d/.test(formData.password);
+
+        if (!hasLetter || !hasNumber) {
+          passwordErrors.push("Please mix up with characters, numbers and alphabet");
+        }
+      }
+
+      if (passwordErrors.length > 0) {
+        newErrors.password = passwordErrors;
+      }
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -80,7 +125,7 @@ export default function LoginPage() {
       if (!response.ok) {
         // Handle API validation errors
         if (data) {
-          setErrors({ general: data.non_field_errors });
+          setErrors({ general: data.non_field_errors || data.email || data.password });
         } else {
           setErrors({ general: ["Something went wrong. Please try again."] });
         }
@@ -118,23 +163,23 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = async () => {
-  try {
-    const res = await fetch(`${BASE_API_URL}api/google/login/`, {
-      method: "GET",
-    });
-    const data = await res.json(); // Make sure to parse JSON
+    try {
+      const res = await fetch(`${BASE_API_URL}api/google/login/`, {
+        method: "GET",
+      });
+      const data = await res.json(); // Make sure to parse JSON
 
-    if (data.auth_url) {
-      // Redirect the browser to Google OAuth URL
-      window.location.href = data.auth_url;
-    } else {
-      showMessage("Something went wrong!", "error");
+      if (data.auth_url) {
+        // Redirect the browser to Google OAuth URL
+        window.location.href = data.auth_url;
+      } else {
+        showMessage("Something went wrong!", "error");
+      }
+    } catch (error) {
+      console.error(error.message);
+      showMessage("Network error. Please try again.", "error");
     }
-  } catch (error) {
-    console.error(error.message);
-    showMessage("Network error. Please try again.", "error");
-  }
-};
+  };
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -231,9 +276,8 @@ export default function LoginPage() {
             name="email"
             value={formData.email}
             onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-              errors.email ? "border border-red-500" : ""
-            }`}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.email ? "border border-red-500" : ""
+              }`}
             placeholder="Enter your email..."
             whileFocus={{
               scale: 1.02,
@@ -269,21 +313,36 @@ export default function LoginPage() {
           >
             Password
           </motion.p>
-          <motion.input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
-              errors.password ? "border border-red-500" : ""
-            }`}
-            placeholder="********"
-            whileFocus={{
-              scale: 1.02,
-              boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
-            }}
-            transition={{ type: "spring", stiffness: 300 }}
-          />
+         <div className="relative">
+  <motion.input
+    type={showPassword ? "text" : "password"}
+    name="password"
+    value={formData.password}
+    onChange={handleChange}
+    className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${
+      errors.password ? "border border-red-500" : ""
+    }`}
+    placeholder="********"
+    whileFocus={{
+      scale: 1.02,
+      boxShadow: "0 5px 20px rgba(0,0,0,0.1)",
+    }}
+    transition={{ type: "spring", stiffness: 300 }}
+  />
+  <div className="absolute right-4 top-1/2 -translate-y-1/2 bg-white rounded-lg pl-2">
+    <button
+      type="button"
+      onClick={() => setShowPassword(!showPassword)}
+      className="text-gray-500 hover:text-gray-700 bg-white py-2 pr-2 rounded-r-lg"
+    >
+      {showPassword ? (
+        <EyeOff className="w-5 h-5" />
+      ) : (
+        <Eye className="w-5 h-5" />
+      )}
+    </button>
+  </div>
+</div>
           <AnimatePresence>
             {errors.password && (
               <motion.p

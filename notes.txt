@@ -1,0 +1,35 @@
+google signup, login error backend
+
+
+
+b2b order eye icon 
+
+
+20 no cell "verify the system's"
+
+
+profile contact email not comming
+
+37 no backend. searching algorigthm improve
+
+
+39 no skip
+
+
+48 no backend remove cart item get if no stock
+
+
+50 address editing not woring
+
+
+53 no pagination error should come empty error
+
+
+66 handle add/update product from backend that if any feild are missing or not
+
+65 no admin and user order tracking amounts are different
+
+63, 62 order status processing but payment success
+
+
+order update to deliverd should make the payment status success
