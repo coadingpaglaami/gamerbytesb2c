@@ -60,6 +60,28 @@ export default function SignupPage() {
   //     }
   //   }
   // };
+  // const handleChange = (e) => {
+  //   const { name, value } = e.target;
+
+  //   // Allow only letters (a-z, A-Z)
+  //   const onlyLetters = /^[A-Za-z]*$/;
+
+  //   if (onlyLetters.test(value)) {
+  //     setFormData((prev) => ({
+  //       ...prev,
+  //       [name]: value,
+  //     }));
+
+  //     // Clear error when user types valid input
+  //     if (errors[name]) {
+  //       setErrors((prev) => {
+  //         const newErrors = { ...prev };
+  //         delete newErrors[name];
+  //         return newErrors;
+  //       });
+  //     }
+  //   }
+  // };
   const handleSubmit = async (e) => {
 
     e.preventDefault();
@@ -205,7 +227,9 @@ export default function SignupPage() {
         if (data.email && Array.isArray(data.email)) {
           // Handle email-specific error like "user with this email already exists"
           setErrors(data.email);
+          setErrors(data.email);
         } else if (data.errors) {
+
 
           // Handle other field validation errors
           setErrors(data.errors);
@@ -323,7 +347,7 @@ export default function SignupPage() {
                 name={field.name}
                 value={formData[field.name]}
                 onChange={handleChange}
-                className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors[field.name] ? "border border-red-500" : ""
+                className={`bg-white p-5 pr-15 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors[field.name] ? "border border-red-500" : ""
                   }`}
                 placeholder={field.placeholder}
                 whileFocus={{ scale: 1.02, boxShadow: "0 5px 20px rgba(0,0,0,0.1)" }}
@@ -352,6 +376,7 @@ export default function SignupPage() {
                 </motion.button>
               )}
             </div>
+            
             <AnimatePresence>
               {errors[field.name] && (
                 <motion.p

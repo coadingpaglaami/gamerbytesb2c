@@ -63,6 +63,7 @@ const newErrors = {};
 
       if (!res.ok) {
         
+        
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || errorData.email || 'Failed to send OTP');
       }
@@ -196,8 +197,25 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
   //     setCounter(30);
   //   }
   // };
+  // const handleSendOtp = async (e) => {
+  //   e.preventDefault();
+  //   if (!email) {
+  //     setError('Please enter your email');
+  //     return;
+  //   }
+
+  //   const success = await sendOtp(email);
+  //   if (success) {
+  //     setStep('verify');
+  //     setOtp('');
+  //     setOtpError('');
+  //     setCounter(30);
+  //   }
+  // };
   const handleSendOtp = async (e) => {
     e.preventDefault();
+
+    // 1️⃣ Check if email is empty
 
     // 1️⃣ Check if email is empty
     if (!email) {
@@ -216,7 +234,19 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
     setError('');
 
     // 4️⃣ Call the OTP API
+    // 2️⃣ Validate email format strictly
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[A-Za-z]{2,}$/;
+    if (!emailPattern.test(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    // 3️⃣ Clear any previous errors before API call
+    setError('');
+
+    // 4️⃣ Call the OTP API
     const success = await sendOtp(email);
+
 
     if (success) {
       setStep('verify');
@@ -255,9 +285,12 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters long");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long");
       return;
     }
 
+    const success = await updatePassword(otp,email, password, confirmPassword);
     const success = await updatePassword(otp,email, password, confirmPassword);
     if (success) {
       setStep('success');
@@ -402,12 +435,14 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
                   required
                   disabled={isLoading}
                   pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[A-Za-z]{2,}$"
+                  pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[A-Za-z]{2,}$"
                   whileFocus={{
                     scale: 1.02,
                     boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
                   }}
                   transition={{ type: "spring", stiffness: 300 }}
                 />
+
 
               </motion.label>
 

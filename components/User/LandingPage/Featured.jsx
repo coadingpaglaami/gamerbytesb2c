@@ -180,11 +180,7 @@ export default function Featured() {
       >
         <div className="flex items-center gap-4">
           <h3 className="text-2xl font-bold">Featured Products</h3>
-          {products.length > 0 && (
-            <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
-              {products.length}+ products
-            </span>
-          )}
+         
         </div>
       </motion.div>
 

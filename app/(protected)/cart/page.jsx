@@ -1670,9 +1670,7 @@ export default function ShoppingCart() {
 
   if (orderStatusLoading) {
     return (
-    return (
       <div className="min-h-screen">
-        <Loader />
         <Loader />
       </div>
     );
@@ -2575,8 +2573,6 @@ export default function ShoppingCart() {
             <p className="text-lg font-bold">
               $
               {promoData
-                ? Number(promoData.final_amount).toFixed(2)
-                : total.toFixed(2)}
                 ? Number(promoData.final_amount).toFixed(2)
                 : total.toFixed(2)}
             </p>
