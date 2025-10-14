@@ -241,8 +241,17 @@ export default function page({ params }) {
     setIsUserLoggedIn(!!tokens?.access_token);
   }, []);
 
+  // useEffect(() => {
+  //   setSelectedImage(product.images[0]);
+  // }, [product]);
+
   useEffect(() => {
-    setSelectedImage(product.images[0]);
+    if (product.images && product.images.length > 0) {
+      setSelectedImage(product.images[0]);
+    } else {
+      // fallback to a placeholder or default image
+      setSelectedImage("/no image.webp");
+    }
   }, [product]);
 
   const handleSubmitReview = async () => {
@@ -388,7 +397,7 @@ export default function page({ params }) {
       if (response.ok) {
         // Show success feedback (you could add a toast notification here)
         console.log("Product added to cart successfully");
-        getCartItems()
+        getCartItems();
         showMessage("success", "Product added to cart successfully");
       } else {
         const error = await response.json();
@@ -596,10 +605,11 @@ export default function page({ params }) {
               {thumbnailImages?.map((img, index) => (
                 <motion.div
                   key={index}
-                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${selectedImage === img
+                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                    selectedImage === img
                       ? "border-blue-500"
                       : "border-gray-200 hover:border-gray-400"
-                    }`}
+                  }`}
                   onClick={() => setSelectedImage(img)}
                   whileHover={{ scale: 1.1, y: -2 }}
                   whileTap={{ scale: 0.95 }}
@@ -646,10 +656,11 @@ export default function page({ params }) {
                   {product.name}
                 </motion.h3>
                 <motion.span
-                  className={`px-2 py-1 text-sm rounded ${product.available_stock > 0
+                  className={`px-2 py-1 text-sm rounded ${
+                    product.available_stock > 0
                       ? "bg-green-100 text-green-800"
                       : "bg-red-100 text-red-800"
-                    }`}
+                  }`}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 500, delay: 0.6 }}
@@ -690,7 +701,10 @@ export default function page({ params }) {
                     url: `https://twitter.com/intent/tweet?url=${encodeURIComponent(
                       window.location.href
                     )}&text=${encodeURIComponent(
-                      `Check out ${product.name} - ${product.description?.substring(0, 100) || 'Amazing product'}...`
+                      `Check out ${product.name} - ${
+                        product.description?.substring(0, 100) ||
+                        "Amazing product"
+                      }...`
                     )}`,
                   },
                   {
@@ -699,11 +713,15 @@ export default function page({ params }) {
                     url: `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(
                       window.location.href
                     )}&media=${encodeURIComponent(
-                      product.images?.[0] ?
-                        (product.images[0].startsWith('http') ? product.images[0] : `${window.location.origin}${product.images[0]}`)
-                        : ''
+                      product.images?.[0]
+                        ? product.images[0].startsWith("http")
+                          ? product.images[0]
+                          : `${window.location.origin}${product.images[0]}`
+                        : ""
                     )}&description=${encodeURIComponent(
-                      `${product.name} - ${product.description?.substring(0, 150) || ''}`
+                      `${product.name} - ${
+                        product.description?.substring(0, 150) || ""
+                      }`
                     )}`,
                   },
                   {
@@ -839,10 +857,11 @@ export default function page({ params }) {
                   {product?.colors?.map((color, index) => (
                     <motion.div
                       key={color}
-                      className={`w-8 h-8 rounded-full border-2 ${selectedColor === color
+                      className={`w-8 h-8 rounded-full border-2 ${
+                        selectedColor === color
                           ? "border-blue-500"
                           : "border-gray-200"
-                        }`}
+                      }`}
                       style={{ backgroundColor: color.toLowerCase() }}
                       title={color}
                       whileHover={{ scale: 1.2, y: -2 }}
@@ -861,67 +880,81 @@ export default function page({ params }) {
 
               {/* Action Buttons */}
               <motion.div
-  className="flex text-center flex-col md:flex-row gap-4 w-full md:max-w-xl"
-  initial={{ opacity: 0, y: 30 }}
-  animate={{ opacity: 1, y: 0 }}
-  transition={{ duration: 0.6, delay: 1.5 }}
->
-  <Link
-    href={product.available_stock > 0 ? `/cart?product_id=${product.id}&buy_now=true` : '#'}
-    onClick={(e) => {
-      if (product.available_stock === 0) {
-        e.preventDefault();
-        showMessage('error', 'Product is out of stock');
-      }
-    }}
-    className={`btn !w-full md:w-auto ${
-      product.available_stock === 0 
-        ? 'opacity-50 cursor-not-allowed pointer-events-none' 
-        : ''
-    }`}
-    whileHover={{
-      scale: product.available_stock === 0 ? 1 : 1.05,
-      boxShadow: product.available_stock === 0 ? "none" : "0 10px 25px rgba(0,0,0,0.2)",
-    }}
-    whileTap={{ scale: product.available_stock === 0 ? 1 : 0.95 }}
-    transition={{ type: "spring", stiffness: 400 }}
-  >
-    {product.available_stock === 0 ? 'No stock' : 'Buy Now'}
-  </Link>
-  
-  <motion.button
-    className={`btn-secondary !w-full md:w-auto ${
-      (addingToCart || product.available_stock === 0) 
-        ? 'opacity-50 cursor-not-allowed' 
-        : ''
-    }`}
-    whileHover={{
-      scale: (addingToCart || product.available_stock === 0) ? 1 : 1.05,
-      boxShadow: (addingToCart || product.available_stock === 0) ? "none" : "0 10px 25px rgba(0,0,0,0.1)",
-    }}
-    onClick={() => {
-      if (product.available_stock === 0) {
-        showMessage('error', 'Product is out of stock');
-        return;
-      }
-      addToCart();
-    }}
-    disabled={addingToCart || product.available_stock === 0}
-    whileTap={{ scale: (addingToCart || product.available_stock === 0) ? 1 : 0.95 }}
-    transition={{ type: "spring", stiffness: 400 }}
-  >
-    {product.available_stock === 0 
-      ? 'No stock' 
-      : addingToCart 
-      ? (
-        <div className="flex items-center justify-center gap-2">
-          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          Adding...
-        </div>
-      ) 
-      : 'Add to Cart'}
-  </motion.button>
-</motion.div>
+                className="flex text-center flex-col md:flex-row gap-4 w-full md:max-w-xl"
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 1.5 }}
+              >
+                <Link
+                  href={
+                    product.available_stock > 0
+                      ? `/cart?product_id=${product.id}&buy_now=true`
+                      : "#"
+                  }
+                  onClick={(e) => {
+                    if (product.available_stock === 0) {
+                      e.preventDefault();
+                      showMessage("error", "Product is out of stock");
+                    }
+                  }}
+                  className={`btn !w-full md:w-auto ${
+                    product.available_stock === 0
+                      ? "opacity-50 cursor-not-allowed pointer-events-none"
+                      : ""
+                  }`}
+                  whileHover={{
+                    scale: product.available_stock === 0 ? 1 : 1.05,
+                    boxShadow:
+                      product.available_stock === 0
+                        ? "none"
+                        : "0 10px 25px rgba(0,0,0,0.2)",
+                  }}
+                  whileTap={{ scale: product.available_stock === 0 ? 1 : 0.95 }}
+                  transition={{ type: "spring", stiffness: 400 }}
+                >
+                  {product.available_stock === 0 ? "No stock" : "Buy Now"}
+                </Link>
+
+                <motion.button
+                  className={`btn-secondary !w-full md:w-auto ${
+                    addingToCart || product.available_stock === 0
+                      ? "opacity-50 cursor-not-allowed"
+                      : ""
+                  }`}
+                  whileHover={{
+                    scale:
+                      addingToCart || product.available_stock === 0 ? 1 : 1.05,
+                    boxShadow:
+                      addingToCart || product.available_stock === 0
+                        ? "none"
+                        : "0 10px 25px rgba(0,0,0,0.1)",
+                  }}
+                  onClick={() => {
+                    if (product.available_stock === 0) {
+                      showMessage("error", "Product is out of stock");
+                      return;
+                    }
+                    addToCart();
+                  }}
+                  disabled={addingToCart || product.available_stock === 0}
+                  whileTap={{
+                    scale:
+                      addingToCart || product.available_stock === 0 ? 1 : 0.95,
+                  }}
+                  transition={{ type: "spring", stiffness: 400 }}
+                >
+                  {product.available_stock === 0 ? (
+                    "No stock"
+                  ) : addingToCart ? (
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Adding...
+                    </div>
+                  ) : (
+                    "Add to Cart"
+                  )}
+                </motion.button>
+              </motion.div>
             </div>
           </motion.div>
         </motion.div>
@@ -945,8 +978,9 @@ export default function page({ params }) {
                 <motion.button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`py-4 px-6 font-medium ${activeTab === tab.key ? "text-white" : "text-gray-500"
-                    }`}
+                  className={`py-4 px-6 font-medium ${
+                    activeTab === tab.key ? "text-white" : "text-gray-500"
+                  }`}
                   whileHover={{ y: -2 }}
                   whileTap={{ y: 0 }}
                   initial={{ opacity: 0, y: 10 }}
@@ -1011,10 +1045,11 @@ export default function page({ params }) {
                               {[...Array(5)].map((_, i) => (
                                 <motion.svg
                                   key={i}
-                                  className={`w-5 h-5 ${i < review.rating
+                                  className={`w-5 h-5 ${
+                                    i < review.rating
                                       ? "text-yellow-400"
                                       : "text-gray-300"
-                                    }`}
+                                  }`}
                                   fill="currentColor"
                                   viewBox="0 0 20 20"
                                 >
@@ -1071,10 +1106,11 @@ export default function page({ params }) {
                         <button
                           key={star}
                           onClick={() => setNewReviewRating(star)}
-                          className={`text-2xl ${star <= newReviewRating
+                          className={`text-2xl ${
+                            star <= newReviewRating
                               ? "text-yellow-400"
                               : "text-gray-400"
-                            } hover:text-yellow-300`}
+                          } hover:text-yellow-300`}
                         >
                           ★
                         </button>

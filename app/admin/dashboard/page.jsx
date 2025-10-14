@@ -422,7 +422,7 @@ export default function Dashboard() {
         <StatCard
           icon={<FiCheckCircle size={24} />}
           title="Orders Completed"
-          value={data.total_orders_completed}
+          value={data?.total_orders_completed}
           positive
         />
         <StatCard
