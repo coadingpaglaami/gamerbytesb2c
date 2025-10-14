@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { BASE_API_URL } from '@/utils/static';
 import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function page() {
   const [step, setStep] = useState('email');
@@ -61,6 +62,7 @@ const newErrors = {};
       });
 
       if (!res.ok) {
+        
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || errorData.email || 'Failed to send OTP');
       }
@@ -179,14 +181,43 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
   
 
   // Handlers
+  // const handleSendOtp = async (e) => {
+  //   e.preventDefault();
+  //   if (!email) {
+  //     setError('Please enter your email');
+  //     return;
+  //   }
+
+  //   const success = await sendOtp(email);
+  //   if (success) {
+  //     setStep('verify');
+  //     setOtp('');
+  //     setOtpError('');
+  //     setCounter(30);
+  //   }
+  // };
   const handleSendOtp = async (e) => {
     e.preventDefault();
+
+    // 1️⃣ Check if email is empty
     if (!email) {
       setError('Please enter your email');
       return;
     }
 
+    // 2️⃣ Validate email format strictly
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[A-Za-z]{2,}$/;
+    if (!emailPattern.test(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    // 3️⃣ Clear any previous errors before API call
+    setError('');
+
+    // 4️⃣ Call the OTP API
     const success = await sendOtp(email);
+
     if (success) {
       setStep('verify');
       setOtp('');
@@ -222,12 +253,12 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long");
       return;
     }
 
-    const success = await updatePassword(email, password, confirmPassword);
+    const success = await updatePassword(otp,email, password, confirmPassword);
     if (success) {
       setStep('success');
       setError('');
@@ -370,12 +401,14 @@ const updatePassword = async (email, newPassword, confirmPassword) => {
                   onChange={e => setEmail(e.target.value)}
                   required
                   disabled={isLoading}
+                  pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[A-Za-z]{2,}$"
                   whileFocus={{
                     scale: 1.02,
                     boxShadow: "0 5px 20px rgba(0,0,0,0.1)"
                   }}
                   transition={{ type: "spring", stiffness: 300 }}
                 />
+
               </motion.label>
 
               <motion.button

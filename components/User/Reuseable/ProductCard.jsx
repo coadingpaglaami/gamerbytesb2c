@@ -25,6 +25,9 @@ export const ProductCard = ({ product, imageId }) => {
   }, [product]);
 
   async function toggleWishList(product, isWishlisted = false) {
+    if(!getTokens().access_token){
+      return showMessage("error", "Please login first")
+    }
     setIsTogglingWishlist(true);
     if(!getTokens().access_token){
       return showMessage("error", "Please login first to perform this action")
@@ -171,8 +174,8 @@ export const ProductCard = ({ product, imageId }) => {
             <Heart
               size={20}
               className={`transition-all duration-300 ${localProduct.in_wishlist
-                  ? 'fill-red-500 text-red-500'
-                  : 'text-white group-hover:text-white group-hover:fill-white'
+                ? 'fill-red-500 text-red-500'
+                : 'text-white group-hover:text-white group-hover:fill-white'
                 }`}
             />
           )}
@@ -222,37 +225,36 @@ export const ProductCard = ({ product, imageId }) => {
             <span className="text-xs text-gray-300">({product.totalRatings})</span>
           </div> */}
 
-         <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
-  {product.description}
-</p>
+          <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
+            {product.description}
+          </p>
 
-<div className="flex items-end justify-between mb-4 mt-auto">
-  <div>
-    <span className="text-lg font-bold text-white">
-      ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
-    </span>
-    {product.originalPrice && (
-      <span className="ml-2 text-sm text-gray-300 line-through">
-        ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
-      </span>
-    )}
-  </div>
-  
-  {/* Improved Available Stock Design */}
-  <div className="flex items-center gap-1.5">
-    <span className="text-xs text-gray-400">Stock:</span>
-    <span className={`text-sm font-semibold px-2 py-0.5 rounded ${
-      product.availableStock > 10 
-        ? 'bg-green-500/20 text-green-400' 
-        : product.availableStock > 0 
-        ? 'bg-yellow-500/20 text-yellow-400' 
-        : 'bg-red-500/20 text-red-400'
-    }`}>
-      {product.availableStock > 0 ? product.availableStock : 'Out'}
-    </span>
-  </div>
-</div>
-</Link>
+          <div className="flex items-end justify-between mb-4 mt-auto">
+            <div>
+              <span className="text-lg font-bold text-white">
+                ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(product.price || '0').toFixed(2)}
+              </span>
+              {product.originalPrice && (
+                <span className="ml-2 text-sm text-gray-300 line-through">
+                  ${typeof product.originalPrice === 'number' ? product.originalPrice.toFixed(2) : parseFloat(product.originalPrice || '0').toFixed(2)}
+                </span>
+              )}
+            </div>
+
+            {/* Improved Available Stock Design */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-gray-400">Stock:</span>
+              <span className={`text-sm font-semibold px-2 py-0.5 rounded ${product.availableStock > 10
+                ? 'bg-green-500/20 text-green-400'
+                : product.availableStock > 0
+                  ? 'bg-yellow-500/20 text-yellow-400'
+                  : 'bg-red-500/20 text-red-400'
+                }`}>
+                {product.availableStock > 0 ? product.availableStock : 'Out'}
+              </span>
+            </div>
+          </div>
+        </Link>
 
 <div className="flex flex-col sm:flex-row gap-2 mt-auto">
   <Link

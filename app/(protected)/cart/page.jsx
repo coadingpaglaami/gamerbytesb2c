@@ -46,6 +46,7 @@ const useCart = () => {
       }
 
       const data = await response.json();
+      console.log(data);
       setCartData(Array.isArray(data) ? data : []);
       return data;
     } catch (err) {
@@ -166,7 +167,102 @@ const useCart = () => {
       }, DEBOUNCE_DELAY);
     };
   })();
+  // const updateCartItemQuantity = (() => {
+  //   const pendingUpdates = new Map(); // itemId -> quantity
+  //   const lastUpdateTime = new Map(); // itemId -> timestamp
+  //   let debounceTimer = null;
+  //   const DEBOUNCE_DELAY = 2000;
 
+  //   const batchUpdateBackend = async () => {
+  //     if (pendingUpdates.size === 0) return;
+
+  //     const updates = Array.from(pendingUpdates.entries());
+  //     pendingUpdates.clear();
+
+  //     try {
+  //       const { access_token } = getTokens();
+
+  //       const updatePromises = updates.map(([itemId, quantity]) =>
+  //         fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+  //           method: "PATCH",
+  //           headers: {
+  //             Authorization: `Bearer ${access_token}`,
+  //             "Content-Type": "application/json",
+  //           },
+  //           body: JSON.stringify({ quantity }),
+  //         })
+  //           .then((response) => {
+  //             if (!response.ok)
+  //               throw new Error(`Failed to update item ${itemId}`);
+  //             return response.json();
+  //           })
+  //           .then((updatedItem) => ({ itemId, updatedItem, quantity }))
+  //       );
+
+  //       const results = await Promise.allSettled(updatePromises);
+
+  //       const successfulUpdates = [];
+  //       const failedUpdates = [];
+
+  //       results.forEach((result, index) => {
+  //         const { itemId } = updates[index];
+  //         if (result.status === "fulfilled") {
+  //           // 🧠 Ignore stale responses (if user updated again after API started)
+  //           if (
+  //             !lastUpdateTime.has(itemId) ||
+  //             Date.now() - lastUpdateTime.get(itemId) < DEBOUNCE_DELAY
+  //           ) {
+  //             return; // skip stale response
+  //           }
+  //           successfulUpdates.push(result.value);
+  //         } else {
+  //           failedUpdates.push({ itemId, error: result.reason });
+  //         }
+  //       });
+
+  //       // ✅ Only merge non-stale responses
+  //       if (successfulUpdates.length > 0) {
+  //         setCartData((prev) =>
+  //           prev.map((item) => {
+  //             const update = successfulUpdates.find(
+  //               (u) => u.itemId === item.id
+  //             );
+  //             return update ? update.updatedItem : item;
+  //           })
+  //         );
+  //       }
+
+  //       if (failedUpdates.length > 0) {
+  //         await getCartItems();
+  //         setError(
+  //           `Failed to update ${failedUpdates.length} item(s). Changes reverted.`
+  //         );
+  //       }
+  //     } catch (err) {
+  //       console.error("Error in batch update:", err);
+  //       setError("Failed to update cart items");
+  //       await getCartItems();
+  //     }
+  //   };
+
+  //   // 🔄 Actual function
+  //   return (itemId, quantity) => {
+  //     // Immediate UI update
+  //     setCartData((prev) =>
+  //       prev.map((item) => (item.id === itemId ? { ...item, quantity } : item))
+  //     );
+
+  //     // Track latest time user changed quantity
+  //     lastUpdateTime.set(itemId, Date.now());
+
+  //     // Queue update
+  //     pendingUpdates.set(itemId, quantity);
+
+  //     if (debounceTimer) clearTimeout(debounceTimer);
+
+  //     debounceTimer = setTimeout(batchUpdateBackend, DEBOUNCE_DELAY);
+  //   };
+  // })();
   // Optional: Force immediate update function (also self-contained)
   const flushCartUpdates = (() => {
     return () => {
@@ -229,7 +325,9 @@ const useCart = () => {
     );
     const totalPrice = cartData.reduce(
       (sum, item) =>
-        sum + (item.discounted_price || item.price || 0) * (item.quantity || 0),
+        sum +
+        (item.discounted_price || item.price || item.final_price || 0) *
+          (item.quantity || 0),
       0
     );
 
@@ -842,6 +940,7 @@ export default function ShoppingCart() {
         setPromoCodeLoading(false);
         return;
       }
+      console.log(buyNowProduct);
 
       try {
         const { access_token } = getTokens();
@@ -853,7 +952,10 @@ export default function ShoppingCart() {
           },
           body: JSON.stringify({
             code: promoCode,
-            product_ids: [parseInt(buyNowProduct)],
+            // product_ids: [parseInt(buyNowProduct)],
+            products: [
+              { id: parseInt(buyNowProduct), quantity: buyNowQuantity },
+            ],
           }),
         });
 
@@ -861,7 +963,7 @@ export default function ShoppingCart() {
           const data = await res.json();
           showMessage(
             "error",
-            data.product_ids || data.code || "Something went wrong"
+            data.products || data.code || "Something went wrong"
           );
           return;
         }
@@ -885,7 +987,12 @@ export default function ShoppingCart() {
         setPromoCodeLoading(false);
         return;
       }
-
+      // const itemsss = selectedItems.map((id) => {
+      //   const item = localCartData.find((item) => item.id === id);
+      //   return item ? {item.product} : null;
+      // });
+      console.log(selectedItems);
+      // console.log(itemsss);
       try {
         const { access_token } = getTokens();
         const res = await fetch(`${BASE_API_URL}api/coupons/apply/`, {
@@ -894,14 +1001,30 @@ export default function ShoppingCart() {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "application/json",
           },
+          // body: JSON.stringify({
+          //   code: promoCode,
+          //   products: selectedItems
+          //     .map((id) => {
+          //       const item = localCartData.find((item) => item.id === id);
+          //       return item ? item.product : null;
+          //     })
+          //     .filter((id) => id !== null),
+          // }),
           body: JSON.stringify({
             code: promoCode,
-            product_ids: selectedItems
+            products: selectedItems
               .map((id) => {
-                const item = localCartData.find((item) => item.id === id);
-                return item ? item.product : null;
+                const item = localCartData.find(
+                  (item) => item.id === Number(id)
+                );
+                return item
+                  ? {
+                      id: item.product, // product id
+                      quantity: item.quantity, // correct quantity
+                    }
+                  : null;
               })
-              .filter((id) => id !== null),
+              .filter((item) => item !== null),
           }),
         });
 
@@ -909,7 +1032,7 @@ export default function ShoppingCart() {
           const data = await res.json();
           showMessage(
             "error",
-            data.product_ids || data.code || "Something went wrong"
+            data.products || data.code || "Something went wrong"
           );
           return;
         }
@@ -1487,8 +1610,8 @@ export default function ShoppingCart() {
   };
 
   const handleSelectItem = (id) => {
-    setPromoData(null)
-    setPromoCodeApplied(false)
+    setPromoData(null);
+    setPromoCodeApplied(false);
     setSelectedItems((prev) => {
       if (prev.includes(id)) {
         return prev.filter((itemId) => itemId !== id);
@@ -1547,10 +1670,12 @@ export default function ShoppingCart() {
 
   if (orderStatusLoading) {
     return (
+    return (
       <div className="min-h-screen">
         <Loader />
+        <Loader />
       </div>
-    )
+    );
   }
 
   // Render functions for different views
@@ -2326,7 +2451,6 @@ export default function ShoppingCart() {
     const tax = 0; // Replace with actual tax if needed
     const total = parseFloat(orderStatus.discounted_amount);
 
-
     return (
       <div className="max-w-4xl mx-auto py-8">
         <div className="text-center mb-10">
@@ -2453,12 +2577,17 @@ export default function ShoppingCart() {
               {promoData
                 ? Number(promoData.final_amount).toFixed(2)
                 : total.toFixed(2)}
+                ? Number(promoData.final_amount).toFixed(2)
+                : total.toFixed(2)}
             </p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href={`/order-tracking?order_id=${orderStatus.order_number}`} className="btn">
+          <Link
+            href={`/order-tracking?order_id=${orderStatus.order_number}`}
+            className="btn"
+          >
             Track My Order
           </Link>
           <Link

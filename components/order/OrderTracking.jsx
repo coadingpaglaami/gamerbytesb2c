@@ -78,13 +78,11 @@ const OrderTrackingPage = () => {
 
   // Transform API data to match component structure
   const transformOrderData = (data) => {
-    const subtotal = data.order_items.reduce((sum, item) => {
-      return sum + parseFloat(item.product.discounted_price.toString());
-    }, 0);
+    const subtotal = data.total_amount
 
     const deliveryFee = 80.0;
     const tax = 50.0;
-    const discount = subtotal * 0.1; // 10% discount for example
+    const discount = data?.discount
     const total = subtotal + deliveryFee + tax - discount;
 
     return {
@@ -93,7 +91,7 @@ const OrderTrackingPage = () => {
       expectedDelivery: calculateExpectedDelivery(data.created_at),
       items: data.order_items.map((item) => ({
         name: item.product.title,
-        price: parseFloat(item.product.discounted_price.toString()),
+        price: parseFloat(item.product.price.toString()),
         quantity: 1, // You might want to add quantity to your API response
         seller: "Gamer Byte Inc", // This would come from your API
       })),
@@ -538,7 +536,10 @@ const OrderTrackingPage = () => {
                     }}
                   >
                     <div>
-                      <p className="font-medium text-sm">{item.name}</p>
+                      <div className="flex justify-between items-center w-full">
+                        <p className="font-medium text-sm">{item.name}</p>
+                        <p className="font-medium text-sm">${item.price}</p>
+                      </div>
                       <small className="text-xs text-gray-400">
                         by {item.seller}
                       </small>
@@ -546,14 +547,16 @@ const OrderTrackingPage = () => {
                         Qty: {item.quantity}
                       </small>
                     </div>
-                    <motion.p
+                    {/* <motion.p
                       className="font-medium text-sm"
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 0.8 + index * 0.1 }}
                     >
-                      ${item.price.toFixed(2)}
-                    </motion.p>
+                      {console.log("coupon discount:", item.coupon_discount)}
+                      $
+                      {item.coupon_discount!==null ? item.final_price.toFixed(2):parseFloat(item.price).toFixed(2)} 
+                    </motion.p> */}
                   </motion.div>
                 ))}
               </div>
@@ -588,10 +591,19 @@ const OrderTrackingPage = () => {
                   </motion.div>
                 ))}
 
+                <motion.div
+                    className="flex justify-between text-sm"
+                    initial={{ opacity: 0, x: -15 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.3, delay: 0.9 + 0.1 }}
+                    whileHover={{ x: 2 }}
+                  >
+                    <span>Discount</span>
+                    <span>
+                      -${order.summary.discount}
+                    </span>
+                  </motion.div>
 
-                {
-                  console.log("order:",order)
-                }
 
                 <motion.div
                   className="flex justify-between font-bold text-base pt-3 mt-3 border-t border-gray-500"
@@ -601,7 +613,7 @@ const OrderTrackingPage = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <span>Total</span>
-                  <span>${parseFloat(order.summary.subtotal).toFixed(2)}</span>
+                  <span>${parseFloat(order.summary.total.toFixed(2))}</span>
                 </motion.div>
               </motion.div>
             </motion.div>

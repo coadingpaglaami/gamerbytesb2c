@@ -241,6 +241,10 @@ export default function page({ params }) {
     setIsUserLoggedIn(!!tokens?.access_token);
   }, []);
 
+  // useEffect(() => {
+  //   setSelectedImage(product.images[0]);
+  // }, [product]);
+
   useEffect(() => {
     setSelectedImage(product?.images && product?.images[0]);
   }, [product]);
@@ -388,7 +392,7 @@ export default function page({ params }) {
       if (response.ok) {
         // Show success feedback (you could add a toast notification here)
         console.log("Product added to cart successfully");
-        getCartItems()
+        getCartItems();
         showMessage("success", "Product added to cart successfully");
       } else {
         const error = await response.json();
@@ -596,10 +600,11 @@ export default function page({ params }) {
               {thumbnailImages?.map((img, index) => (
                 <motion.div
                   key={index}
-                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${selectedImage === img
+                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                    selectedImage === img
                       ? "border-blue-500"
                       : "border-gray-200 hover:border-gray-400"
-                    }`}
+                  }`}
                   onClick={() => setSelectedImage(img)}
                   whileHover={{ scale: 1.1, y: -2 }}
                   whileTap={{ scale: 0.95 }}
@@ -646,10 +651,11 @@ export default function page({ params }) {
                   {product.name}
                 </motion.h3>
                 <motion.span
-                  className={`px-2 py-1 text-sm rounded ${product.available_stock > 0
+                  className={`px-2 py-1 text-sm rounded ${
+                    product.available_stock > 0
                       ? "bg-green-100 text-green-800"
                       : "bg-red-100 text-red-800"
-                    }`}
+                  }`}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 500, delay: 0.6 }}
@@ -690,7 +696,10 @@ export default function page({ params }) {
                     url: `https://twitter.com/intent/tweet?url=${encodeURIComponent(
                       window.location.href
                     )}&text=${encodeURIComponent(
-                      `Check out ${product.name} - ${product.description?.substring(0, 100) || 'Amazing product'}...`
+                      `Check out ${product.name} - ${
+                        product.description?.substring(0, 100) ||
+                        "Amazing product"
+                      }...`
                     )}`,
                   },
                   {
@@ -703,7 +712,9 @@ export default function page({ params }) {
                         (product?.images[0].startsWith('http') ? product?.images[0] : `${window.location.origin}${product.images[0]}`)
                         : ''
                     )}&description=${encodeURIComponent(
-                      `${product.name} - ${product.description?.substring(0, 150) || ''}`
+                      `${product.name} - ${
+                        product.description?.substring(0, 150) || ""
+                      }`
                     )}`,
                   },
                   {
@@ -839,10 +850,11 @@ export default function page({ params }) {
                   {product?.colors?.map((color, index) => (
                     <motion.div
                       key={color}
-                      className={`w-8 h-8 rounded-full border-2 ${selectedColor === color
+                      className={`w-8 h-8 rounded-full border-2 ${
+                        selectedColor === color
                           ? "border-blue-500"
                           : "border-gray-200"
-                        }`}
+                      }`}
                       style={{ backgroundColor: color.toLowerCase() }}
                       title={color}
                       whileHover={{ scale: 1.2, y: -2 }}
@@ -945,8 +957,9 @@ export default function page({ params }) {
                 <motion.button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`py-4 px-6 font-medium ${activeTab === tab.key ? "text-white" : "text-gray-500"
-                    }`}
+                  className={`py-4 px-6 font-medium ${
+                    activeTab === tab.key ? "text-white" : "text-gray-500"
+                  }`}
                   whileHover={{ y: -2 }}
                   whileTap={{ y: 0 }}
                   initial={{ opacity: 0, y: 10 }}
@@ -1011,10 +1024,11 @@ export default function page({ params }) {
                               {[...Array(5)].map((_, i) => (
                                 <motion.svg
                                   key={i}
-                                  className={`w-5 h-5 ${i < review.rating
+                                  className={`w-5 h-5 ${
+                                    i < review.rating
                                       ? "text-yellow-400"
                                       : "text-gray-300"
-                                    }`}
+                                  }`}
                                   fill="currentColor"
                                   viewBox="0 0 20 20"
                                 >
@@ -1071,10 +1085,11 @@ export default function page({ params }) {
                         <button
                           key={star}
                           onClick={() => setNewReviewRating(star)}
-                          className={`text-2xl ${star <= newReviewRating
+                          className={`text-2xl ${
+                            star <= newReviewRating
                               ? "text-yellow-400"
                               : "text-gray-400"
-                            } hover:text-yellow-300`}
+                          } hover:text-yellow-300`}
                         >
                           ★
                         </button>

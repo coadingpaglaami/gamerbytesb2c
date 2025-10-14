@@ -24,7 +24,9 @@ export const metadata = {
 export default async function RootLayout({ children }) {
   const auth = await checkAuth();
 
-  if(auth) redirect('/')
+  setTimeout(() => {
+    if(auth) redirect('/')
+  }, 2000);
   return (
     <div>
       <div
@@ -58,7 +60,7 @@ export default async function RootLayout({ children }) {
         </Link>
 
         {/* Centered Content */}
-        <div className="relative z-20 text-white max-w-[800px] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">
+        <div className="relative z-20 text-white max-w-[800px] scale-[0.8] w-full bg-white/5 border border-white py-10 px-5 md:px-20 grid gap-5 rounded-lg">
           {children}
         </div>
       </div>

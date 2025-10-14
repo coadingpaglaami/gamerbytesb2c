@@ -18,7 +18,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 
 export default function Navbar() {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -28,8 +28,20 @@ export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
-  const { cartBadgeCount } = useUserNotification()
+  const { cartBadgeCount } = useUserNotification();
+  const dropdownRef = useRef(null);
 
+  // Hide dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     // Check if user is logged in
@@ -48,7 +60,7 @@ export default function Navbar() {
     localStorage.removeItem("user");
     localStorage.removeItem("isLoggedIn");
     setIsLoggedIn(false);
-    clearTokens()
+    clearTokens();
     setUserData(null);
     setShowDropdown(false);
     router.push("/");
@@ -128,7 +140,7 @@ export default function Navbar() {
             </div>
 
             {/* Login/Account */}
-            <div className="ml-4 relative">
+            <div className="ml-4 relative" ref={dropdownRef}>
               {isLoggedIn ? (
                 <div className="flex flex-col items-center">
                   <button
@@ -178,7 +190,7 @@ export default function Navbar() {
                         <Heart className="h-4 w-4 mr-2" />
                         Wishlist
                       </Link>
-                      {userData.role == 'admin' && (
+                      {userData.role == "admin" && (
                         <Link
                           href="/admin/dashboard"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"

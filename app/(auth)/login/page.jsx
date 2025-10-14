@@ -168,7 +168,23 @@ export default function LoginPage() {
         method: "GET",
       });
       const data = await res.json(); // Make sure to parse JSON
+    try {
+      const res = await fetch(`${BASE_API_URL}api/google/login/`, {
+        method: "GET",
+      });
+      const data = await res.json(); // Make sure to parse JSON
 
+      if (data.auth_url) {
+        // Redirect the browser to Google OAuth URL
+        window.location.href = data.auth_url;
+      } else {
+        showMessage("Something went wrong!", "error");
+      }
+    } catch (error) {
+      console.error(error.message);
+      showMessage("Network error. Please try again.", "error");
+    }
+  };
       if (data.auth_url) {
         // Redirect the browser to Google OAuth URL
         window.location.href = data.auth_url;
@@ -276,6 +292,8 @@ export default function LoginPage() {
             name="email"
             value={formData.email}
             onChange={handleChange}
+            className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.email ? "border border-red-500" : ""
+              }`}
             className={`bg-white p-5 rounded-lg w-full text-black focus:outline-none focus:border-none ${errors.email ? "border border-red-500" : ""
               }`}
             placeholder="Enter your email..."
