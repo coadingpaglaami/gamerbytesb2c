@@ -490,7 +490,7 @@ export default function Dashboard() {
                   <p className="text-sm">#{order.order_number}</p>
                   <p className="text-xs text-gray-400">{order.user__email}</p>
                 </div>
-                <p className="text-sm font-semibold">${order.total_amount}</p>
+                <p className="text-sm font-semibold">${order.final_amount}</p>
               </div>
             ))}
           </div>

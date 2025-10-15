@@ -5,7 +5,7 @@ import { useAdminNotification } from '@/context/AdminNotificationContext';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
 import React, { useState, useEffect } from 'react';
-import { FiSearch, FiChevronLeft, FiChevronRight, FiTrash2, FiFilter, FiEdit2 } from 'react-icons/fi';
+import { FiSearch, FiChevronLeft, FiChevronRight, FiTrash2, FiFilter, FiEdit2, FiEye, FiX, FiPackage, FiUser, FiMapPin, FiDollarSign, FiCalendar, FiTruck } from 'react-icons/fi';
 
 const OrderManagement = () => {
   const [orders, setOrders] = useState([]);
@@ -17,11 +17,13 @@ const OrderManagement = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderToDelete, setOrderToDelete] = useState(null);
   const [orderToEdit, setOrderToEdit] = useState(null);
   const [newStatus, setNewStatus] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
-  const {showMessage} = useAdminNotification()
+  const { showMessage } = useAdminNotification()
   const token = getTokens().access_token;
   const itemsPerPage = 10;
 
@@ -41,7 +43,6 @@ const OrderManagement = () => {
     setError(null);
 
     try {
-      // let url = `${BASE_API_URL}api/orders/?page=${page}`;
       let url = `${BASE_API_URL}api/admin/orders/status/?page=${page}`;
 
       // Add search query parameter
@@ -120,8 +121,18 @@ const OrderManagement = () => {
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
     });
+  };
+
+  // Format currency
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount);
   };
 
   // Calculate total quantity
@@ -136,14 +147,21 @@ const OrderManagement = () => {
       case 'delivered':
         return 'bg-green-100 text-green-800';
       case 'pending':
-      case 'processing':
         return 'bg-yellow-100 text-yellow-800';
+      case 'processing':
+        return 'bg-blue-100 text-blue-800';
       case 'rejected':
       case 'cancelled':
         return 'bg-red-100 text-red-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
+  };
+
+  // Handle view order details
+  const handleViewOrder = (order) => {
+    setSelectedOrder(order);
+    setShowOrderDetails(true);
   };
 
   // Handle edit status
@@ -182,7 +200,7 @@ const OrderManagement = () => {
       } catch (err) {
         setError(err.message);
         setShowEditModal(false);
-      }finally{
+      } finally {
         setLoading(false)
       }
     }
@@ -210,6 +228,7 @@ const OrderManagement = () => {
           fetchOrders(currentPage, debouncedSearch, selectedFilter);
           setShowDeleteModal(false);
           setOrderToDelete(null);
+          showMessage("success", "Order deleted successfully");
         } else {
           throw new Error('Failed to delete order');
         }
@@ -238,7 +257,6 @@ const OrderManagement = () => {
       setCurrentPage(currentPage - 1);
     }
   };
-
 
   if (error) {
     return (
@@ -344,7 +362,7 @@ const OrderManagement = () => {
                     {formatDate(order.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-100">
-                    ${parseFloat(order.final_amount).toFixed(2)}
+                    {formatCurrency(parseFloat(order.final_amount))}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
                     {getTotalQuantity(order.items)}
@@ -361,6 +379,13 @@ const OrderManagement = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => handleViewOrder(order)}
+                        className="text-green-400 hover:text-green-300 transition-colors"
+                        title="View Details"
+                      >
+                        <FiEye className="w-5 h-5" />
+                      </button>
                       <button
                         onClick={() => handleEditClick(order)}
                         className="text-blue-400 hover:text-blue-300 transition-colors"
@@ -434,6 +459,158 @@ const OrderManagement = () => {
         </div>
       </div>
 
+      {/* Order Details Modal */}
+      {showOrderDetails && selectedOrder && (
+        <div className="fixed inset-0 bg-[black]/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center p-6 border-b border-gray-700">
+              <h3 className="text-xl font-bold text-white">Order Details</h3>
+              <button
+                onClick={() => setShowOrderDetails(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+              >
+                <FiX className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Order Summary */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-gray-900 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <FiPackage className="text-cyan-400" />
+                    Order Information
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Order Number:</span>
+                      <span className="text-white font-medium">{selectedOrder.order_number}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Order Date:</span>
+                      <span className="text-white">{formatDate(selectedOrder.created_at)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Status:</span>
+                      <span className={`px-2 py-1 text-xs font-semibold rounded-full uppercase ${getStatusColor(selectedOrder.order_status)}`}>
+                        {selectedOrder.order_status}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Payment Status:</span>
+                      <span className={`px-2 py-1 text-xs font-semibold rounded-full uppercase ${selectedOrder.is_paid ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+                        {selectedOrder.payment_status}
+                      </span>
+                    </div>
+                    {selectedOrder.estimated_delivery && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Estimated Delivery:</span>
+                        <span className="text-white">{formatDate(selectedOrder.estimated_delivery)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <FiUser className="text-cyan-400" />
+                    Customer Information
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Name:</span>
+                      <span className="text-white">{selectedOrder.shipping_address?.full_name || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Email:</span>
+                      <span className="text-white">{selectedOrder.shipping_address?.email || selectedOrder.user_email}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Phone:</span>
+                      <span className="text-white">{selectedOrder.shipping_address?.phone_no || 'N/A'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Shipping Address */}
+              {selectedOrder.shipping_address && (
+                <div className="bg-gray-900 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <FiMapPin className="text-cyan-400" />
+                    Shipping Address
+                  </h4>
+                  <div className="text-gray-300">
+                    <p>{selectedOrder.shipping_address.street_address}</p>
+                    {selectedOrder.shipping_address.apartment && (
+                      <p>Apartment: {selectedOrder.shipping_address.apartment}</p>
+                    )}
+                    {selectedOrder.shipping_address.floor && (
+                      <p>Floor: {selectedOrder.shipping_address.floor}</p>
+                    )}
+                    <p>{selectedOrder.shipping_address.city}, {selectedOrder.shipping_address.zipcode}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Order Items */}
+              <div className="bg-gray-900 rounded-lg p-4">
+                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <FiPackage className="text-cyan-400" />
+                  Order Items ({selectedOrder.items.length})
+                </h4>
+                <div className="space-y-4">
+                  {selectedOrder.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        {item.product_image && item.product_image.length > 0 && (
+                          <img
+                            src={item.product_image[0]}
+                            alt={item.product_name}
+                            className="w-12 h-12 object-cover rounded"
+                          />
+                        )}
+                        <div>
+                          <h5 className="text-white font-medium">{item.product_name}</h5>
+                          <p className="text-gray-400 text-sm">Qty: {item.quantity}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-white font-medium">{formatCurrency(parseFloat(item.line_total))}</p>
+                        <p className="text-gray-400 text-sm">{formatCurrency(parseFloat(item.price))} each</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+
+              {/* Tracking History */}
+              {selectedOrder.tracking_history && selectedOrder.tracking_history.length > 0 && (
+                <div className="bg-gray-900 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <FiTruck className="text-cyan-400" />
+                    Tracking History
+                  </h4>
+                  <div className="space-y-2">
+                    <p className="text-gray-300">Tracking IDs: {selectedOrder.tracking_history.join(', ')}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end p-6 border-t border-gray-700">
+              <button
+                onClick={() => setShowOrderDetails(false)}
+                className="px-6 py-2 bg-cyan-500 text-gray-900 rounded-md hover:bg-cyan-600 transition-colors font-medium"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Edit Status Modal */}
       {showEditModal && orderToEdit && (
         <div className="fixed inset-0 bg-[black]/70 flex items-center justify-center z-50">
@@ -477,7 +654,7 @@ const OrderManagement = () => {
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 bg-[black]/70 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
           <div className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-medium mb-4 text-white">Confirm Deletion</h3>
             <p className="text-gray-300 mb-6">

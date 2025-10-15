@@ -198,7 +198,7 @@ export default function LimitedDeals() {
       >
         <div className="flex items-center gap-4">
           <h3 className="text-2xl font-bold">Limited Time Deals</h3>
-          {dealEndTime && <Countdown dealEnd={dealEndTime} />}
+          {/* {dealEndTime && <Countdown dealEnd={dealEndTime} />} */}
         </div>
       </motion.div>
 

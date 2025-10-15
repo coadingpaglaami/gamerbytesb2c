@@ -498,7 +498,7 @@ const fetchHumanMessages = async () => {
                           : 'text-blue-200'
                           }`}
                       >
-                        {formatTime(message.timestamp)}
+                        {/* {formatTime(message.timestamp)} */}
                         {message.mode === 'human' && (
                           <span className="ml-2 text-[8px] uppercase">
                             {message.isBot ? 'Support' : 'You'}

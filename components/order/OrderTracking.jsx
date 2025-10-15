@@ -80,14 +80,13 @@ const OrderTrackingPage = () => {
   const transformOrderData = (data) => {
     const subtotal = data.total_amount
 
-    const deliveryFee = 80.0;
-    const tax = 50.0;
     const discount = data?.discount
-    const total = subtotal + deliveryFee + tax - discount;
+    const total = subtotal  - discount;
 
     return {
       id: `#${data.order}`,
       status: data.status,
+      note: data.note,
       expectedDelivery: calculateExpectedDelivery(data.created_at),
       items: data.order_items.map((item) => ({
         name: item.product.title,
@@ -103,8 +102,6 @@ const OrderTrackingPage = () => {
       },
       summary: {
         subtotal,
-        deliveryFee,
-        tax,
         discount,
         total,
       },
@@ -134,11 +131,11 @@ const OrderTrackingPage = () => {
     ];
 
     const statusIndex = [
-      "PENDING",
-      "PROCESSING",
-      "SHIPPED",
-      "OUT_FOR_DELIVERY",
-      "DELIVERED",
+      "pending",
+      "processing",
+      "shipped",
+      "out_for_delivery",
+      "delivered",
     ].indexOf(status);
 
     return steps.map((step, index) => ({
@@ -407,9 +404,7 @@ const OrderTrackingPage = () => {
                               exit={{ opacity: 0, height: 0 }}
                               transition={{ duration: 0.3 }}
                             >
-                              Current status: {order.status}. Your order is on
-                              the way. Expected delivery{" "}
-                              {order.expectedDelivery}
+                               {order.note}
                             </motion.p>
                           )}
                         </AnimatePresence>
@@ -444,16 +439,7 @@ const OrderTrackingPage = () => {
                     title: order.deliveryDetails.location,
                     desc: order.deliveryDetails.landmark,
                   },
-                  {
-                    icon: FiPhone,
-                    title: "Note for Driver",
-                    desc: order.deliveryDetails.note,
-                  },
-                  {
-                    icon: FiMapPin,
-                    title: "GPS pinning",
-                    desc: order.deliveryDetails.gps,
-                  },
+                  
                 ].map((item, index) => (
                   <motion.div
                     key={index}
@@ -613,7 +599,7 @@ const OrderTrackingPage = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <span>Total</span>
-                  <span>${parseFloat(order.summary.total.toFixed(2))}</span>
+                  <span>${parseFloat(order.summary.total)}</span>
                 </motion.div>
               </motion.div>
             </motion.div>

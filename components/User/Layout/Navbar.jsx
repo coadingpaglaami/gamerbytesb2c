@@ -22,7 +22,6 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
 export default function Navbar() {
-  const cartItems = 3;
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -52,9 +51,7 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
   };
 
-  const handleLinkClick = () => {
-    setIsMobileMenuOpen(false);
-  };
+
 
   useEffect(() => {
     const handleResize = () => {
@@ -80,40 +77,6 @@ export default function Navbar() {
     router.push("/")
   };
 
-  const [cartData, setCartData] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  // Get all cart items
-  const getCartItems = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const { access_token } = getTokens();
-      const response = await fetch(`${BASE_API_URL}api/cart/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${access_token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error("Can't get cart items");
-      }
-
-      const data = await response.json();
-      setCartData(Array.isArray(data) ? data : []);
-      return data;
-    } catch (err) {
-      setError(err.message);
-      console.error('Error fetching cart items:', err);
-      setCartData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <nav className="fixed mx-auto top-0 left-0 py-5 right-0 z-50 bg-[black]/10 dark:bg-black/10 backdrop-blur-[40px] dark:border-gray-800">

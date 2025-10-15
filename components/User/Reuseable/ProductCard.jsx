@@ -205,7 +205,7 @@ export const ProductCard = ({ product, imageId }) => {
           <motion.img
             src={imageUrl}
             alt={product.name}
-            className="w-full h-48 object-contain border rounded-lg mb-4"
+            className="w-full h-48 object-cover border rounded-lg mb-4"
             whileHover={{ scale: 1.05 }}
             transition={{ duration: 0.3 }}
             loading="lazy"

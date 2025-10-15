@@ -327,7 +327,7 @@ const useCart = () => {
       (sum, item) =>
         sum +
         (item.discounted_price || item.price || item.final_price || 0) *
-          (item.quantity || 0),
+        (item.quantity || 0),
       0
     );
 
@@ -338,6 +338,7 @@ const useCart = () => {
     cartData,
     loading,
     error,
+    setCartData,
     getCartItems,
     updateCartItemQuantity,
     deleteCartItem,
@@ -810,6 +811,7 @@ export default function ShoppingCart() {
     cartData,
     loading: cartLoading,
     error: cartError,
+    setCartData,
     getCartItems,
     updateCartItemQuantity,
     deleteCartItem,
@@ -1019,9 +1021,9 @@ export default function ShoppingCart() {
                 );
                 return item
                   ? {
-                      id: item.product, // product id
-                      quantity: item.quantity, // correct quantity
-                    }
+                    id: item.product, // product id
+                    quantity: item.quantity, // correct quantity
+                  }
                   : null;
               })
               .filter((item) => item !== null),
@@ -1206,21 +1208,30 @@ export default function ShoppingCart() {
         const { access_token } = getTokens();
 
         // Send all updates at once
-        const updatePromises = updates.map(([itemId, quantity]) =>
-          fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
-            method: "PATCH",
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ quantity }),
-          }).then((response) => {
+        const updatePromises = updates.map(async ([itemId, quantity]) => {
+          try {
+            const response = await fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+              method: "PATCH",
+              headers: {
+                Authorization: `Bearer ${access_token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ quantity }),
+            });
+
             if (!response.ok) {
-              throw new Error(`Failed to update item ${itemId}`);
+              const errorData = await response.json();
+              console.log(errorData.quantity)
+              throw new Error(errorData.quantity?.[0] || "Something went wrong");
             }
-            return response.json();
-          })
-        );
+
+            return await response.json();
+          } catch (error) {
+            showMessage("error", error.message);
+            // Re-throw to maintain Promise rejection for Promise.all behavior
+            throw error;
+          }
+        });
 
         await Promise.all(updatePromises);
 
@@ -1646,6 +1657,10 @@ export default function ShoppingCart() {
 
   const handleProceedToCheckout = () => {
     if (currentSelectedItems.length > 0) {
+      if (buyNowProductDetails && buyNowProductDetails.available_stock < buyNowQuantity) {
+        return showMessage("error", "Not enough stock available")
+      }
+
       setView("checkout");
     }
   };
@@ -2547,15 +2562,15 @@ export default function ShoppingCart() {
               <p className="">
                 Subtotal (
                 {currentSelectedItems.reduce(
-                  (sum, item) => sum + item.quantity,
-                  0
+                  (sum, item) => sum + item.quantity, 0
                 )}{" "}
                 items)
               </p>
               <p className="font-semibold">${subtotal.toFixed(2)}</p>
             </div>
 
-            {discount &&
+
+            {discount !== 0 &&
               (subtotal.toFixed(2) !== promoData
                 ? promoData?.final_amount
                 : total.toFixed(2)) && (
