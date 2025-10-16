@@ -32,6 +32,8 @@ const OrderTrackingPage = () => {
     }
   }, [searchParams]);
 
+  
+
   // Remove the second useEffect that was causing the issue
 
   const handleTrackOrder = async (customTrackingId = "") => {
@@ -91,6 +93,7 @@ const OrderTrackingPage = () => {
       items: data.order_items.map((item) => ({
         name: item.product.title,
         price: parseFloat(item.product.price.toString()),
+        discounted_price: parseFloat(item.product.discounted_price.toString()),
         quantity: 1, // You might want to add quantity to your API response
         seller: "Gamer Byte Inc", // This would come from your API
       })),
@@ -157,6 +160,8 @@ const OrderTrackingPage = () => {
         handleTrackOrder()
       }
     }, [trackingId])
+
+    
 
   return (
     <motion.div
@@ -524,7 +529,7 @@ const OrderTrackingPage = () => {
                     <div>
                       <div className="flex justify-between items-center w-full">
                         <p className="font-medium text-sm">{item.name}</p>
-                        <p className="font-medium text-sm">${item.price}</p>
+                        <p className="font-medium text-sm">${item.discounted_price}</p>
                       </div>
                       <small className="text-xs text-gray-400">
                         by {item.seller}

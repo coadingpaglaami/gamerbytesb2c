@@ -32,7 +32,6 @@ const OrderTrackingPage = () => {
         'PENDING': 'Pending',
         'PROCESSING': 'Processing', 
         'delivered': 'Delivered',
-        'RETURNED': 'Returned'
     };
 
     // Reverse mapping for filters
@@ -41,7 +40,6 @@ const OrderTrackingPage = () => {
         'pending': 'PENDING',
         'processing': 'PROCESSING',
         'delivered': 'delivered',
-        'returned': 'RETURNED'
     };
 
     useEffect(() => {
@@ -88,7 +86,6 @@ const OrderTrackingPage = () => {
         switch (statusLower) {
             case "delivered": return "bg-green-500";
             case "pending": return "bg-yellow-500";
-            case "returned": return "bg-red-500";
             case "processing": return "bg-blue-500";
             default: return "bg-gray-500";
         }
@@ -182,7 +179,6 @@ const OrderTrackingPage = () => {
                         { key: "delivered", label: "Delivered", bgClass: "bg-green-600" },
                         { key: "pending", label: "Pending", bgClass: "bg-yellow-600" },
                         { key: "processing", label: "Processing", bgClass: "bg-blue-600" },
-                        { key: "returned", label: "Returned", bgClass: "bg-red-600" }
                     ].map((filter, index) => (
                         <motion.button
                             key={filter.key}

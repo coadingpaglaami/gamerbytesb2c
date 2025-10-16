@@ -2494,18 +2494,7 @@ export default function ShoppingCart() {
               <p className="text-sm text-gray-400">Order ID</p>
               <p className="font-medium">{orderStatus.order_number}</p>
             </div>
-            <div>
-              <p className="text-sm text-gray-400">Estimated Delivery</p>
-              <p className="font-medium">
-                {orderStatus?.estimated_delivery
-                  ? new Intl.DateTimeFormat("en-US", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }).format(new Date(orderStatus.estimated_delivery))
-                  : ""}
-              </p>
-            </div>
+       
             <div>
               <p className="text-sm text-gray-400">Payment Status</p>
               <p className="font-medium">

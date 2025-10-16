@@ -6,7 +6,6 @@ import { AI_BASE_API_URL, BASE_API_URL } from '@/utils/static';
 import { getTokens, getUserData } from '@/utils/cookies';
 import { useUserNotification } from '@/context/UserNotificationContext';
 
-
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -16,15 +15,54 @@ export default function Chatbot() {
   const [currentMode, setCurrentMode] = useState('ai'); // 'ai' or 'human'
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const messagesEndRef = useRef(null);
-  const user = getUserData() // get user id with user.id
-  const token = getTokens().access_token
+  const messagesContainerRef = useRef(null);
+  const user = getUserData();
+  const token = getTokens().access_token;
 
-  const {showMessage} = useUserNotification()
+  const { showMessage } = useUserNotification();
 
-  // Auto-scroll to bottom when messages change
+  // Enhanced scroll function
+  const scrollToBottom = (instant = false) => {
+    setTimeout(() => {
+      if (messagesContainerRef.current) {
+        // Method 1: Direct scroll (more reliable)
+        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+        
+        // Method 2: Smooth scroll as secondary option
+        if (!instant) {
+          setTimeout(() => {
+            messagesEndRef.current?.scrollIntoView({ 
+              behavior: 'smooth',
+              block: 'end'
+            });
+          }, 50);
+        }
+      }
+    }, 100);
+  };
+
+  // Scroll in these scenarios:
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isOpen && !isMinimized) {
+      scrollToBottom();
+    }
+  }, [isOpen, isMinimized]);
+
+  useEffect(() => {
+    scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    if (!isLoadingHistory && messages.length > 0) {
+      scrollToBottom(true); // Instant scroll when history loads
+    }
+  }, [isLoadingHistory]);
+
+  useEffect(() => {
+    if (isOpen) {
+      scrollToBottom();
+    }
+  }, [currentMode]);
 
   // Load AI chat history when component mounts or switches to AI mode
   useEffect(() => {
@@ -58,10 +96,8 @@ export default function Chatbot() {
       // Transform chat history to message format
       const historyMessages = [];
 
-      
       if (data && data.length > 0) {
         data.forEach(chat => {
-
           // Add AI response
           historyMessages.unshift({
             id: `bot-${chat.id}`,
@@ -81,9 +117,6 @@ export default function Chatbot() {
             mode: 'ai',
             chat_id: chat.id
           });
-          
-          console.log("Data history:", historyMessages)
-          
         });
       } else {
         // If no history, show welcome message
@@ -112,67 +145,66 @@ export default function Chatbot() {
     }
   };
 
-
   const fetchAndUpdateHumanMessages = async () => {
-  try {
-    const humanMessages = await fetchHumanMessages();
-    
-    // Only update if there are new messages
-    if (humanMessages.length > messages.length) {
-      setMessages(humanMessages);
+    try {
+      const humanMessages = await fetchHumanMessages();
+      
+      // Only update if there are new messages
+      if (humanMessages.length > messages.length) {
+        setMessages(humanMessages);
+      }
+    } catch (error) {
+      console.error('Error fetching human messages:', error);
     }
-  } catch (error) {
-    console.error('Error fetching human messages:', error);
-  }
-};
+  };
 
-// Update the fetchHumanMessages function to ensure proper message ordering
-const fetchHumanMessages = async () => {
-  try {
-    if (!token) {
-      throw new Error('No authentication token found');
+  // Update the fetchHumanMessages function to ensure proper message ordering
+  const fetchHumanMessages = async () => {
+    try {
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`${BASE_API_URL}api/user/messages/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Can't get messages: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Get the current user's email
+      const currentUserEmail = getUserData().email;
+
+      // Transform API messages to chat format and sort by timestamp
+      const humanMessages = data
+        .map(msg => {
+          // Determine if the message is from the current user or another user
+          const isMessageFromUser = msg.sender_email === currentUserEmail;
+
+          return {
+            id: msg.id,
+            content: msg.content,
+            timestamp: msg.timestamp,
+            isBot: !isMessageFromUser,  // If the message is from the user, it should be 'false' (not bot)
+            mode: 'human',
+            originalData: msg,
+          };
+        })
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)); // Sort by timestamp
+
+      return humanMessages;
+    } catch (error) {
+      console.error('Error fetching human messages:', error);
+      return [];
     }
-
-    const response = await fetch(`${BASE_API_URL}api/user/messages/`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Can't get messages: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    // Get the current user's email
-    const currentUserEmail = getUserData().email;
-
-    // Transform API messages to chat format and sort by timestamp
-    const humanMessages = data
-      .map(msg => {
-        // Determine if the message is from the current user or another user
-        const isMessageFromUser = msg.sender_email === currentUserEmail;
-
-        return {
-          id: msg.id,
-          content: msg.content,
-          timestamp: msg.timestamp,
-          isBot: !isMessageFromUser,  // If the message is from the user, it should be 'false' (not bot)
-          mode: 'human',
-          originalData: msg,
-        };
-      })
-      .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)); // Sort by timestamp
-
-    return humanMessages;
-  } catch (error) {
-    console.error('Error fetching human messages:', error);
-    return [];
-  }
-};
+  };
 
   // Send message to human support
   const sendHumanMessage = async (message) => {
@@ -224,8 +256,7 @@ const fetchHumanMessages = async () => {
 
   const handleSendMessage = async () => {
     if(!getTokens().access_token){
-    return showMessage("error", "Please login first")
-
+      return showMessage("error", "Please login first");
     }
     if (!inputMessage.trim() || isLoading) return;
 
@@ -296,8 +327,7 @@ const fetchHumanMessages = async () => {
   // Switch to human support mode
   const switchToHumanSupport = async () => {
     if(!getTokens().access_token){
-    return showMessage("error", "Please login first")
-
+      return showMessage("error", "Please login first");
     }
     setIsLoading(true);
     try {
@@ -344,23 +374,23 @@ const fetchHumanMessages = async () => {
   };
 
   useEffect(() => {
-  let intervalId;
+    let intervalId;
 
-  if (isOpen && currentMode === 'human') {
-    // Fetch human messages immediately when switching to human mode
-    fetchAndUpdateHumanMessages();
+    if (isOpen && currentMode === 'human') {
+      // Fetch human messages immediately when switching to human mode
+      fetchAndUpdateHumanMessages();
 
-    // Set up interval to fetch messages every 2 seconds
-    intervalId = setInterval(fetchAndUpdateHumanMessages, 2000);
-  }
-
-  // Cleanup interval when component unmounts or mode changes
-  return () => {
-    if (intervalId) {
-      clearInterval(intervalId);
+      // Set up interval to fetch messages every 2 seconds
+      intervalId = setInterval(fetchAndUpdateHumanMessages, 2000);
     }
-  };
-}, [isOpen, currentMode, token]);
+
+    // Cleanup interval when component unmounts or mode changes
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [isOpen, currentMode, token]);
 
   if (isMinimized) {
     return (
@@ -466,7 +496,10 @@ const fetchHumanMessages = async () => {
             </div>
 
             {/* Messages Container */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+            <div 
+              ref={messagesContainerRef}
+              className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3"
+            >
               {isLoadingHistory ? (
                 <div className="flex justify-center items-center h-full">
                   <div className="flex space-x-2">
@@ -498,7 +531,6 @@ const fetchHumanMessages = async () => {
                           : 'text-blue-200'
                           }`}
                       >
-                        {/* {formatTime(message.timestamp)} */}
                         {message.mode === 'human' && (
                           <span className="ml-2 text-[8px] uppercase">
                             {message.isBot ? 'Support' : 'You'}
