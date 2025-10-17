@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { FiUpload, FiPlus, FiSearch, FiFilter, FiDownload, FiX, FiImage } from 'react-icons/fi';
 import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { getTokens } from '@/utils/cookies';
 import { BASE_API_URL } from '@/utils/static';
 import { useAdminNotification } from '@/context/AdminNotificationContext';
@@ -33,6 +34,9 @@ export default function ProductManagementPage() {
   const [currentColor, setCurrentColor] = useState('#3B82F6');
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const categoryButtonRef = useRef(null);
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [deletingCategory, setDeletingCategory] = useState(false);
   const { showMessage } = useAdminNotification()
 
   // Product form state
@@ -46,7 +50,7 @@ export default function ProductManagementPage() {
     stock: 0,
     colors: [],
     description: '',
-    productType: 'regular', // 'regular' or 'limitedDeal'
+    productType: 'regular',
     dealPrice: 0,
     regularPriceAfterDeal: 0,
     dealStart: "",
@@ -71,48 +75,47 @@ export default function ProductManagementPage() {
 
   // Fetch products
   const getProducts = async (page = 1) => {
-  setLoading(true);
-  try {
-    let url = `${BASE_API_URL}api/admin/products/filter/?page=${page}`;
+    setLoading(true);
+    try {
+      let url = `${BASE_API_URL}api/admin/products/filter/?page=${page}`;
 
-    // Add filters to URL if selected
-    if (searchQuery) {
-      url += `&q=${encodeURIComponent(searchQuery)}`;
-    }
-    if (selectedCategory) {
-      url += `&category=${selectedCategory}`;
-    }
-    if (selectedStatus) {
-      url += `&status=${selectedStatus}`;
-    }
-
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${getTokens().access_token}`
+      if (searchQuery) {
+        url += `&q=${encodeURIComponent(searchQuery)}`;
       }
-    });
+      if (selectedCategory) {
+        url += `&category=${selectedCategory}`;
+      }
+      if (selectedStatus) {
+        url += `&status=${selectedStatus}`;
+      }
 
-    if (!res.ok) {
-      throw new Error(`HTTP error! status: ${res.status}`);
-    }
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getTokens().access_token}`
+        }
+      });
 
-    const data = await res.json();
-    if (data?.results?.length > 0) {
-      setProducts(data.results);
-      setProductCount(data.count || 0);
-      setTotalPages(Math.ceil(data.count / 10));
-    } else {
-      setProducts([]);
-      setProductCount(0);
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data?.results?.length > 0) {
+        setProducts(data.results);
+        setProductCount(data.count || 0);
+        setTotalPages(Math.ceil(data.count / 10));
+      } else {
+        setProducts([]);
+        setProductCount(0);
+      }
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    console.error('Error fetching products:', error);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   // Fetch categories
   const getCategories = async () => {
@@ -130,6 +133,42 @@ export default function ProductManagementPage() {
       }
     } catch (error) {
       console.log(error);
+    }
+  };
+
+  // Handle category deletion
+  const handleDeleteCategory = async (categoryId, e) => {
+    e.stopPropagation();
+    
+    if (!confirm("Are you sure you want to delete this category? Products with this category will need to be reassigned.")) {
+      return;
+    }
+
+    setDeletingCategory(true);
+    try {
+      const response = await fetch(`${BASE_API_URL}api/admin/categories/${categoryId}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${getTokens().access_token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete category");
+      }
+
+      setCategories((prev) => prev.filter((cat) => cat.id !== categoryId));
+
+      if (productData.category === categoryId) {
+        setProductData({ ...productData, category: '' });
+      }
+
+      showMessage("success", "Category deleted successfully");
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      showMessage("error", "Failed to delete category");
+    } finally {
+      setDeletingCategory(false);
     }
   };
 
@@ -214,7 +253,6 @@ export default function ProductManagementPage() {
       status: product.status,
       price: parseFloat(product.price),
       description: product.description,
-
       discount: product.discount,
       productType: product.limited_deal_price ? 'limitedDeal' : "regular",
       dealPrice: product.limited_deal_price,
@@ -270,10 +308,10 @@ export default function ProductManagementPage() {
 
   // Handle search
   const handleSearch = async (e) => {
-  e.preventDefault();
-  setCurrentPage(1);
-  getProducts(1);
-};
+    e.preventDefault();
+    setCurrentPage(1);
+    getProducts(1);
+  };
 
   // Handle color operations
   const handleAddColor = () => {
@@ -299,12 +337,11 @@ export default function ProductManagementPage() {
   // Handle category creation
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim() || !newCategoryIconFile) {
-      showMessage("error", 'Please enter a category name');
+      showMessage("error", 'Please enter a category name and upload an icon');
       return;
     }
 
     const formData = new FormData()
-
     formData.append("name", newCategoryName.trim())
     formData.append("icon", newCategoryIconFile)
 
@@ -325,6 +362,8 @@ export default function ProductManagementPage() {
       setCategories(prev => [...prev, newCategory.category]);
       setProductData(prev => ({ ...prev, category: newCategory.id }));
       setNewCategoryName('');
+      setNewCategoryIconFile(null);
+      setNewCategoryIconPreview('');
       setShowNewCategoryInput(false);
       showMessage("success", 'Category created successfully');
     } catch (error) {
@@ -338,100 +377,92 @@ export default function ProductManagementPage() {
     e.preventDefault();
     setLoading(true);
 
-
-
     try {
-        const formData = new FormData();
-        formData.append('title', productData.title.trim());
-        formData.append('category', productData.category);
-        formData.append('price', productData.price || productData.regularPriceAfterDeal);
-        formData.append('discount', productData.discount || 0);
-        formData.append('available_stock', productData.stock);
-        formData.append('status', productData.status);
-        formData.append('description', productData.description.trim());
+      const formData = new FormData();
+      formData.append('title', productData.title.trim());
+      formData.append('category', productData.category);
+      formData.append('price', productData.price || productData.regularPriceAfterDeal);
+      formData.append('discount', productData.discount || 0);
+      formData.append('available_stock', productData.stock);
+      formData.append('status', productData.status);
+      formData.append('description', productData.description.trim());
 
-        // Handle colors
-        if (productData.colors && productData.colors.length > 0) {
-            formData.append('colors', JSON.stringify(productData.colors));
-        }
+      if (productData.colors && productData.colors.length > 0) {
+        formData.append('colors', JSON.stringify(productData.colors));
+      }
 
-        // Handle limited deal data
-        if (productData.productType === 'limitedDeal') {
-            formData.append('limited_deal_price', productData.dealPrice);
-            formData.append('limited_deal_start', productData.dealStart);
-            formData.append('limited_deal_end', productData.dealEnd);
-        }
+      if (productData.productType === 'limitedDeal') {
+        formData.append('limited_deal_price', productData.dealPrice);
+        formData.append('limited_deal_start', productData.dealStart);
+        formData.append('limited_deal_end', productData.dealEnd);
+      }
 
-        // Handle images
-        if (previewImages && previewImages.length > 0) {
-            previewImages.forEach((img) => {
-                if (img.file) {
-                    formData.append('images_upload', img.file);
-                }
-            });
-        }
-
-        const url = isEditing
-            ? `${BASE_API_URL}api/admin/products/${editingProduct.id}/`
-            : `${BASE_API_URL}api/admin/products/`;
-
-        const method = isEditing ? 'PUT' : 'POST';
-
-        const response = await fetch(url, {
-            method: method,
-            headers: {
-                'Authorization': `Bearer ${getTokens().access_token}`
-            },
-            body: formData
+      if (previewImages && previewImages.length > 0) {
+        previewImages.forEach((img) => {
+          if (img.file) {
+            formData.append('images_upload', img.file);
+          }
         });
+      }
 
-        if (!response.ok) {
-            const errorData = await response.json();
+      const url = isEditing
+        ? `${BASE_API_URL}api/admin/products/${editingProduct.id}/`
+        : `${BASE_API_URL}api/admin/products/`;
+
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method: method,
+        headers: {
+          'Authorization': `Bearer ${getTokens().access_token}`
+        },
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        
+        if (typeof errorData === 'object' && errorData !== null) {
+          const errorFields = Object.keys(errorData);
+          if (errorFields.length > 0) {
+            const firstErrorField = errorFields[0];
+            const errorMessage = errorData[firstErrorField]?.[0] || `Validation error for ${firstErrorField}`;
             
-            // Handle backend validation errors with the format res.[field_name][0]
-            if (typeof errorData === 'object' && errorData !== null) {
-                // Extract the first error message from backend response
-                const errorFields = Object.keys(errorData);
-                if (errorFields.length > 0) {
-                    const firstErrorField = errorFields[0];
-                    const errorMessage = errorData[firstErrorField]?.[0] || `Validation error for ${firstErrorField}`;
-                    
-                    // Map backend field names to user-friendly names
-                    const fieldNameMap = {
-                        'title': 'Product Title',
-                        'category': 'Category',
-                        'price': 'Price',
-                        'available_stock': 'Stock Quantity',
-                        'status': 'Status',
-                        'description': 'Description',
-                        'limited_deal_price': 'Deal Price',
-                        'regular_price_after_deal': 'Regular Price After Deal',
-                        'limited_deal_start': 'Deal Start Time',
-                        'limited_deal_end': 'Deal End Time',
-                        'images_upload': 'Product Images',
-                        'colors': 'Colors'
-                    };
-                    
-                    const friendlyFieldName = fieldNameMap[firstErrorField] || firstErrorField;
-                    const userFriendlyMessage = `${friendlyFieldName}: ${errorMessage}`;
-                    
-                    throw new Error(userFriendlyMessage);
-                }
-            }
+            const fieldNameMap = {
+              'title': 'Product Title',
+              'category': 'Category',
+              'price': 'Price',
+              'available_stock': 'Stock Quantity',
+              'status': 'Status',
+              'description': 'Description',
+              'limited_deal_price': 'Deal Price',
+              'regular_price_after_deal': 'Regular Price After Deal',
+              'limited_deal_start': 'Deal Start Time',
+              'limited_deal_end': 'Deal End Time',
+              'images_upload': 'Product Images',
+              'colors': 'Colors'
+            };
             
-            throw new Error(errorData.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+            const friendlyFieldName = fieldNameMap[firstErrorField] || firstErrorField;
+            const userFriendlyMessage = `${friendlyFieldName}: ${errorMessage}`;
+            
+            throw new Error(userFriendlyMessage);
+          }
         }
+        
+        throw new Error(errorData.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+      }
 
-        showMessage("success", `Product ${isEditing ? 'updated' : 'added'} successfully`);
-        getProducts();
-        closeBottomSheet();
+      showMessage("success", `Product ${isEditing ? 'updated' : 'added'} successfully`);
+      getProducts();
+      closeBottomSheet();
     } catch (error) {
-        console.error(`Error ${isEditing ? 'updating' : 'adding'} product:`, error);
-        showMessage("error", error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
+      console.error(`Error ${isEditing ? 'updating' : 'adding'} product:`, error);
+      showMessage("error", error.message || `Failed to ${isEditing ? 'update' : 'add'} product`);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
+  };
 
   // Close bottom sheet and reset form
   const closeBottomSheet = () => {
@@ -449,7 +480,7 @@ export default function ProductManagementPage() {
       stock: 0,
       colors: [],
       description: '',
-      productType: 'regular', // 'regular' or 'limitedDeal'
+      productType: 'regular',
       dealPrice: 0,
       regularPriceAfterDeal: 0,
       dealStart: "",
@@ -523,27 +554,30 @@ export default function ProductManagementPage() {
     });
   };
 
-  const generateProductCode = () => {
-    const randomCode = `PROD-${Math.floor(1000 + Math.random() * 9000)}`;
-    setProductData({ ...productData, code: randomCode });
-  };
-
-  // Fetch data on component mount
   useEffect(() => {
     getCategories();
   }, []);
 
-  // Refetch products when filters change
   useEffect(() => {
-  const timeoutId = setTimeout(() => {
-    setCurrentPage(1);
-    getProducts(1);
-  }, 500); // Debounce search by 500ms
+    const timeoutId = setTimeout(() => {
+      setCurrentPage(1);
+      getProducts(1);
+    }, 500);
 
-  return () => clearTimeout(timeoutId);
-}, [searchQuery, selectedCategory, selectedStatus]);
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery, selectedCategory, selectedStatus]);
 
-  // Handle page change
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (categoryButtonRef.current && !categoryButtonRef.current.contains(event.target)) {
+        setShowCategoryDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handlePageChange = (page) => {
     if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
@@ -572,12 +606,11 @@ export default function ProductManagementPage() {
                 stock: 0,
                 colors: [],
                 description: '',
-                productType: 'regular', // 'regular' or 'limitedDeal'
+                productType: 'regular',
                 dealPrice: 0,
                 regularPriceAfterDeal: 0,
                 dealStart: "",
                 dealEnd: ""
-
               });
               setPreviewImages([]);
             }}
@@ -590,17 +623,11 @@ export default function ProductManagementPage() {
         {/* Tabs */}
         <div className="flex border-b border-gray-700 mb-6 overflow-x-auto">
           <button
-            className={`px-4 py-2 font-medium whitespace-nowrap `}
+            className="px-4 py-2 font-medium whitespace-nowrap text-[#41E3E6] border-b-2 border-[#41E3E6]"
             onClick={() => setActiveTab('products')}
           >
             Products
           </button>
-          {/* <button
-            className={`px-4 py-2 font-medium whitespace-nowrap ${activeTab === 'bulkUpload' ? 'text-[#41E3E6] border-b-2 border-[#41E3E6]' : 'text-gray-400 hover:text-gray-300'}`}
-            onClick={() => setActiveTab('bulkUpload')}
-          >
-            Bulk Upload
-          </button> */}
         </div>
 
         {/* Products Tab */}
@@ -844,72 +871,9 @@ export default function ProductManagementPage() {
             </div>
           </div>
         )}
-
-        {/* Bulk Upload Tab */}
-        {activeTab === 'bulkUpload' && (
-          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6">
-            <div className="mb-6">
-              <h4 className="text-lg font-semibold text-gray-200 mb-2">Bulk Product Upload</h4>
-              <p className="text-gray-400">Upload a CSV or Excel file to add multiple products at once</p>
-            </div>
-
-            <div
-              className={`border-2 border-dashed rounded-lg p-8 text-center ${bulkUploadFile ? 'border-[#41E3E6]' : 'border-gray-600'}`}
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-            >
-              {bulkUploadFile ? (
-                <div className="flex flex-col items-center">
-                  <FiUpload className="text-[#41E3E6] text-3xl mb-2" />
-                  <p className="text-gray-200 mb-1">{bulkUploadFile.name}</p>
-                  <p className="text-sm text-gray-400 mb-4">{(bulkUploadFile.size / 1024).toFixed(2)} KB</p>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setBulkUploadFile(null)}
-                      className="px-4 py-2 bg-gray-700 text-gray-300 rounded-md hover:bg-gray-600"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleBulkUpload}
-                      disabled={bulkDeleteLoading}
-                      className="px-4 py-2 bg-[#41E3E6] text-gray-900 rounded-md hover:bg-[#38c9cc] disabled:opacity-50"
-                    >
-                      {bulkDeleteLoading ? 'Uploading...' : 'Upload File'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center">
-                  <FiUpload className="text-gray-400 text-3xl mb-4" />
-                  <p className="text-gray-300 mb-2">Drag & drop your file here</p>
-                  <p className="text-sm text-gray-400 mb-4">or</p>
-                  <label className="cursor-pointer">
-                    <span className="px-4 py-2 bg-gray-700 text-gray-300 rounded-md hover:bg-gray-600 inline-block">
-                      Select File
-                    </span>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      className="hidden"
-                      accept=".csv,.xlsx,.xls"
-                      onChange={handleFileChange}
-                    />
-                  </label>
-                  <p className="text-xs text-gray-500 mt-4">Supports CSV, XLSX files (max 5MB)</p>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 flex items-center gap-3">
-              <FiDownload className="text-gray-400" />
-              <a href="/bulk-upload-sample.csv" className="text-[#41E3E6] hover:underline">Download sample template</a>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Bottom Sheet Overlay */}
+      {/* Add Product Dialog */}
       {showAddProduct && (
         <Dialog.Root open={showAddProduct} onOpenChange={closeBottomSheet}>
           <Dialog.Portal>
@@ -949,7 +913,7 @@ export default function ProductManagementPage() {
                           value={productData.title}
                           onChange={(e) => setProductData({ ...productData, title: e.target.value })}
                           placeholder="Enter product name"
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
                           required
                         />
                       </div>
@@ -959,17 +923,67 @@ export default function ProductManagementPage() {
                           Category <span className="text-red-400">*</span>
                         </label>
                         <div className="flex gap-2 mb-2">
-                          <select
-                            value={productData.category}
-                            onChange={(e) => setProductData({ ...productData, category: e.target.value })}
-                            className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent"
-                            required
-                          >
-                            <option value="">Select category</option>
-                            {categories.map(cat => (
-                              <option key={cat.id} value={cat.id}>{cat.name}</option>
-                            ))}
-                          </select>
+                          <div className="flex-1 relative" ref={categoryButtonRef}>
+                            <button
+                              type="button"
+                              onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-gray-200 text-left focus:outline-none focus:ring-2 focus:ring-[#41E3E6] focus:border-transparent flex items-center justify-between"
+                            >
+                              <span>
+                                {productData.category 
+                                  ? categories?.find(cat => cat?.id === productData.category)?.name 
+                                  : "Select category"}
+                              </span>
+                              <svg 
+                                className={`w-4 h-4 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} 
+                                fill="none" 
+                                stroke="currentColor" 
+                                viewBox="0 0 24 24"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </button>
+
+                            {/* Dropdown Modal */}
+                            {showCategoryDropdown && (
+                              <div className="absolute top-full left-0 right-0 mt-1 bg-gray-700 border border-gray-600 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
+                                {categories?.length === 0 ? (
+                                  <div className="px-4 py-3 text-gray-400 text-sm">No categories available</div>
+                                ) : (
+                                  categories?.map((cat) => (
+                                    <div
+                                      key={cat?.id}
+                                      className={`flex items-center justify-between px-4 py-2 hover:bg-gray-600 transition-colors ${
+                                        productData.category === cat?.id ? 'bg-gray-600' : ''
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setProductData({ ...productData, category: cat?.id });
+                                          setShowCategoryDropdown(false);
+                                        }}
+                                        className="flex-1 text-left text-gray-200"
+                                      >
+                                        {cat?.name}
+                                      </button>
+                                      
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleDeleteCategory(cat?.id, e)}
+                                        disabled={deletingCategory}
+                                        className="ml-2 p-1 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded transition-colors disabled:opacity-50"
+                                        title="Delete category"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            )}
+                          </div>
+
                           <button
                             type="button"
                             onClick={() => setShowNewCategoryInput(!showNewCategoryInput)}
@@ -1054,7 +1068,6 @@ export default function ProductManagementPage() {
                           type="radio"
                           name="productType"
                           value="regular"
-                          defaultChecked
                           checked={productData.productType === 'regular'}
                           onChange={() => setProductData({ ...productData, productType: 'regular' })}
                           className="text-[#41E3E6] focus:ring-[#41E3E6]"
@@ -1083,7 +1096,7 @@ export default function ProductManagementPage() {
                     </h4>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {productData.productType == 'regular' && (
+                      {productData.productType === 'regular' && (
                         <div>
                           <label className="block text-sm font-medium text-gray-300 mb-2">
                             Price <span className="text-red-400">*</span>
@@ -1184,7 +1197,6 @@ export default function ProductManagementPage() {
                           </div>
                         </div>
 
-                        {/* Deal Start Date & Time */}
                         <div className="mt-4">
                           <label className="block text-sm font-medium text-gray-300 mb-2">
                             Deal Start Date & Time <span className="text-red-400">*</span>
@@ -1201,7 +1213,6 @@ export default function ProductManagementPage() {
                           />
                         </div>
 
-                        {/* Deal End Date & Time */}
                         <div className="mt-4">
                           <label className="block text-sm font-medium text-gray-300 mb-2">
                             Deal End Date & Time <span className="text-red-400">*</span>
@@ -1373,7 +1384,6 @@ export default function ProductManagementPage() {
                   </div>
                 </form>
               </div>
-
               {/* Footer */}
               <div className="border-t border-gray-700 p-6 bg-gray-800">
                 <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
