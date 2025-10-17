@@ -148,7 +148,7 @@ export default function LoginPage() {
           localStorage.setItem("refresh_token", data.token.refresh);
           localStorage.setItem("user", JSON.stringify(data.user));
           localStorage.setItem("isLoggedIn", "true");
-          router.push("/");
+          window.location.href = '/'
         }, 2000);
         // Redirect to dashboard or home page
       } else {
