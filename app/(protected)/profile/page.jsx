@@ -172,7 +172,8 @@ export default function ProfilePage() {
     });
     
     if (response.ok) {
-      const updatedData = await response.json();
+      let updatedData = await response.json();
+      updatedData = updatedData.data
       setProfileData(updatedData);
       setIsEditing(prev => ({ ...prev, [section]: false }));
       setSelectedImage(null);

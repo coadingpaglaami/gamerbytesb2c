@@ -457,9 +457,10 @@ export default function Chatbot() {
             }}
           />
 
-          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10">
-            {/* Header */}
-            <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg">
+          {/* Main Chat Container - Added max-height and overflow constraints */}
+          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10 max-h-screen">
+            {/* Header - Made sticky and ensured proper spacing */}
+            <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg sticky top-0 z-20 shrink-0">
               <div className="flex items-center gap-2">
                 {currentMode === 'ai' ? (
                   <Bot className="text-blue-400 size-5 sm:size-6" />
@@ -495,10 +496,10 @@ export default function Chatbot() {
               </div>
             </div>
 
-            {/* Messages Container */}
+            {/* Messages Container - Made flexible with proper constraints */}
             <div 
               ref={messagesContainerRef}
-              className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3"
+              className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 min-h-0"
             >
               {isLoadingHistory ? (
                 <div className="flex justify-center items-center h-full">
@@ -557,8 +558,8 @@ export default function Chatbot() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input Area */}
-            <div className="p-3 border-t border-gray-700">
+            {/* Input Area - Made sticky at bottom */}
+            <div className="p-3 border-t border-gray-700 bg-gray-800 sticky bottom-0 z-10 shrink-0">
               <div className="relative">
                 <textarea
                   value={inputMessage}
@@ -566,7 +567,7 @@ export default function Chatbot() {
                   onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
                   placeholder={currentMode === 'ai' ? "Ask AI assistant..." : "Message human support..."}
                   disabled={isLoading}
-                  className="w-full bg-gray-700 text-white rounded-lg py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+                  className="w-full bg-gray-700 text-white rounded-lg py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 resize-none"
                   rows={1}
                 />
                 <button

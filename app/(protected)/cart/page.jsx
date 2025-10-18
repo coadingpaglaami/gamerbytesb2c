@@ -359,6 +359,11 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
         method: "GET",
         headers: {
@@ -368,15 +373,18 @@ const useShipping = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Can't get shipping addresses");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to fetch shipping addresses");
       }
 
       const data = await response.json();
-      setShippingData(data);
+      setShippingData(Array.isArray(data) ? data : []);
       return data;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Can't get shipping addresses";
+      setError(errorMessage);
       console.error("Error fetching shipping addresses:", err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -387,19 +395,32 @@ const useShipping = () => {
     setLoading(true);
     setError(null);
 
-    const mappedData = {
-      full_name: shippingInfo.fullName,
-      phone_no: shippingInfo.phoneNumber,
-      email: shippingInfo.email,
-      street_address: shippingInfo.streetAddress,
-      apartment: shippingInfo.apartment,
-      floor: shippingInfo.floor,
-      city: shippingInfo.city,
-      zipcode: shippingInfo.zipCode,
-    };
-
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      // Validate required fields
+      const requiredFields = ['fullName', 'phoneNumber', 'streetAddress', 'city', 'zipCode'];
+      const missingFields = requiredFields.filter(field => !shippingInfo[field]?.trim());
+
+      if (missingFields.length > 0) {
+        throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+      }
+
+      const mappedData = {
+        full_name: shippingInfo.fullName.trim(),
+        phone_no: shippingInfo.phoneNumber.trim(),
+        email: shippingInfo.email?.trim() || "",
+        street_address: shippingInfo.streetAddress.trim(),
+        apartment: shippingInfo.apartment?.trim() || "",
+        floor: shippingInfo.floor?.trim() || "",
+        city: shippingInfo.city.trim(),
+        zipcode: shippingInfo.zipCode.trim(),
+      };
+
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
         method: "POST",
         headers: {
@@ -410,7 +431,8 @@ const useShipping = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to create shipping address");
       }
 
       const newShipping = await response.json();
@@ -419,7 +441,8 @@ const useShipping = () => {
       );
       return newShipping;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to create shipping address";
+      setError(errorMessage);
       console.error("Error creating shipping address:", err);
       throw err;
     } finally {
@@ -434,28 +457,57 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      if (!id) {
+        throw new Error("Address ID is required for update");
+      }
+
+      const mappedData = {
+        full_name: shippingInfo.fullName?.trim(),
+        phone_no: shippingInfo.phoneNumber?.trim(),
+        email: shippingInfo.email?.trim() || "",
+        street_address: shippingInfo.streetAddress?.trim(),
+        apartment: shippingInfo.apartment?.trim() || "",
+        floor: shippingInfo.floor?.trim() || "",
+        city: shippingInfo.city?.trim(),
+        zipcode: shippingInfo.zipCode?.trim(),
+      };
+
+      // Remove undefined fields
+      Object.keys(mappedData).forEach(key => {
+        if (mappedData[key] === undefined) {
+          delete mappedData[key];
+        }
+      });
+
       const response = await fetch(`${BASE_API_URL}api/shipping/${id}/`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(shippingInfo),
+        body: JSON.stringify(mappedData),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to update shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to update shipping address");
       }
 
       const updatedShipping = await response.json();
       setShippingData((prev) =>
         Array.isArray(prev)
-          ? prev.map((item) => (item.id === id ? updatedShipping : item))
+          ? prev.map((item) => (item.id === id || item.shipping_id === id ? updatedShipping : item))
           : [updatedShipping]
       );
       return updatedShipping;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to update shipping address";
+      setError(errorMessage);
       console.error("Error updating shipping address:", err);
       throw err;
     } finally {
@@ -470,6 +522,15 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      if (!shippingId) {
+        throw new Error("Address ID is required for deletion");
+      }
+
       const response = await fetch(
         `${BASE_API_URL}api/shipping/${shippingId}/`,
         {
@@ -482,21 +543,28 @@ const useShipping = () => {
       );
 
       if (!response.ok) {
-        throw new Error("Failed to delete shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to delete shipping address");
       }
 
       setShippingData((prev) =>
-        Array.isArray(prev) ? prev.filter((item) => item.id !== shippingId) : []
+        Array.isArray(prev)
+          ? prev.filter((item) => item.id !== shippingId && item.shipping_id !== shippingId)
+          : []
       );
       return true;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to delete shipping address";
+      setError(errorMessage);
       console.error("Error deleting shipping address:", err);
       throw err;
     } finally {
       setLoading(false);
     }
   };
+
+  // Clear error
+  const clearError = () => setError(null);
 
   return {
     shippingData,
@@ -506,7 +574,7 @@ const useShipping = () => {
     createShippingAddress,
     updateShippingAddress,
     deleteShippingAddress,
-    setError,
+    clearError,
   };
 };
 
@@ -549,32 +617,69 @@ const AddressCard = ({
   onSelect,
   onEdit,
   onDelete,
-  setShowAddressModal,
 }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await onDelete(address.shipping_id || address.id);
+    } catch (err) {
+      console.error("Delete error in AddressCard:", err);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleEdit = (e) => {
+    e.stopPropagation();
+    onEdit(address);
+    // Don't close modal here - let parent handle the mode change
+  };
+
+  const handleSelect = () => {
+    onSelect(address);
+  };
+
   return (
     <div
       className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected ? "border-primary" : "border-gray-700 hover:border-white"
         }`}
-      onClick={() => {
-        console.log(address);
-        onSelect(address);
-        setShowAddressModal(false);
-      }}
+      onClick={handleSelect}
     >
-      <div className="flex justify-between items-start">
-        <div>
-          <h4 className="font-medium">{address.full_name}</h4>
-          <p className="text-sm text-gray-400">{address.street_address}</p>
-
-          <p className="text-sm text-gray-400">{address.phone_number}</p>
+      <div className="flex-1">
+        <div className="flex justify-between items-start">
+          <div>
+            <h4 className="font-medium">{address.full_name}</h4>
+            <p className="text-sm text-gray-400">{address.street_address}</p>
+            <p className="text-sm text-gray-400">
+              {address.city}, {address.zipcode}
+            </p>
+            <p className="text-sm text-gray-400">{address.phone_no}</p>
+            {address.email && (
+              <p className="text-sm text-gray-400">{address.email}</p>
+            )}
+          </div>
         </div>
       </div>
-      <div className="flex gap-2">
-        <button onClick={() => onDelete(address.shipping_id)} className="p-3">
-          <Trash2 color="red" />
+      <div className="flex gap-2 ml-4">
+        <button
+          onClick={handleDelete}
+          disabled={isDeleting}
+          className="p-2 hover:bg-red-500/10 rounded transition disabled:opacity-50"
+          title="Delete address"
+        >
+          <Trash2 size={18} color={isDeleting ? "gray" : "red"} />
         </button>
-        <button onClick={() => onEdit(address)} className="p-3">
-          <Pen color="green" />
+        <button
+          onClick={handleEdit}
+          className="p-2 hover:bg-green-500/10 rounded transition"
+          title="Edit address"
+        >
+          <Pen size={18} color="green" />
         </button>
       </div>
     </div>
@@ -588,7 +693,7 @@ const AddressForm = ({
   loading = false,
 }) => {
   const [formData, setFormData] = useState({
-    id: initialData.id,
+    id: initialData.id || initialData.shipping_id || "",
     fullName: initialData.full_name || "",
     phoneNumber: initialData.phone_no || "",
     email: initialData.email || "",
@@ -599,78 +704,133 @@ const AddressForm = ({
     zipCode: initialData.zipcode || "",
   });
 
+  const [formErrors, setFormErrors] = useState({});
   const { showMessage } = useUserNotification();
+
+
+  const isValidPhoneNumber = (phone) => {
+    // Basic phone validation - adjust regex based on your requirements
+    const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+
+    // Clear field error when user starts typing
+    if (formErrors[name]) {
+      setFormErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
-  // In AddressForm component, change handleSubmit to:
+  const validateForm = () => {
+    const errors = {};
+
+    if (!formData.fullName?.trim()) {
+      errors.fullName = "Full name is required";
+    }
+
+    if (!formData.phoneNumber?.trim()) {
+      errors.phoneNumber = "Phone number is required";
+    } else if (!isValidPhoneNumber(formData.phoneNumber)) {
+      errors.phoneNumber = "Please enter a valid phone number";
+    }
+
+    if (formData.email && !isValidEmail(formData.email)) {
+      errors.email = "Please enter a valid email address";
+    }
+
+    if (!formData.streetAddress?.trim()) {
+      errors.streetAddress = "Street address is required";
+    }
+
+    if (!formData.city?.trim()) {
+      errors.city = "City is required";
+    }
+
+    if (!formData.zipCode?.trim()) {
+      errors.zipCode = "Zip code is required";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!validateForm()) {
+      showMessage("error", "Please fix the form errors before submitting");
+      return;
+    }
+
     try {
-      if (initialData.id) {
+      const addressData = {
+        fullName: formData.fullName,
+        phoneNumber: formData.phoneNumber,
+        email: formData.email,
+        streetAddress: formData.streetAddress,
+        apartment: formData.apartment,
+        floor: formData.floor,
+        city: formData.city,
+        zipCode: formData.zipCode,
+      };
+
+      if (formData.id) {
         // Editing existing address
-        await onSave(
-          {
-            id: formData.id,
-            full_name: formData.fullName || "",
-            phone_no: formData.phoneNumber || "",
-            email: formData.email || "",
-            street_address: formData.streetAddress || "",
-            apartment: formData.apartment || "",
-            floor: formData.floor || "",
-            city: formData.city || "",
-            zipcode: formData.zipCode || "",
-          },
-          true,
-          formData.id
-        );
+        await onSave(addressData, true, formData.id);
       } else {
         // Creating new address
-        await onSave(formData);
+        await onSave(addressData);
       }
-      // Reset form after successful save
-      setFormData({
-        full_name: "",
-        phone_number: "",
-        email: "",
-        street_address: "",
-        apartment: "",
-        floor: "",
-        city: "",
-        zipcode: "",
-      });
+
+      // Don't reset form here - let parent component handle the success state
     } catch (err) {
-      showMessage("error", err.message || "Something went wrong");
+      // Error is already handled in the onSave function
+      console.error("Form submission error:", err);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium mb-1">Full Name</label>
+        <label className="block text-sm font-medium mb-1">Full Name *</label>
         <input
           type="text"
           name="fullName"
           value={formData.fullName}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.fullName ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.fullName && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.fullName}</p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Phone Number</label>
+        <label className="block text-sm font-medium mb-1">Phone Number *</label>
         <input
           type="tel"
           name="phoneNumber"
           value={formData.phoneNumber}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.phoneNumber ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.phoneNumber && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.phoneNumber}</p>
+        )}
       </div>
+
       <div>
         <label className="block text-sm font-medium mb-1">Email</label>
         <input
@@ -678,21 +838,30 @@ const AddressForm = ({
           name="email"
           value={formData.email}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
-          required
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.email ? 'border-red-500' : 'border-gray-600'
+            }`}
         />
+        {formErrors.email && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Street Address</label>
+        <label className="block text-sm font-medium mb-1">Street Address *</label>
         <input
           type="text"
           name="streetAddress"
           value={formData.streetAddress}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.streetAddress ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.streetAddress && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.streetAddress}</p>
+        )}
       </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">Apartment</label>
@@ -715,41 +884,52 @@ const AddressForm = ({
           />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">City</label>
-          <input
-            type="text"
-            name="city"
-            value={formData.city}
-            onChange={handleChange}
-            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
-            required
-          />
-        </div>
-      </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Zip Code</label>
+        <label className="block text-sm font-medium mb-1">City *</label>
+        <input
+          type="text"
+          name="city"
+          value={formData.city}
+          onChange={handleChange}
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.city ? 'border-red-500' : 'border-gray-600'
+            }`}
+          required
+        />
+        {formErrors.city && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.city}</p>
+        )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Zip Code *</label>
         <input
           type="text"
           name="zipCode"
           value={formData.zipCode}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.zipCode ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.zipCode && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.zipCode}</p>
+        )}
       </div>
+
       <div className="flex justify-end gap-4 pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 border border-gray-600 rounded hover:bg-gray-700 transition"
+          disabled={loading}
+          className="px-4 py-2 border border-gray-600 rounded hover:bg-gray-700 transition disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition"
+          disabled={loading}
+          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition disabled:opacity-50"
         >
           {loading ? "Saving..." : "Save Address"}
         </button>
@@ -791,6 +971,7 @@ export default function ShoppingCart() {
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [isBuyNow, setIsBuyNow] = useState(false);
+  const [addressModalMode, setAddressModalMode] = useState('select');
   const [buyNowProduct, setBuyNowProduct] = useState(null);
   const [buyNowQuantity, setBuyNowQuantity] = useState(1);
 
@@ -1399,208 +1580,36 @@ export default function ShoppingCart() {
     return phoneRegex.test(phone.replace(/\s/g, ''));
   };
 
-  const handleSaveAddress = async (
-    addressData,
-    isEdit = false,
-    addressId = null
-  ) => {
+  const handleSaveAddress = async (addressData, isEdit = false, addressId = null) => {
     try {
-
-      const fieldValidations = [
-        {
-          field: 'fullName',
-          value: addressData.fullName,
-          message: 'Please enter your full name',
-          validate: (val) => {
-            const name = val?.trim() || '';
-            return name.length >= 2 &&
-              name.length <= 100 &&
-              /^[a-zA-Z\s\-'.]+$/.test(name) && // Allows letters, spaces, hyphens, apostrophes
-              name.split(' ').filter(part => part.length > 0).length >= 2; // At least two name parts
-          },
-          customMessage: (val) => {
-            const name = val?.trim() || '';
-            if (name.length < 2) return 'Full name must be at least 2 characters long';
-            if (name.length > 100) return 'Full name cannot exceed 100 characters';
-            if (!/^[a-zA-Z\s\-'.]+$/.test(name)) return 'Full name can only contain letters, spaces, hyphens, and apostrophes';
-            if (name.split(' ').filter(part => part.length > 0).length < 2) return 'Please enter both first and last name';
-            return 'Please enter your full name';
-          }
-        },
-        {
-          field: 'phoneNumber',
-          value: addressData.phoneNumber,
-          message: 'Please enter a valid phone number',
-          validate: (val) => {
-            const phone = val?.trim() || '';
-            const cleaned = phone.replace(/\D/g, ''); // Remove non-digits
-            return cleaned.length >= 10 &&
-              cleaned.length <= 15 &&
-              isValidPhoneNumber(phone);
-          },
-          customMessage: (val) => {
-            const phone = val?.trim() || '';
-            const cleaned = phone.replace(/\D/g, '');
-            if (cleaned.length < 10) return 'Phone number must be at least 10 digits';
-            if (cleaned.length > 15) return 'Phone number cannot exceed 15 digits';
-            if (!isValidPhoneNumber(phone)) return 'Please enter a valid phone number format';
-            return 'Please enter a valid phone number';
-          }
-        },
-        {
-          field: 'city',
-          value: addressData.city,
-          message: 'Please select a city',
-          validate: (val) => {
-            const city = val?.trim() || '';
-            return city.length >= 2 &&
-              city.length <= 50 &&
-              /^[a-zA-Z\s\-']+$/.test(city);
-          },
-          customMessage: (val) => {
-            const city = val?.trim() || '';
-            if (!city) return 'Please select a city';
-            if (city.length < 2) return 'City name must be at least 2 characters long';
-            if (city.length > 50) return 'City name cannot exceed 50 characters';
-            if (!/^[a-zA-Z\s\-']+$/.test(city)) return 'City name can only contain letters, spaces, and hyphens';
-            return 'Please select a city';
-          }
-        },
-        {
-          field: 'streetAddress',
-          value: addressData.streetAddress,
-          message: 'Please enter your street address',
-          validate: (val) => {
-            const address = val?.trim() || '';
-            return address.length >= 5 &&
-              address.length <= 200 &&
-              /^[a-zA-Z0-9\s\-\#\.\,]+$/.test(address);
-          },
-          customMessage: (val) => {
-            const address = val?.trim() || '';
-            if (address.length < 5) return 'Street address must be at least 5 characters long';
-            if (address.length > 200) return 'Street address cannot exceed 200 characters';
-            if (!/^[a-zA-Z0-9\s\-\#\.\,]+$/.test(address)) return 'Street address contains invalid characters';
-            return 'Please enter your street address';
-          }
-        },
-        {
-          field: 'zipCode',
-          value: addressData.zipCode,
-          message: 'Please enter a valid zip code',
-          validate: (val) => {
-            const zipCode = val?.trim() || '';
-            return zipCode.length >= 3 &&
-              zipCode.length <= 10 &&
-              /^[a-zA-Z0-9\-\s]+$/.test(zipCode);
-          },
-          customMessage: (val) => {
-            const zipCode = val?.trim() || '';
-            if (zipCode.length < 3) return 'Zip code must be at least 3 characters long';
-            if (zipCode.length > 10) return 'Zip code cannot exceed 10 characters';
-            if (!/^[a-zA-Z0-9\-\s]+$/.test(zipCode)) return 'Zip code can only contain letters, numbers, and hyphens';
-            return 'Please enter a valid zip code';
-          }
-        },
-        {
-          field: 'apartment',
-          value: addressData.apartment,
-          message: 'Please enter apartment/suite number',
-          validate: (val) => {
-            const apartment = val?.trim() || '';
-            return apartment.length >= 1 && // Reduced minimum length
-              apartment.length <= 20 &&
-              /^[a-zA-Z0-9\-\#\s]+$/.test(apartment);
-          },
-          customMessage: (val) => {
-            const apartment = val?.trim() || '';
-            if (!apartment) return 'Please enter apartment/suite number';
-            if (apartment.length > 20) return 'Apartment number cannot exceed 20 characters';
-            if (!/^[a-zA-Z0-9\-\#\s]+$/.test(apartment)) return 'Apartment number contains invalid characters';
-            return 'Please enter apartment/suite number';
-          },
-          optional: true // Mark as optional if not always required
-        },
-        {
-          field: 'floor',
-          value: addressData.floor,
-          message: 'Please enter floor number',
-          validate: (val) => {
-            const floor = val?.trim() || '';
-            if (!floor) return true; // Optional field
-            return floor.length >= 1 &&
-              floor.length <= 10 &&
-              /^[a-zA-Z0-9\-\s]+$/.test(floor);
-          },
-          customMessage: (val) => {
-            const floor = val?.trim() || '';
-            if (floor.length > 10) return 'Floor number cannot exceed 10 characters';
-            if (!/^[a-zA-Z0-9\-\s]+$/.test(floor)) return 'Floor number contains invalid characters';
-            return 'Please enter floor number';
-          },
-          optional: true // Mark as optional
-        }
-      ];
-
-      // Check each field individually and show specific error
-      for (const validation of fieldValidations) {
-        // Skip validation if field is optional and empty
-        if (validation.optional && (!validation.value || validation.value.trim() === '')) {
-          continue;
-        }
-
-        if (!validation.validate(validation.value)) {
-          const errorMessage = validation.customMessage ? validation.customMessage(validation.value) : validation.message;
-          showMessage("error", errorMessage);
-          return;
-        }
-      }
-
-      // Validate email if provided
-      if (addressData.email && !isValidEmail(addressData.email)) {
-        showMessage("error", "Please enter a valid email address");
-        return;
-      }
-
-      // For edit operations, validate addressId
-      if (isEdit && !addressId) {
-        showMessage("error", "Address ID is required for editing");
-        return;
-      }
-
-      // Prepare clean data
-      const cleanAddressData = {
-        fullName: addressData.fullName.trim(),
-        phoneNumber: addressData.phoneNumber.trim(),
-        email: addressData.email?.trim() || '',
-        city: addressData.city.trim(),
-        streetAddress: addressData.streetAddress.trim(),
-        apartment: addressData.apartment?.trim() || null, // Use null instead of empty string
-        floor: addressData.floor?.trim() || null, // Use null instead of empty string
-        zipCode: addressData.zipCode.trim()
-      };
-
       let result;
 
       if (isEdit && addressId) {
-        result = await updateShippingAddress(addressId, cleanAddressData);
+        result = await updateShippingAddress(addressId, addressData);
         setAddresses((prev) =>
-          prev.map((addr) => (addr.id === addressId ? result : addr))
+          prev.map((addr) =>
+            (addr.id === addressId || addr.shipping_id === addressId) ? result : addr
+          )
         );
       } else {
-        result = await createShippingAddress(cleanAddressData);
+        result = await createShippingAddress(addressData);
         setAddresses((prev) => [...prev, result]);
-        setSelectedAddress(result);
+        // Only set as selected if it's a new address and no address is selected yet
+        if (!selectedAddress) {
+          setSelectedAddress(result);
+        }
       }
 
-      setShowAddressForm(false);
+      // Reset modal state
       setShowAddressModal(false);
+      setAddressModalMode('select');
       setEditingAddress(null);
-      showMessage("success", "Address saved successfully!");
+
+      showMessage("success", `Address ${isEdit ? 'updated' : 'saved'} successfully!`);
 
     } catch (err) {
       console.error("Save address error:", err);
-      showMessage("error", err.message || "Failed to save address");
+      // Error is already handled in the API function
     }
   };
 
@@ -1609,11 +1618,14 @@ export default function ShoppingCart() {
   const handleDeleteAddress = async (addressId) => {
     try {
       await deleteShippingAddress(addressId);
-      setAddresses((prev) => prev.filter((addr) => addr.shipping_id !== addressId));
-      if (selectedAddress?.shipping_id === addressId) {
+      setAddresses((prev) =>
+        prev.filter((addr) => addr.shipping_id !== addressId && addr.id !== addressId)
+      );
+
+      if (selectedAddress && (selectedAddress.shipping_id === addressId || selectedAddress.id === addressId)) {
         setSelectedAddress(null);
       }
-      getShippingAddresses()
+
       showMessage("success", "Address deleted successfully!");
     } catch (err) {
       showMessage("error", err.message || "Failed to delete address");
@@ -2161,7 +2173,10 @@ export default function ShoppingCart() {
             </button>
             <button
               className="!px-5 btn"
-              onClick={() => setShowAddressModal(true)}
+              onClick={() => {
+                setShowAddressModal(true);
+                setAddressModalMode('select');
+              }}
             >
               {selectedAddress ? "Change Address" : "Add Address"}
             </button>
@@ -2494,7 +2509,7 @@ export default function ShoppingCart() {
               <p className="text-sm text-gray-400">Order ID</p>
               <p className="font-medium">{orderStatus.order_number}</p>
             </div>
-       
+
             <div>
               <p className="text-sm text-gray-400">Payment Status</p>
               <p className="font-medium">
@@ -2619,21 +2634,22 @@ export default function ShoppingCart() {
       />
 
       {/* Address Modal */}
+      // Address Modal
       {showAddressModal && (
         <div className="fixed inset-0 bg-[black]/60 flex items-center justify-center z-50 p-4">
           <div className="bg-gray-800 rounded-lg admin p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4 ">
+            <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold">
-                {showAddressForm
-                  ? editingAddress
-                    ? "Edit Address"
-                    : "Add New Address"
-                  : "Select Address"}
+                {addressModalMode === 'edit'
+                  ? "Edit Address"
+                  : addressModalMode === 'add'
+                    ? "Add New Address"
+                    : "Select Address"}
               </h3>
               <button
                 onClick={() => {
                   setShowAddressModal(false);
-                  setShowAddressForm(false);
+                  setAddressModalMode('select');
                   setEditingAddress(null);
                 }}
                 className="text-gray-400 hover:text-white"
@@ -2642,44 +2658,39 @@ export default function ShoppingCart() {
               </button>
             </div>
 
-            {showAddressForm ? (
-              <>
-                <AddressForm
-                  onSave={handleSaveAddress}
-                  onCancel={() => {
-                    setShowAddressForm(false);
-                    setEditingAddress(null);
-                  }}
-                  initialData={editingAddress || {}}
-                  loading={loading}
-                />
-              </>
-            ) : (
+            {addressModalMode === 'select' ? (
               <>
                 {addresses.length > 0 ? (
                   <>
-                    {addresses.map((address) => (
-                      <AddressCard
-                        key={address.id}
-                        setShowAddressModal={setShowAddressForm}
-                        address={address}
-                        isSelected={
-                          selectedAddress &&
-                          selectedAddress.shipping_id === address.shipping_id
-                        }
-                        onSelect={setSelectedAddress}
-                        onEdit={() => {
-                          setEditingAddress(address);
-                          setShowAddressForm(true);
-
-                          console.log("address edinting", showAddressForm)
-                        }}
-                        onDelete={handleDeleteAddress}
-                      />
-                    ))}
+                    <div className="max-h-96 overflow-y-auto mb-4">
+                      {addresses.map((address) => (
+                        <AddressCard
+                          key={address.id || address.shipping_id}
+                          address={address}
+                          isSelected={
+                            selectedAddress &&
+                            (selectedAddress.shipping_id === address.shipping_id ||
+                              selectedAddress.id === address.id)
+                          }
+                          onSelect={(addr) => {
+                            setSelectedAddress(addr);
+                            setShowAddressModal(false);
+                            setAddressModalMode('select');
+                          }}
+                          onEdit={(addr) => {
+                            setEditingAddress(addr);
+                            setAddressModalMode('edit');
+                          }}
+                          onDelete={handleDeleteAddress}
+                        />
+                      ))}
+                    </div>
                     <button
                       className="w-full mt-4 px-4 py-2 border border-dashed border-gray-600 rounded-lg hover:bg-gray-700 transition"
-                      onClick={() => setShowAddressForm(true)}
+                      onClick={() => {
+                        setEditingAddress(null);
+                        setAddressModalMode('add');
+                      }}
                     >
                       + Add New Address
                     </button>
@@ -2689,13 +2700,26 @@ export default function ShoppingCart() {
                     <p className="mb-4">No addresses saved yet</p>
                     <button
                       className="btn"
-                      onClick={() => setShowAddressForm(true)}
+                      onClick={() => {
+                        setEditingAddress(null);
+                        setAddressModalMode('add');
+                      }}
                     >
                       Add New Address
                     </button>
                   </div>
                 )}
               </>
+            ) : (
+              <AddressForm
+                onSave={handleSaveAddress}
+                onCancel={() => {
+                  setAddressModalMode('select');
+                  setEditingAddress(null);
+                }}
+                initialData={editingAddress || {}}
+                loading={loading}
+              />
             )}
           </div>
         </div>
