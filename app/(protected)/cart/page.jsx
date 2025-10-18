@@ -2469,153 +2469,153 @@ export default function ShoppingCart() {
   );
 
   const renderConfirmationView = (orderStatus) => {
-    const address = orderStatus.shipping_address;
-    const items = orderStatus.items;
-    const subtotal = parseFloat(orderStatus.discounted_amount);
-    const discount =
-      parseFloat(orderStatus.discounted_amount) -
-      parseFloat(orderStatus.final_amount);
-    const shipping = 0; // Replace with actual shipping if available
-    const tax = 0; // Replace with actual tax if needed
-    const total = parseFloat(orderStatus.discounted_amount);
+  const address = orderStatus.shipping_address;
+  const items = orderStatus.items;
+  
+  // Calculate amounts from order status data
+  const subtotal = parseFloat(orderStatus.discounted_amount || 0); // This is the price after product discount
+  const finalAmount = parseFloat(orderStatus.final_amount || 0);
+  
+  // Calculate only coupon discount
+  const couponDiscount = subtotal - finalAmount;
 
-    return (
-      <div className="max-w-4xl mx-auto py-8">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold mb-2">
-            Order placed successfully!
-          </h1>
-          <p className="text-lg text-gray-400">Thank you for your order</p>
+  return (
+    <div className="max-w-4xl mx-auto py-8">
+      <div className="text-center mb-10">
+        <h1 className="text-3xl font-bold mb-2">
+          Order placed successfully!
+        </h1>
+        <p className="text-lg text-gray-400">Thank you for your order</p>
+      </div>
+
+      <div className="relative rounded-lg p-6 mb-8">
+        {/* Background gradient circles */}
+        <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
+          <div
+            className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
+            style={{ backgroundColor: "#657e5f" }}
+          />
+          <div
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
+            style={{ backgroundColor: "#74488d" }}
+          />
         </div>
 
-        <div className="relative rounded-lg p-6 mb-8">
-          {/* Background gradient circles */}
-          <div className="absolute inset-0 overflow-hidden -z-10 flex items-end">
-            <div
-              className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-20 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: "#657e5f" }}
-            />
-            <div
-              className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full opacity-70 blur-xl"
-              style={{ backgroundColor: "#74488d" }}
-            />
+        <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
+        <h2 className="text-xl font-bold mb-6">Order Details</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div>
+            <p className="text-sm text-gray-400">Order ID</p>
+            <p className="font-medium">{orderStatus.order_number}</p>
           </div>
 
-          <div className="absolute inset-0 bg-white/10 backdrop-blur-2xl -z-5" />
-          <h2 className="text-xl font-bold mb-6">Order Details</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div>
-              <p className="text-sm text-gray-400">Order ID</p>
-              <p className="font-medium">{orderStatus.order_number}</p>
-            </div>
-
-            <div>
-              <p className="text-sm text-gray-400">Payment Status</p>
-              <p className="font-medium">
-                {orderStatus.payment_status?.toUpperCase()}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Shipping Address</p>
-              <p className="font-medium">{address.full_name}</p>
-              <p className="font-medium text-sm text-gray-400">
-                {address.street_address}
-              </p>
-              <p className="font-medium text-sm text-gray-400">
-                {address.zipcode}
-              </p>
-            </div>
+          <div>
+            <p className="text-sm text-gray-400">Payment Status</p>
+            <p className="font-medium">
+              {orderStatus.payment_status?.toUpperCase()}
+            </p>
           </div>
-
-          <div className="border-t border-gray-700 pt-6">
-            <h3 className="font-bold mb-4">Items Ordered</h3>
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex justify-between items-center py-3 border-b border-gray-700 last:border-0"
-              >
-                <div className="flex items-center gap-4">
-                  {/* Replace `item.image` with actual image if available */}
-                  <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
-                    <Image
-                      src={item.product.images && item.product.images[0] || ""}
-                      alt="product image"
-                      width={400}
-                      height={400}
-                      className="object-center"
-                    />
-                  </div>
-                  <div>
-                    <p className="font-medium">{item.product_name}</p>
-                    <p className="text-sm text-gray-400">
-                      Qty: {item.quantity}
-                    </p>
-                  </div>
-                </div>
-                <p className="font-medium">
-                  ${parseFloat(item.price).toFixed(2)}
-                  {console.log(item)}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-4 mb-6">
-            <div className="flex justify-between items-center">
-              <p className="">
-                Subtotal (
-                {currentSelectedItems.reduce(
-                  (sum, item) => sum + item.quantity, 0
-                )}{" "}
-                items)
-              </p>
-              <p className="font-semibold">${subtotal.toFixed(2)}</p>
-            </div>
-
-
-            {discount !== 0 &&
-              (subtotal.toFixed(2) !== promoData
-                ? promoData?.final_amount
-                : total.toFixed(2)) && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-green-500">Discount: </p>
-                  <p className="font-semibold text-red-500">-${discount}</p>
-                </div>
-              )}
-          </div>
-
-          <hr className="border-t border-gray-700 my-4" />
-
-          <div className="flex justify-between items-center mb-6">
-            <p className="text-lg font-semibold">Total</p>
-            <p className="text-lg font-bold">
-              $
-              {promoData
-                ? Number(promoData.final_amount).toFixed(2)
-                : total.toFixed(2)}
+          <div>
+            <p className="text-sm text-gray-400">Shipping Address</p>
+            <p className="font-medium">{address.full_name}</p>
+            <p className="font-medium text-sm text-gray-400">
+              {address.street_address}
+            </p>
+            <p className="font-medium text-sm text-gray-400">
+              {address.city}, {address.zipcode}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link
-            href={`/order-tracking?order_id=${orderStatus.order_number}`}
-            className="btn"
-          >
-            Track My Order
-          </Link>
-          <Link
-            href={"/"}
-            className="btn-secondary"
-            onClick={() => setView("cart")}
-          >
-            Continue Shopping
-          </Link>
+        <div className="border-t border-gray-700 pt-6">
+          <h3 className="font-bold mb-4">Items Ordered</h3>
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex justify-between items-center py-3 border-b border-gray-700 last:border-0"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
+                  <Image
+                    src={item.product_image && item.product_image[0] || item.product?.image || ""}
+                    alt={item.product_name}
+                    width={64}
+                    height={64}
+                    className="object-cover w-full h-full rounded"
+                  />
+                </div>
+                <div>
+                  <p className="font-medium">{item.product_name}</p>
+                  <p className="text-sm text-gray-400">
+                    Qty: {item.quantity}
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    ${parseFloat(item.price).toFixed(2)} each
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="font-medium">
+                  ${parseFloat(item.line_total).toFixed(2)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-3 mt-6">
+          {/* Subtotal (after product discounts) */}
+          <div className="flex justify-between items-center">
+            <p className="text-gray-400">Subtotal</p>
+            <p className="text-gray-400">${subtotal.toFixed(2)}</p>
+          </div>
+
+          {/* Coupon Discount */}
+          {couponDiscount > 0 && (
+            <div className="flex justify-between items-center">
+              <p className="text-green-400">Coupon Discount</p>
+              <p className="text-green-400">-${couponDiscount.toFixed(2)}</p>
+            </div>
+          )}
+
+        
+        </div>
+
+        <hr className="border-t border-gray-700 my-4" />
+
+        <div className="flex justify-between items-center">
+          <p className="text-lg font-semibold">Total Amount</p>
+          <div className="text-right">
+            {couponDiscount > 0 && (
+              <p className="text-sm text-gray-400 line-through">
+                ${subtotal.toFixed(2)}
+              </p>
+            )}
+            <p className="text-lg font-bold text-green-400">
+              ${finalAmount.toFixed(2)}
+            </p>
+          </div>
         </div>
       </div>
-    );
-  };
+
+      <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <Link
+          href={`/order-tracking?order_id=${orderStatus.order_number}`}
+          className="btn"
+        >
+          Track My Order
+        </Link>
+        <Link
+          href={"/"}
+          className="btn-secondary"
+        >
+          Continue Shopping
+        </Link>
+      </div>
+    </div>
+  );
+};
 
   return (
     <div className="p-4 md:p-6 text-gray-100">

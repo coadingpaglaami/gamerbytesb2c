@@ -151,7 +151,7 @@ export default function Layout({ children }) {
     // Set up interval for checking every 3 seconds
     intervalRef.current = setInterval(() => {
       silentAuthCheckAndRefresh();
-    }, 3000); // 3 seconds
+    }, 10000); // 3 seconds
 
     // Cleanup function to clear interval on unmount
     return () => {

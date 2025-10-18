@@ -6,63 +6,56 @@ import { AI_BASE_API_URL, BASE_API_URL } from '@/utils/static';
 import { getTokens, getUserData } from '@/utils/cookies';
 import { useUserNotification } from '@/context/UserNotificationContext';
 
+
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [currentMode, setCurrentMode] = useState('ai'); // 'ai' or 'human'
+  const [currentMode, setCurrentMode] = useState('ai');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const user = getUserData();
   const token = getTokens().access_token;
+  const shouldScrollRef = useRef(true);
 
   const { showMessage } = useUserNotification();
 
-  // Enhanced scroll function
-  const scrollToBottom = (instant = false) => {
-    setTimeout(() => {
-      if (messagesContainerRef.current) {
-        // Method 1: Direct scroll (more reliable)
-        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-        
-        // Method 2: Smooth scroll as secondary option
-        if (!instant) {
-          setTimeout(() => {
-            messagesEndRef.current?.scrollIntoView({ 
-              behavior: 'smooth',
-              block: 'end'
-            });
-          }, 50);
+  // Simplified and more reliable scroll function
+  const scrollToBottom = () => {
+    if (messagesContainerRef.current && shouldScrollRef.current) {
+      // Use requestAnimationFrame for smoother scrolling
+      requestAnimationFrame(() => {
+        if (messagesContainerRef.current) {
+          messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
         }
-      }
-    }, 100);
+      });
+    }
   };
 
-  // Scroll in these scenarios:
-  useEffect(() => {
-    if (isOpen && !isMinimized) {
-      scrollToBottom();
+  // Detect if user is manually scrolling
+  const handleScroll = () => {
+    if (messagesContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+      const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 10;
+      shouldScrollRef.current = isAtBottom;
     }
-  }, [isOpen, isMinimized]);
+  };
 
+  // Scroll when messages change
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
+  // Scroll when opening or minimizing
   useEffect(() => {
-    if (!isLoadingHistory && messages.length > 0) {
-      scrollToBottom(true); // Instant scroll when history loads
-    }
-  }, [isLoadingHistory]);
-
-  useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isMinimized) {
+      shouldScrollRef.current = true;
       scrollToBottom();
     }
-  }, [currentMode]);
+  }, [isOpen, isMinimized]);
 
   // Load AI chat history when component mounts or switches to AI mode
   useEffect(() => {
@@ -71,7 +64,6 @@ export default function Chatbot() {
     }
   }, [currentMode]);
 
-  // Fetch AI chat history
   const loadAIChatHistory = async () => {
     setIsLoadingHistory(true);
     try {
@@ -92,13 +84,10 @@ export default function Chatbot() {
       }
 
       const data = await response.json();
-
-      // Transform chat history to message format
       const historyMessages = [];
 
       if (data && data.length > 0) {
         data.forEach(chat => {
-          // Add AI response
           historyMessages.unshift({
             id: `bot-${chat.id}`,
             content: chat.ai_response,
@@ -108,7 +97,6 @@ export default function Chatbot() {
             chat_id: chat.id
           });
           
-          // Add user query
           historyMessages.unshift({
             id: `user-${chat.id}`,
             content: chat.query,
@@ -119,7 +107,6 @@ export default function Chatbot() {
           });
         });
       } else {
-        // If no history, show welcome message
         historyMessages.push({
           id: 1,
           content: "Hello! I'm your AI assistant. How can I help you today?",
@@ -130,9 +117,9 @@ export default function Chatbot() {
       }
 
       setMessages(historyMessages);
+      shouldScrollRef.current = true;
     } catch (error) {
       console.error('Error loading chat history:', error);
-      // Show welcome message on error
       setMessages([{
         id: 1,
         content: "Hello! I'm your AI assistant. How can I help you today?",
@@ -149,8 +136,9 @@ export default function Chatbot() {
     try {
       const humanMessages = await fetchHumanMessages();
       
-      // Only update if there are new messages
-      if (humanMessages.length > messages.length) {
+      // Check if there are actual changes before updating
+      if (JSON.stringify(humanMessages) !== JSON.stringify(messages)) {
+        // Only auto-scroll if user was at bottom
         setMessages(humanMessages);
       }
     } catch (error) {
@@ -158,7 +146,6 @@ export default function Chatbot() {
     }
   };
 
-  // Update the fetchHumanMessages function to ensure proper message ordering
   const fetchHumanMessages = async () => {
     try {
       if (!token) {
@@ -178,26 +165,22 @@ export default function Chatbot() {
       }
 
       const data = await response.json();
-
-      // Get the current user's email
       const currentUserEmail = getUserData().email;
 
-      // Transform API messages to chat format and sort by timestamp
       const humanMessages = data
         .map(msg => {
-          // Determine if the message is from the current user or another user
           const isMessageFromUser = msg.sender_email === currentUserEmail;
 
           return {
             id: msg.id,
             content: msg.content,
             timestamp: msg.timestamp,
-            isBot: !isMessageFromUser,  // If the message is from the user, it should be 'false' (not bot)
+            isBot: !isMessageFromUser,
             mode: 'human',
             originalData: msg,
           };
         })
-        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)); // Sort by timestamp
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
       return humanMessages;
     } catch (error) {
@@ -206,7 +189,6 @@ export default function Chatbot() {
     }
   };
 
-  // Send message to human support
   const sendHumanMessage = async (message) => {
     if (!token) {
       throw new Error('No authentication token found');
@@ -218,9 +200,7 @@ export default function Chatbot() {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        content: message
-      })
+      body: JSON.stringify({ content: message })
     });
 
     if (!response.ok) {
@@ -230,7 +210,6 @@ export default function Chatbot() {
     return await response.json();
   };
 
-  // Send message to AI
   const sendAIMessage = async (message) => {
     if (!token) {
       throw new Error('No authentication token found');
@@ -242,9 +221,7 @@ export default function Chatbot() {
         'Content-Type': 'application/json',
         "Authorization": `Bearer ${token}`
       },
-      body: JSON.stringify({
-        query: message
-      })
+      body: JSON.stringify({ query: message })
     });
 
     if (!response.ok) {
@@ -260,7 +237,6 @@ export default function Chatbot() {
     }
     if (!inputMessage.trim() || isLoading) return;
 
-    // Add user message
     const userMessage = {
       id: `temp-user-${Date.now()}`,
       content: inputMessage,
@@ -268,17 +244,17 @@ export default function Chatbot() {
       isBot: false,
       mode: currentMode
     };
+    
     setMessages(prev => [...prev, userMessage]);
     const currentInput = inputMessage;
     setInputMessage('');
     setIsLoading(true);
+    shouldScrollRef.current = true;
 
     try {
       if (currentMode === 'ai') {
-        // AI mode - call AI API
         const data = await sendAIMessage(currentInput);
 
-        // Add bot response from API
         const botResponse = {
           id: `bot-${data.chat_id}`,
           content: data.ai_response,
@@ -288,20 +264,15 @@ export default function Chatbot() {
           chat_id: data.chat_id
         };
         
-        // Update user message with chat_id
         setMessages(prev => prev.map(msg => 
           msg.id === userMessage.id 
             ? { ...msg, id: `user-${data.chat_id}`, chat_id: data.chat_id }
             : msg
         ));
         
-        // Add bot response
         setMessages(prev => [...prev, botResponse]);
       } else {
-        // Human mode - use BASE_API_URL
         const data = await sendHumanMessage(currentInput);
-
-        // Update the temporary message with real ID from API
         setMessages(prev => prev.map(msg =>
           msg.id === userMessage.id ? { ...msg, id: data.id } : msg
         ));
@@ -324,7 +295,6 @@ export default function Chatbot() {
     }
   };
 
-  // Switch to human support mode
   const switchToHumanSupport = async () => {
     if(!getTokens().access_token){
       return showMessage("error", "Please login first");
@@ -334,10 +304,8 @@ export default function Chatbot() {
       const humanMessages = await fetchHumanMessages();
 
       if (humanMessages.length > 0) {
-        // Show existing human conversation
         setMessages(humanMessages);
       } else {
-        // Start new human conversation
         setMessages([{
           id: Date.now(),
           content: "You're now connected to human support. Please describe your issue and our team will assist you shortly.",
@@ -348,6 +316,7 @@ export default function Chatbot() {
       }
 
       setCurrentMode('human');
+      shouldScrollRef.current = true;
     } catch (error) {
       console.error('Error switching to human support:', error);
       setMessages([{
@@ -362,10 +331,10 @@ export default function Chatbot() {
     }
   };
 
-  // Switch back to AI mode
   const switchToAIMode = () => {
     setCurrentMode('ai');
     setMessages([]);
+    shouldScrollRef.current = true;
     loadAIChatHistory();
   };
 
@@ -377,14 +346,10 @@ export default function Chatbot() {
     let intervalId;
 
     if (isOpen && currentMode === 'human') {
-      // Fetch human messages immediately when switching to human mode
       fetchAndUpdateHumanMessages();
-
-      // Set up interval to fetch messages every 2 seconds
       intervalId = setInterval(fetchAndUpdateHumanMessages, 2000);
     }
 
-    // Cleanup interval when component unmounts or mode changes
     return () => {
       if (intervalId) {
         clearInterval(intervalId);
@@ -418,7 +383,7 @@ export default function Chatbot() {
                 onClick={() => {
                   setIsOpen(false)
                   setIsMinimized(false);
-                  setCurrentMode('ai'); // Reset to AI mode when closing
+                  setCurrentMode('ai');
                 }}
                 className="text-gray-400 hover:text-white p-1"
               >
@@ -433,7 +398,6 @@ export default function Chatbot() {
 
   return (
     <>
-      {/* Chatbot Trigger Button */}
       {!isOpen && (
         <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50">
           <button
@@ -445,22 +409,18 @@ export default function Chatbot() {
         </div>
       )}
 
-      {/* Chatbot Modal */}
       {isOpen && (
         <div className="fixed inset-0 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-auto z-50 flex items-end justify-center sm:block">
-          {/* Backdrop for mobile */}
           <div
             className="fixed inset-0 bg-[black]/50 sm:hidden"
             onClick={() => {
               setIsOpen(false);
-              setCurrentMode('ai'); // Reset to AI mode when closing
+              setCurrentMode('ai');
             }}
           />
 
-          {/* Main Chat Container - Added max-height and overflow constraints */}
-          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10 max-h-screen">
-            {/* Header - Made sticky and ensured proper spacing */}
-            <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg sticky top-0 z-20 shrink-0">
+          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10">
+            <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg shrink-0">
               <div className="flex items-center gap-2">
                 {currentMode === 'ai' ? (
                   <Bot className="text-blue-400 size-5 sm:size-6" />
@@ -487,7 +447,7 @@ export default function Chatbot() {
                   onClick={() => {
                     setIsOpen(false);
                     setIsMinimized(false);
-                    setCurrentMode('ai'); // Reset to AI mode when closing
+                    setCurrentMode('ai');
                   }}
                   className="text-gray-400 hover:text-white p-1"
                 >
@@ -496,9 +456,9 @@ export default function Chatbot() {
               </div>
             </div>
 
-            {/* Messages Container - Made flexible with proper constraints */}
             <div 
               ref={messagesContainerRef}
+              onScroll={handleScroll}
               className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 min-h-0"
             >
               {isLoadingHistory ? (
@@ -558,13 +518,12 @@ export default function Chatbot() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input Area - Made sticky at bottom */}
-            <div className="p-3 border-t border-gray-700 bg-gray-800 sticky bottom-0 z-10 shrink-0">
+            <div className="p-3 border-t border-gray-700 bg-gray-800 shrink-0">
               <div className="relative">
                 <textarea
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
+                  onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
                   placeholder={currentMode === 'ai' ? "Ask AI assistant..." : "Message human support..."}
                   disabled={isLoading}
                   className="w-full bg-gray-700 text-white rounded-lg py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 resize-none"
@@ -579,7 +538,6 @@ export default function Chatbot() {
                 </button>
               </div>
 
-              {/* Mode Toggle */}
               {currentMode === 'ai' ? (
                 <button
                   onClick={switchToHumanSupport}

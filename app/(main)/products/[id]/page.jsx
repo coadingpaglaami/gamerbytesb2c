@@ -928,7 +928,7 @@ export default function page({ params }) {
                 </motion.div>
               )}
 
-              {/* --- Reviews section (commented out safely) ---
+     
     
     {activeTab === "reviews" && (
       <motion.div
@@ -995,7 +995,7 @@ export default function page({ params }) {
       </motion.div>
     )}
     
-    --- End Reviews section --- */}
+
 
               {isUserLoggedIn && (
                 <div className="mt-8 p-6 bg-gray-900 rounded-lg">

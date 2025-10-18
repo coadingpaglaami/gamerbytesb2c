@@ -49,7 +49,7 @@ export const UserNotificationProvider = ({ children }) => {
     first_title: "START BUYING",
     second_title: "ON GAME BYTE",
     description: "Reach more customers, manage your products easily, and grow your business with powerful tools built for sellers.",
-    product_link: "/hello world",
+    product_link: "https://www.youtube.com/",
     hero_image_1: "/public/hero-1.png",
   });
 
@@ -70,7 +70,13 @@ export const UserNotificationProvider = ({ children }) => {
       }
       const data = await res.json()
 
-      setPromotionData(data['data'])
+      setPromotionData({
+        first_title: data['data'].first_title,
+        second_title: data['data'].second_title,
+        description: data['data'].description,
+        product_link: data['data'].product_link,
+        hero_image_1: data['data'].hero_image
+      })
     } catch (error) {
       showMessage("error", error.message || "something went wrong")
     }finally{
@@ -108,7 +114,14 @@ const getCartItems = async () => {
       }
       const data = await res.json()
 
-      setPromotionsData(data['data'])
+      setPromotionsData({
+        first_title: data['data'].first_title,
+        second_title: data['data'].second_title,
+        description: data['data'].description,
+        product_link: data['data'].product_link,
+        hero_image_1: data['data'].hero_image
+      })
+
     } catch (error) {
       showMessage("error", error.message || "something went wrong")
     }finally{
@@ -125,7 +138,7 @@ const getCartItems = async () => {
     formData.append("product_link", promotionData.product_link)
    
     if (typeof(promotionData.hero_image_1) !== 'string') {
-      formData.append("hero_image_1", promotionData.hero_image_1)
+      formData.append("hero_image", promotionData.hero_image_1)
     }
 
     try {
@@ -155,7 +168,7 @@ const getCartItems = async () => {
     formData.append("product_link", promotionsData.product_link)
 
     if(typeof(promotionsData.hero_image_1) !== 'string'){
-      formData.append("hero_image_1", promotionsData.hero_image_1)
+      formData.append("hero_image", promotionsData.hero_image_1)
     }
     try {
       const res = await fetch(BASE_API_URL + "api/hero-promotions/", {
