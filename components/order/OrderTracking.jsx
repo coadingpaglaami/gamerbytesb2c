@@ -526,7 +526,7 @@ const OrderTrackingPage = () => {
                       backgroundColor: "rgba(55, 65, 81, 0.5)",
                     }}
                   >
-                    <div>
+                    <div className="w-full">
                       <div className="flex justify-between items-center w-full">
                         <p className="font-medium text-sm">{item.name}</p>
                         <p className="font-medium text-sm">${item.discounted_price}</p>

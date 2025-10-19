@@ -392,7 +392,7 @@ export default function Header() {
                           <div
                             key={message.id}
                             className={`mb-4 ${
-                              message.sentByAdmin ? "" : "text-right"
+                              !message.sentByAdmin ? "" : "text-right"
                             }`}
                           >
                             <div
