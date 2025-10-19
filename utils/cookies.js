@@ -1,4 +1,5 @@
 // utils/auth.js
+import { useUserNotification } from '@/context/UserNotificationContext';
 import Cookies from 'js-cookie'
 
 export const storeTokens = (access_token, refresh_token, user, remember = true) => {
@@ -49,6 +50,7 @@ export const clearTokens = () => {
     localStorage.removeItem("refresh_token")
     localStorage.removeItem("user")
     localStorage.removeItem("isLoggedIn")
+    window.location.reload()
 }
 
 

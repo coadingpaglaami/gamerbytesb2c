@@ -529,14 +529,12 @@ const OrderTrackingPage = () => {
                     <div className="w-full">
                       <div className="flex justify-between items-center w-full">
                         <p className="font-medium text-sm">{item.name}</p>
-                        <p className="font-medium text-sm">${item.discounted_price}</p>
+                        {/* <p className="font-medium text-sm">${item.discounted_price}</p> */}
                       </div>
                       <small className="text-xs text-gray-400">
                         by {item.seller}
                       </small>
-                      <small className="text-xs text-gray-400 mt-1">
-                        Qty: {item.quantity}
-                      </small>
+                   
                     </div>
                     {/* <motion.p
                       className="font-medium text-sm"
@@ -561,7 +559,7 @@ const OrderTrackingPage = () => {
               >
                 {[
                   {
-                    label: `Subtotal (${order.items.length} items)`,
+                    label: `Subtotal (${order.items.length} products)`,
                     value: order.summary.subtotal,
                     color: "text-gray-100",
                   },

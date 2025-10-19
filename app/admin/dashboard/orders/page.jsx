@@ -630,8 +630,9 @@ const OrderManagement = () => {
               >
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="out_for_delivery">Out for Delivery</option>
                 <option value="delivered">Delivered</option>
-                <option value="rejected">Rejected</option>
               </select>
             </div>
             <div className="flex justify-end gap-3">

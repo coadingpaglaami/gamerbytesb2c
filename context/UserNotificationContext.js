@@ -214,7 +214,7 @@ const getCartItems = async () => {
   };
 
   return (
-    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage, promotionData, setPromotionData, updatePromotion, promotionsData, getCartItems, setPromotionsData, getPromotionsData, updatePromotions, promotionLoading, promotionsLoading, cartBadgeCount }}>
+    <UserNotificationContext.Provider value={{ ...state, showMessage, hideMessage, promotionData, setPromotionData, updatePromotion, promotionsData, getCartItems, setPromotionsData, getPromotionsData, updatePromotions, promotionLoading, promotionsLoading, cartBadgeCount, setCartBadgeCount }}>
       {children}
     </UserNotificationContext.Provider>
   );

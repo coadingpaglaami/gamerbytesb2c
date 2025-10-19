@@ -2,7 +2,7 @@
 
 import { ThemeProvider } from "@/components/User/Layout/ThemeProvider";
 import { UserToast } from "@/components/UserToast";
-import { UserNotificationProvider } from "@/context/UserNotificationContext";
+import { UserNotificationProvider, useUserNotification } from "@/context/UserNotificationContext";
 import { clearTokens, getTokens, storeTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
 import { useRouter, usePathname } from "next/navigation";
@@ -151,7 +151,7 @@ export default function Layout({ children }) {
     // Set up interval for checking every 3 seconds
     intervalRef.current = setInterval(() => {
       silentAuthCheckAndRefresh();
-    }, 10000); // 3 seconds
+    }, 10000); 
 
     // Cleanup function to clear interval on unmount
     return () => {

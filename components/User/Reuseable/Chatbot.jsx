@@ -419,7 +419,7 @@ export default function Chatbot() {
             }}
           />
 
-          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10">
+          <div className="bg-gray-800 rounded-lg sm:rounded-xl border border-gray-700 flex flex-col h-[85vh] sm:h-[45rem] w-full sm:w-[35rem] max-w-full sm:max-w-none mx-auto sm:mx-0 relative z-10 max-h-[70vh]">
             <div className="flex justify-between items-center px-4 py-3 bg-gray-900 rounded-t-lg shrink-0">
               <div className="flex items-center gap-2">
                 {currentMode === 'ai' ? (
@@ -493,9 +493,14 @@ export default function Chatbot() {
                           }`}
                       >
                         {message.mode === 'human' && (
-                          <span className="ml-2 text-[8px] uppercase">
+                          <div className='flex mt-2 justify-between gap-4'>
+                            <span className="text-[8px] uppercase">
+                            {formatTime(message.timestamp)}
+                          </span>
+                            <span className="text-[8px] uppercase">
                             {message.isBot ? 'Support' : 'You'}
                           </span>
+                          </div>
                         )}
                       </p>
                     </div>
