@@ -104,23 +104,30 @@ export default function page() {
       setIsLoading(false);
     }
   };
+  
+
   const updatePassword = async (otp, email, newPassword, confirmPassword) => {
     setIsLoading(true);
     setError('');
 
     try {
-      // Validate passwords match
-      if (newPassword !== confirmPassword) {
-        throw new Error("Password and confirm password should be same");
-      }
-
       // Validate password is provided
       if (!newPassword) {
         throw new Error("Password is required");
       }
 
+      // Validate passwords match
+      if (newPassword !== confirmPassword) {
+        throw new Error("Password and confirm password should be same");
+      }
+
       // Validate password strength
       const passwordErrors = [];
+
+      // Check minimum length
+      if (newPassword.length < 6) {
+        passwordErrors.push("Password must be at least 6 characters long");
+      }
 
       // Check if password contains only numbers
       if (/^\d+$/.test(newPassword)) {
@@ -138,11 +145,6 @@ export default function page() {
         if (!hasLetter || !hasNumber) {
           passwordErrors.push("Please mix up with characters, numbers and alphabet");
         }
-      }
-
-      // Check minimum length
-      if (newPassword.length < 6) {
-        passwordErrors.push("Password must be at least 6 characters long");
       }
 
       // If there are any validation errors, throw them
@@ -447,7 +449,7 @@ export default function page() {
             </motion.div>
           )}
 
-          {step === 'verify' && (
+          {step == 'verify' && (
             <motion.div
               key="verify"
               initial={{ opacity: 0, x: -20 }}

@@ -167,7 +167,7 @@ const OrderManagement = () => {
   // Handle edit status
   const handleEditClick = (order) => {
     setOrderToEdit(order);
-    setNewStatus(order.order_status);
+    setNewStatus(order.status);
     setShowEditModal(true);
   };
 
@@ -630,7 +630,6 @@ const OrderManagement = () => {
               >
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
-                <option value="shipped">Shipped</option>
                 <option value="out_for_delivery">Out for Delivery</option>
                 <option value="delivered">Delivered</option>
               </select>

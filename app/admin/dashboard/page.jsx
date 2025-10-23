@@ -371,18 +371,12 @@ export default function Dashboard() {
 
   // Format chart data
   const revenueLabels = data?.revenue_trend?.map((item) =>
-    new Date(item.period).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })
+    item.period
   );
   const revenueData = data?.revenue_trend?.map((item) => item.total_revenue);
 
   const visitorLabels = data?.visitors_trend?.map((item) =>
-    new Date(item.period).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })
+    item.period
   );
   const visitorData = data?.visitors_trend?.map((item) => item.visitors);
 

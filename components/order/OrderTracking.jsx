@@ -128,15 +128,13 @@ const OrderTrackingPage = () => {
     const steps = [
       { id: 1, name: "Order Placed", completed: true },
       { id: 2, name: "Processing", completed: false },
-      { id: 3, name: "Shipped", completed: false },
-      { id: 4, name: "Out for delivery", completed: false },
-      { id: 5, name: "Delivered", completed: false },
+      { id: 3, name: "Out for delivery", completed: false },
+      { id: 4, name: "Delivered", completed: false },
     ];
 
     const statusIndex = [
       "pending",
       "processing",
-      "shipped",
       "out_for_delivery",
       "delivered",
     ].indexOf(status);
