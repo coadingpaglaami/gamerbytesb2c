@@ -18,7 +18,7 @@ export const metadata = {
     description: "Review your gaming snacks and proceed to checkout",
   },
   robots: {
-    index: false,
+    index: true,
     follow: true,
   },
   metadataBase: new URL('https://gamerbytes.us'),

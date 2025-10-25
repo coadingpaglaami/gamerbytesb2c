@@ -18,6 +18,7 @@ import { BASE_API_URL } from "@/utils/static";
 import { getTokens } from "@/utils/cookies";
 import Loader from "@/components/Loader";
 import Link from "next/link";
+import ProductSchema from "@/components/schema/ProductSchema";
 
 const ProductDetailsSkeleton = () => {
   return (
@@ -445,10 +446,7 @@ export default function page({ params }) {
   }
   return (
     <div className="min-h-screen">
-      <Head>
-        <title>{product.title} | Your Store</title>
-        <meta name="description" content={product.description} />
-      </Head>
+      <ProductSchema product={product} reviews={reviews} currentUrl={typeof window !== undefined ? window.location.url : ""}/>
 
       <main className="px-4">
         <motion.div

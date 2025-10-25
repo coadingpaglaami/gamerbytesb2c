@@ -45,7 +45,7 @@ export async function generateMetadata({ params }) {
       images: ["/twitter-search.jpg"],
     },
     robots: {
-      index: false,
+      index: true,
       follow: true,
     },
     metadataBase: new URL('https://gamerbytes.us'),

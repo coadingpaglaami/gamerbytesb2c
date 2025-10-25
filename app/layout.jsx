@@ -1,5 +1,6 @@
 "use client";
 
+import GlobalSchema from "@/components/schema/GlobalSchema";
 import { ThemeProvider } from "@/components/User/Layout/ThemeProvider";
 import { UserToast } from "@/components/UserToast";
 import { UserNotificationProvider, useUserNotification } from "@/context/UserNotificationContext";
@@ -199,6 +200,7 @@ export default function Layout({ children }) {
             enableSystem={false}
             disableTransitionOnChange={false}
           >
+            <GlobalSchema />
             {children}
             <UserToast />
           </ThemeProvider>

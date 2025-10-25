@@ -19,25 +19,26 @@ export async function generateMetadata({ params }) {
 
     const data = await res.json();
 
+
     return {
-      title: `${data.title} | Your Store Name`,
+      title: `${data.title} | Gamer Bytes`,
       description: data.description || `Buy ${data.title} at the best price`,
       openGraph: {
         title: data.title,
         description: data.description,
-        images: data.images?.[0]?.image || [],
-        type: 'website', // Changed from 'product' to 'website'
+        images: data.images?.[0] || [],
+        type: 'website', 
       },
       twitter: {
         card: 'summary_large_image',
         title: data.title,
         description: data.description,
-        images: data.images?.[0]?.image || [],
+        images: data.images?.[0] || [],
       },
     };
   } catch (error) {
     return {
-      title: 'Product | Your Store Name',
+      title: 'Product | Gamer Bytes',
       description: 'View product details',
     };
   }

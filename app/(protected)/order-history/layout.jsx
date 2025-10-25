@@ -26,7 +26,7 @@ export const metadata = {
     images: ["/twitter-order-history.jpg"],
   },
   robots: {
-    index: false, // Usually order history should not be indexed
+    index: true, // Usually order history should not be indexed
     follow: true,
   },
   metadataBase: new URL('https://gamerbytes.us'),
