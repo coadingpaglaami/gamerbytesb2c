@@ -113,43 +113,57 @@ export default function CouponManagement() {
     };
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
+    e.preventDefault();
+    setLoading(true);
 
-        try {
-            const { access_token } = getTokens();
-            const url = editingCoupon
-                ? `${BASE_API_URL}api/admin/coupons/${editingCoupon.id}/`
-                : `${BASE_API_URL}api/admin/coupons/`;
+    try {
+        const { access_token } = getTokens();
+        const url = editingCoupon
+            ? `${BASE_API_URL}api/admin/coupons/${editingCoupon.id}/`
+            : `${BASE_API_URL}api/admin/coupons/`;
 
-            const method = editingCoupon ? 'PATCH' : 'POST';
+        const method = editingCoupon ? 'PATCH' : 'POST';
 
-            const response = await fetch(url, {
-                method,
-                headers: {
-                    'Authorization': `Bearer ${access_token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            });
+        // Convert datetime-local format to ISO 8601 with Bangladesh timezone
+        const formatDateTimeWithTimezone = (dateTimeString) => {
+            if (!dateTimeString) return null;
+            // Append seconds and Bangladesh timezone offset (+06:00)
+            return `${dateTimeString}:00+06:00`;
+        };
 
-            if (!response.ok) {
-                throw new Error('Failed to save coupon');
-            }
+        // Prepare data with formatted dates
+        const submissionData = {
+            ...formData,
+            valid_from: formatDateTimeWithTimezone(formData.valid_from),
+            valid_to: formatDateTimeWithTimezone(formData.valid_to)
+        };
 
-            const savedCoupon = await response.json();
+        const response = await fetch(url, {
+            method,
+            headers: {
+                'Authorization': `Bearer ${access_token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(submissionData)
+        });
 
-            await fetchCoupons(pagination.currentPage);
-
-            resetForm();
-            setShowModal(false);
-        } catch (err) {
-            showMessage('error', err.message || 'An error occurred while fetching coupons');
-
-        } finally {
-            setLoading(false);
+        if (!response.ok) {
+            throw new Error('Failed to save coupon');
         }
-    };
+
+        const savedCoupon = await response.json();
+
+        await fetchCoupons(pagination.currentPage);
+
+        resetForm();
+        setShowModal(false);
+    } catch (err) {
+        showMessage('error', err.message || 'An error occurred while fetching coupons');
+
+    } finally {
+        setLoading(false);
+    }
+};
 
     const handleDelete = async (id) => {
         if (!confirm('Are you sure you want to delete this coupon?')) return;
