@@ -112,7 +112,7 @@ export default function CouponManagement() {
         }
     };
 
-    const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
@@ -124,18 +124,18 @@ export default function CouponManagement() {
 
         const method = editingCoupon ? 'PATCH' : 'POST';
 
-        // Convert datetime-local format to ISO 8601 with Bangladesh timezone
-        const formatDateTimeWithTimezone = (dateTimeString) => {
-            if (!dateTimeString) return null;
-            // Append seconds and Bangladesh timezone offset (+06:00)
-            return `${dateTimeString}:00+06:00`;
-        };
+        // Convert datetime-local format to ISO 8601 UTC format with Z
+       const formatDateTimeToUTC = (dateTimeString) => {
+    if (!dateTimeString) return null;
+    // Simply append :00Z to treat it as UTC directly
+    return `${dateTimeString}:00Z`;
+};
 
         // Prepare data with formatted dates
         const submissionData = {
             ...formData,
-            valid_from: formatDateTimeWithTimezone(formData.valid_from),
-            valid_to: formatDateTimeWithTimezone(formData.valid_to)
+            valid_from: formatDateTimeToUTC(formData.valid_from),
+            valid_to: formatDateTimeToUTC(formData.valid_to)
         };
 
         const response = await fetch(url, {
