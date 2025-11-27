@@ -179,7 +179,7 @@ export default function Footer() {
             </p>
             <motion.button
               onClick={() => {
-                window.location.href = "https://example.com"
+                window.location.href = "https://theaidistribution.com/"
               }}
               className="flex items-center font-bold bg-[#374151] hover:bg-[#4b5563] text-white px-4 py-2 rounded transition-colors"
               whileHover={{ x: 5, scale: 1.02 }}
