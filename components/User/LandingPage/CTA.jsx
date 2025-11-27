@@ -122,7 +122,7 @@ export default function CTA() {
       >
         <img
           className="w-full h-full object-cover"
-          src={previewImage || promotionsData.hero_image_2 || "/landing-page/cta.jpg"}
+          src={previewImage || promotionsData.hero_image_1 || "/landing-page/cta.jpg"}
           alt="Game Bytes CTA Section Background Image"
           fill
           priority

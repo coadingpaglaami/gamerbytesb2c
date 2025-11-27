@@ -25,10 +25,16 @@ export const ProductCard = ({ product, imageId }) => {
   }, [product]);
 
   async function toggleWishList(product, isWishlisted = false) {
-    if(!getTokens().access_token){
+    if (!getTokens().access_token) {
+      return showMessage("error", "Please login first")
+    }
+    if (!getTokens().access_token) {
       return showMessage("error", "Please login first")
     }
     setIsTogglingWishlist(true);
+    if (!getTokens().access_token) {
+      return showMessage("error", "Please login first to perform this action")
+    }
     try {
       let res;
       let successMessage;
@@ -199,7 +205,7 @@ export const ProductCard = ({ product, imageId }) => {
           <motion.img
             src={imageUrl}
             alt={product.name}
-            className="w-full h-48 object-contain border rounded-lg mb-4"
+            className="w-full h-48 object-cover border rounded-lg mb-4"
             whileHover={{ scale: 1.05 }}
             transition={{ duration: 0.3 }}
             loading="lazy"
@@ -225,6 +231,7 @@ export const ProductCard = ({ product, imageId }) => {
           <p className="text-sm text-gray-300 mb-3 line-clamp-2 flex-1">
             {product.description}
           </p>
+         
 
           <div className="flex items-end justify-between mb-4 mt-auto">
             <div>
@@ -252,58 +259,57 @@ export const ProductCard = ({ product, imageId }) => {
             </div>
           </div>
         </Link>
-
-        <div className="flex flex-col sm:flex-row gap-2 mt-auto">
-          <Link
-            href={product.availableStock > 0 ? `/cart?product_id=${product.id.toString()}&buy_now=true` : '#'}
-            onClick={(e) => {
-              if (product.availableStock === 0) {
-                e.preventDefault();
-                showMessage?.('error', 'Product is out of stock');
-              }
-            }}
-            className={`btn !w-full sm:w-1/2 py-2 text-center text-sm font-medium ${product.availableStock === 0 || isBuyingNow
-              ? 'opacity-50 cursor-not-allowed pointer-events-none'
-              : ''
-              }`}
-            whileHover={{ scale: (isBuyingNow || product.availableStock === 0) ? 1 : 1.05 }}
-            whileTap={{ scale: (isBuyingNow || product.availableStock === 0) ? 1 : 0.95 }}
-          >
-            {product.availableStock === 0 ? (
-              'No stock'
-            ) : isBuyingNow ? (
-              <div className="flex items-center justify-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Processing...
-              </div>
-            ) : (
-              'Buy Now'
-            )}
-          </Link>
-
-          <motion.button
-            onClick={addToCart}
-            disabled={isAddingToCart || product.availableStock === 0}
-            className={`btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium ${(isAddingToCart || product.availableStock === 0)
-              ? 'opacity-50 cursor-not-allowed'
-              : ''
-              }`}
-            whileHover={{ scale: (isAddingToCart || product.availableStock === 0) ? 1 : 1.05 }}
-            whileTap={{ scale: (isAddingToCart || product.availableStock === 0) ? 1 : 0.95 }}
-          >
-            {product.availableStock === 0 ? (
-              'No stock'
-            ) : isAddingToCart ? (
-              <div className="flex items-center justify-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Adding...
-              </div>
-            ) : (
-              'Add to Cart'
-            )}
-          </motion.button>
-        </div>
+        
       </div>
-    </motion.div>
+
+      <div className="flex flex-col sm:flex-row gap-2 mt-auto p-4">
+        <Link
+          href={product.availableStock > 0 ? `/cart?product_id=${product.id.toString()}&buy_now=true` : '#'}
+          onClick={(e) => {
+            if (product.availableStock === 0) {
+              e.preventDefault();
+              showMessage?.('error', 'Product is out of stock');
+            }
+          }}
+          className={`btn !w-full sm:w-1/2 py-2 text-center text-sm font-medium ${product.availableStock === 0 || isBuyingNow
+            ? 'opacity-50 cursor-not-allowed pointer-events-none'
+            : ''
+            }`}
+          whileHover={{ scale: (isBuyingNow || product.availableStock === 0) ? 1 : 1.05 }}
+        >
+          {product.availableStock === 0 ? (
+            'No stock'
+          ) : isBuyingNow ? (
+            <div className="flex items-center justify-center">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+              Processing...
+            </div>
+          ) : (
+            'Buy Now'
+          )}
+        </Link>
+
+        <motion.button
+          onClick={addToCart}
+          disabled={isAddingToCart || product.availableStock === 0}
+          className={`btn-secondary !w-full sm:w-1/2 py-2 text-sm font-medium ${(isAddingToCart || product.availableStock === 0)
+            ? 'opacity-50 cursor-not-allowed'
+            : ''
+            }`}
+          whileHover={{ scale: (isAddingToCart || product.availableStock === 0) ? 1 : 1.05 }}
+        >
+          {product.availableStock === 0 ? (
+            'No stock'
+          ) : isAddingToCart ? (
+            <div className="flex items-center justify-center">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+              Adding...
+            </div>
+          ) : (
+            'Add Cart'
+          )}
+        </motion.button>
+      </div>
+    </motion.div >
   );
 };

@@ -327,7 +327,7 @@ const useCart = () => {
       (sum, item) =>
         sum +
         (item.discounted_price || item.price || item.final_price || 0) *
-          (item.quantity || 0),
+        (item.quantity || 0),
       0
     );
 
@@ -338,6 +338,7 @@ const useCart = () => {
     cartData,
     loading,
     error,
+    setCartData,
     getCartItems,
     updateCartItemQuantity,
     deleteCartItem,
@@ -358,6 +359,11 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
         method: "GET",
         headers: {
@@ -367,15 +373,18 @@ const useShipping = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Can't get shipping addresses");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to fetch shipping addresses");
       }
 
       const data = await response.json();
-      setShippingData(data);
+      setShippingData(Array.isArray(data) ? data : []);
       return data;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Can't get shipping addresses";
+      setError(errorMessage);
       console.error("Error fetching shipping addresses:", err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -386,19 +395,32 @@ const useShipping = () => {
     setLoading(true);
     setError(null);
 
-    const mappedData = {
-      full_name: shippingInfo.fullName,
-      phone_no: shippingInfo.phoneNumber,
-      email: shippingInfo.email,
-      street_address: shippingInfo.streetAddress,
-      apartment: shippingInfo.apartment,
-      floor: shippingInfo.floor,
-      city: shippingInfo.city,
-      zipcode: shippingInfo.zipCode,
-    };
-
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      // Validate required fields
+      const requiredFields = ['fullName', 'phoneNumber', 'streetAddress', 'city', 'zipCode'];
+      const missingFields = requiredFields.filter(field => !shippingInfo[field]?.trim());
+
+      if (missingFields.length > 0) {
+        throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+      }
+
+      const mappedData = {
+        full_name: shippingInfo.fullName.trim(),
+        phone_no: shippingInfo.phoneNumber.trim(),
+        email: shippingInfo.email?.trim() || "",
+        street_address: shippingInfo.streetAddress.trim(),
+        apartment: shippingInfo.apartment?.trim() || "",
+        floor: shippingInfo.floor?.trim() || "",
+        city: shippingInfo.city.trim(),
+        zipcode: shippingInfo.zipCode.trim(),
+      };
+
       const response = await fetch(`${BASE_API_URL}api/shipping/`, {
         method: "POST",
         headers: {
@@ -409,7 +431,8 @@ const useShipping = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to create shipping address");
       }
 
       const newShipping = await response.json();
@@ -418,7 +441,8 @@ const useShipping = () => {
       );
       return newShipping;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to create shipping address";
+      setError(errorMessage);
       console.error("Error creating shipping address:", err);
       throw err;
     } finally {
@@ -433,28 +457,57 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      if (!id) {
+        throw new Error("Address ID is required for update");
+      }
+
+      const mappedData = {
+        full_name: shippingInfo.fullName?.trim(),
+        phone_no: shippingInfo.phoneNumber?.trim(),
+        email: shippingInfo.email?.trim() || "",
+        street_address: shippingInfo.streetAddress?.trim(),
+        apartment: shippingInfo.apartment?.trim() || "",
+        floor: shippingInfo.floor?.trim() || "",
+        city: shippingInfo.city?.trim(),
+        zipcode: shippingInfo.zipCode?.trim(),
+      };
+
+      // Remove undefined fields
+      Object.keys(mappedData).forEach(key => {
+        if (mappedData[key] === undefined) {
+          delete mappedData[key];
+        }
+      });
+
       const response = await fetch(`${BASE_API_URL}api/shipping/${id}/`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(shippingInfo),
+        body: JSON.stringify(mappedData),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to update shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to update shipping address");
       }
 
       const updatedShipping = await response.json();
       setShippingData((prev) =>
         Array.isArray(prev)
-          ? prev.map((item) => (item.id === id ? updatedShipping : item))
+          ? prev.map((item) => (item.id === id || item.shipping_id === id ? updatedShipping : item))
           : [updatedShipping]
       );
       return updatedShipping;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to update shipping address";
+      setError(errorMessage);
       console.error("Error updating shipping address:", err);
       throw err;
     } finally {
@@ -469,6 +522,15 @@ const useShipping = () => {
 
     try {
       const { access_token } = getTokens();
+
+      if (!access_token) {
+        throw new Error("Authentication required");
+      }
+
+      if (!shippingId) {
+        throw new Error("Address ID is required for deletion");
+      }
+
       const response = await fetch(
         `${BASE_API_URL}api/shipping/${shippingId}/`,
         {
@@ -481,21 +543,28 @@ const useShipping = () => {
       );
 
       if (!response.ok) {
-        throw new Error("Failed to delete shipping address");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || errorData?.message || "Failed to delete shipping address");
       }
 
       setShippingData((prev) =>
-        Array.isArray(prev) ? prev.filter((item) => item.id !== shippingId) : []
+        Array.isArray(prev)
+          ? prev.filter((item) => item.id !== shippingId && item.shipping_id !== shippingId)
+          : []
       );
       return true;
     } catch (err) {
-      setError(err.message);
+      const errorMessage = err.message || "Failed to delete shipping address";
+      setError(errorMessage);
       console.error("Error deleting shipping address:", err);
       throw err;
     } finally {
       setLoading(false);
     }
   };
+
+  // Clear error
+  const clearError = () => setError(null);
 
   return {
     shippingData,
@@ -505,7 +574,7 @@ const useShipping = () => {
     createShippingAddress,
     updateShippingAddress,
     deleteShippingAddress,
-    setError,
+    clearError,
   };
 };
 
@@ -531,7 +600,9 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
             Cancel
           </button>
           <button
-            onClick={onConfirm}
+            onClick={() => {
+              onConfirm()
+            }}
             className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition"
           >
             Delete
@@ -548,33 +619,69 @@ const AddressCard = ({
   onSelect,
   onEdit,
   onDelete,
-  setShowAddressModal,
 }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await onDelete(address.shipping_id || address.id);
+    } catch (err) {
+      console.error("Delete error in AddressCard:", err);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleEdit = (e) => {
+    e.stopPropagation();
+    onEdit(address);
+    // Don't close modal here - let parent handle the mode change
+  };
+
+  const handleSelect = () => {
+    onSelect(address);
+  };
+
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${
-        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
-      }`}
-      onClick={() => {
-        console.log(address);
-        onSelect(address);
-        setShowAddressModal(false);
-      }}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition flex justify-between items-start ${isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+        }`}
+      onClick={handleSelect}
     >
-      <div className="flex justify-between items-start">
-        <div>
-          <h4 className="font-medium">{address.full_name}</h4>
-          <p className="text-sm text-gray-400">{address.street_address}</p>
-
-          <p className="text-sm text-gray-400">{address.phone_number}</p>
+      <div className="flex-1">
+        <div className="flex justify-between items-start">
+          <div>
+            <h4 className="font-medium">{address.full_name}</h4>
+            <p className="text-sm text-gray-400">{address.street_address}</p>
+            <p className="text-sm text-gray-400">
+              {address.city}, {address.zipcode}
+            </p>
+            <p className="text-sm text-gray-400">{address.phone_no}</p>
+            {address.email && (
+              <p className="text-sm text-gray-400">{address.email}</p>
+            )}
+          </div>
         </div>
       </div>
-      <div className="flex gap-2">
-        <button onClick={() => onDelete(address.id)} className="p-3">
-          <Trash2 color="red" />
+      <div className="flex gap-2 ml-4">
+        <button
+          onClick={handleDelete}
+          disabled={isDeleting}
+          className="p-2 hover:bg-red-500/10 rounded transition disabled:opacity-50"
+          title="Delete address"
+        >
+          <Trash2 size={18} color={isDeleting ? "gray" : "red"} />
         </button>
-        <button onClick={() => onEdit(address)} className="p-3">
-          <Pen color="green" />
+        <button
+          onClick={handleEdit}
+          className="p-2 hover:bg-green-500/10 rounded transition"
+          title="Edit address"
+        >
+          <Pen size={18} color="green" />
         </button>
       </div>
     </div>
@@ -588,7 +695,7 @@ const AddressForm = ({
   loading = false,
 }) => {
   const [formData, setFormData] = useState({
-    id: initialData.id,
+    id: initialData.id || initialData.shipping_id || "",
     fullName: initialData.full_name || "",
     phoneNumber: initialData.phone_no || "",
     email: initialData.email || "",
@@ -599,78 +706,133 @@ const AddressForm = ({
     zipCode: initialData.zipcode || "",
   });
 
+  const [formErrors, setFormErrors] = useState({});
   const { showMessage } = useUserNotification();
+
+
+  const isValidPhoneNumber = (phone) => {
+    // Basic phone validation - adjust regex based on your requirements
+    const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+
+    // Clear field error when user starts typing
+    if (formErrors[name]) {
+      setFormErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
-  // In AddressForm component, change handleSubmit to:
+  const validateForm = () => {
+    const errors = {};
+
+    if (!formData.fullName?.trim()) {
+      errors.fullName = "Full name is required";
+    }
+
+    if (!formData.phoneNumber?.trim()) {
+      errors.phoneNumber = "Phone number is required";
+    } else if (!isValidPhoneNumber(formData.phoneNumber)) {
+      errors.phoneNumber = "Please enter a valid phone number";
+    }
+
+    if (formData.email && !isValidEmail(formData.email)) {
+      errors.email = "Please enter a valid email address";
+    }
+
+    if (!formData.streetAddress?.trim()) {
+      errors.streetAddress = "Street address is required";
+    }
+
+    if (!formData.city?.trim()) {
+      errors.city = "City is required";
+    }
+
+    if (!formData.zipCode?.trim()) {
+      errors.zipCode = "Zip code is required";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!validateForm()) {
+      showMessage("error", "Please fix the form errors before submitting");
+      return;
+    }
+
     try {
-      if (initialData.id) {
+      const addressData = {
+        fullName: formData.fullName,
+        phoneNumber: formData.phoneNumber,
+        email: formData.email,
+        streetAddress: formData.streetAddress,
+        apartment: formData.apartment,
+        floor: formData.floor,
+        city: formData.city,
+        zipCode: formData.zipCode,
+      };
+
+      if (formData.id) {
         // Editing existing address
-        await onSave(
-          {
-            id: formData.id,
-            full_name: formData.fullName || "",
-            phone_no: formData.phoneNumber || "",
-            email: formData.email || "",
-            street_address: formData.streetAddress || "",
-            apartment: formData.apartment || "",
-            floor: formData.floor || "",
-            city: formData.city || "",
-            zipcode: formData.zipCode || "",
-          },
-          true,
-          formData.id
-        );
+        await onSave(addressData, true, formData.id);
       } else {
         // Creating new address
-        await onSave(formData);
+        await onSave(addressData);
       }
-      // Reset form after successful save
-      setFormData({
-        full_name: "",
-        phone_number: "",
-        email: "",
-        street_address: "",
-        apartment: "",
-        floor: "",
-        city: "",
-        zipcode: "",
-      });
+
+      // Don't reset form here - let parent component handle the success state
     } catch (err) {
-      showMessage("error", err.message || "Something went wrong");
+      // Error is already handled in the onSave function
+      console.error("Form submission error:", err);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium mb-1">Full Name</label>
+        <label className="block text-sm font-medium mb-1">Full Name *</label>
         <input
           type="text"
           name="fullName"
           value={formData.fullName}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.fullName ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.fullName && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.fullName}</p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Phone Number</label>
+        <label className="block text-sm font-medium mb-1">Phone Number *</label>
         <input
           type="tel"
           name="phoneNumber"
           value={formData.phoneNumber}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.phoneNumber ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.phoneNumber && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.phoneNumber}</p>
+        )}
       </div>
+
       <div>
         <label className="block text-sm font-medium mb-1">Email</label>
         <input
@@ -678,21 +840,30 @@ const AddressForm = ({
           name="email"
           value={formData.email}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
-          required
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.email ? 'border-red-500' : 'border-gray-600'
+            }`}
         />
+        {formErrors.email && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Street Address</label>
+        <label className="block text-sm font-medium mb-1">Street Address *</label>
         <input
           type="text"
           name="streetAddress"
           value={formData.streetAddress}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.streetAddress ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.streetAddress && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.streetAddress}</p>
+        )}
       </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">Apartment</label>
@@ -715,41 +886,52 @@ const AddressForm = ({
           />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">City</label>
-          <input
-            type="text"
-            name="city"
-            value={formData.city}
-            onChange={handleChange}
-            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
-            required
-          />
-        </div>
-      </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Zip Code</label>
+        <label className="block text-sm font-medium mb-1">City *</label>
+        <input
+          type="text"
+          name="city"
+          value={formData.city}
+          onChange={handleChange}
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.city ? 'border-red-500' : 'border-gray-600'
+            }`}
+          required
+        />
+        {formErrors.city && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.city}</p>
+        )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Zip Code *</label>
         <input
           type="text"
           name="zipCode"
           value={formData.zipCode}
           onChange={handleChange}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-primary"
+          className={`w-full px-3 py-2 bg-gray-700 border rounded focus:outline-none focus:ring-1 focus:ring-primary ${formErrors.zipCode ? 'border-red-500' : 'border-gray-600'
+            }`}
           required
         />
+        {formErrors.zipCode && (
+          <p className="text-red-500 text-sm mt-1">{formErrors.zipCode}</p>
+        )}
       </div>
+
       <div className="flex justify-end gap-4 pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 border border-gray-600 rounded hover:bg-gray-700 transition"
+          disabled={loading}
+          className="px-4 py-2 border border-gray-600 rounded hover:bg-gray-700 transition disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition"
+          disabled={loading}
+          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition disabled:opacity-50"
         >
           {loading ? "Saving..." : "Save Address"}
         </button>
@@ -761,17 +943,15 @@ const AddressForm = ({
 const PaymentMethodCard = ({ method, isSelected, onSelect }) => {
   return (
     <div
-      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${
-        isSelected ? "border-primary" : "border-gray-700 hover:border-white"
-      }`}
+      className={`border rounded-lg p-4 mb-4 cursor-pointer transition ${isSelected ? "border-primary" : "border-gray-700 hover:border-white"
+        }`}
       onClick={() => onSelect(method)}
     >
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div
-            className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-              isSelected ? "border-primary bg-primary" : "border-gray-500"
-            }`}
+            className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-gray-500"
+              }`}
           >
             {isSelected && <Check size={12} className="text-white" />}
           </div>
@@ -793,6 +973,7 @@ export default function ShoppingCart() {
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [isBuyNow, setIsBuyNow] = useState(false);
+  const [addressModalMode, setAddressModalMode] = useState('select');
   const [buyNowProduct, setBuyNowProduct] = useState(null);
   const [buyNowQuantity, setBuyNowQuantity] = useState(1);
 
@@ -813,6 +994,7 @@ export default function ShoppingCart() {
     cartData,
     loading: cartLoading,
     error: cartError,
+    setCartData,
     getCartItems,
     updateCartItemQuantity,
     deleteCartItem,
@@ -903,7 +1085,7 @@ export default function ShoppingCart() {
 
       if (!res.ok) {
         const errorData = await res.json();
-        showMessage("error", errorData.detail || "Something went wrong");
+        showMessage("error", errorData[0] || errorData.detail || "Something went wrong");
         return;
       }
 
@@ -1022,9 +1204,9 @@ export default function ShoppingCart() {
                 );
                 return item
                   ? {
-                      id: item.product, // product id
-                      quantity: item.quantity, // correct quantity
-                    }
+                    id: item.product, // product id
+                    quantity: item.quantity, // correct quantity
+                  }
                   : null;
               })
               .filter((item) => item !== null),
@@ -1192,27 +1374,103 @@ export default function ShoppingCart() {
     }
   }
 
-  const handleQuantityChange = async (id, action) => {
-    const item = cartData.find((item) => item.id === id);
-    if (!item) return;
+  const handleQuantityChange = (() => {
+    // Private variables for this function only
+    const pendingUpdates = new Map(); // itemId -> quantity
+    let debounceTimer = null;
+    const DEBOUNCE_DELAY = 500; // Reduced to 500ms for better UX
 
-    let newQuantity = item.quantity;
-    if (action === "increment") {
-      newQuantity = item.quantity + 1;
-    } else if (action === "decrement" && item.quantity > 1) {
-      newQuantity = item.quantity - 1;
-    }
+    // Batch update function
+    const batchUpdateBackend = async () => {
+      if (pendingUpdates.size === 0) return;
 
-    setPromoCode("");
-    setPromoCodeApplied(false);
-    setPromoData(null);
+      const updates = Array.from(pendingUpdates.entries());
+      pendingUpdates.clear();
 
-    try {
-      await updateCartItemQuantity(id, newQuantity);
-    } catch (err) {
-      // Error handled in hook
-    }
-  };
+      try {
+        const { access_token } = getTokens();
+
+        // Send all updates at once
+        const updatePromises = updates.map(async ([itemId, quantity]) => {
+          try {
+            const response = await fetch(`${BASE_API_URL}api/cart/${itemId}/`, {
+              method: "PATCH",
+              headers: {
+                Authorization: `Bearer ${access_token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ quantity }),
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json();
+              console.log(errorData.quantity)
+              throw new Error(errorData.quantity?.[0] || "Something went wrong");
+            }
+
+            return await response.json();
+          } catch (error) {
+            showMessage("error", error.message);
+            // Re-throw to maintain Promise rejection for Promise.all behavior
+            throw error;
+          }
+        });
+
+        await Promise.all(updatePromises);
+
+        // If all updates succeed, we don't need to update UI again
+        // since we already updated it optimistically
+
+      } catch (err) {
+        console.error("Error in batch update:", err);
+
+        // On error, refresh from server to sync state
+        await getCartItems();
+        setError("Failed to update cart items. Changes reverted.");
+      }
+    };
+
+    // Return the actual handler function
+    return async (id, action) => {
+      const item = cartData.find((item) => item.id === id);
+      if (!item) return;
+
+      let newQuantity = item.quantity;
+      if (action === "increment") {
+        newQuantity = item.quantity + 1;
+      } else if (action === "decrement" && item.quantity > 1) {
+        newQuantity = item.quantity - 1;
+      }
+
+      // Reset promo code state
+      setPromoCode("");
+      setPromoCodeApplied(false);
+      setPromoData(null);
+
+      // Immediate UI update (optimistic update)
+      setCartData((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.map((item) => {
+          if (item.id === id) {
+            return { ...item, quantity: newQuantity };
+          }
+          return item;
+        });
+      });
+
+      // Add to pending updates
+      pendingUpdates.set(id, newQuantity);
+
+      // Clear existing timer and set new one
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+
+      debounceTimer = setTimeout(() => {
+        batchUpdateBackend();
+      }, DEBOUNCE_DELAY);
+    };
+  })();
 
   useEffect(() => {
     const loadAddresses = async () => {
@@ -1264,13 +1522,13 @@ export default function ShoppingCart() {
   const currentSelectedItems = isBuyNow
     ? buyNowProductDetails
       ? [
-          {
-            ...buyNowProductDetails,
-            quantity: buyNowQuantity,
-            price: buyNowProductDetails.discounted_price,
-            total_price: buyNowProductDetails.discounted_price * buyNowQuantity,
-          },
-        ]
+        {
+          ...buyNowProductDetails,
+          quantity: buyNowQuantity,
+          price: buyNowProductDetails.discounted_price,
+          total_price: buyNowProductDetails.discounted_price * buyNowQuantity,
+        },
+      ]
       : []
     : localCartData.filter((item) => selectedItems.includes(item.id));
   // Update these calculations to handle both buy-now and regular cart with coupons
@@ -1279,15 +1537,15 @@ export default function ShoppingCart() {
       ? buyNowProductDetails.discounted_price * buyNowQuantity
       : 0
     : currentSelectedItems.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-      );
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
 
   // Calculate discount amount and final total based on promo data
   const discountAmount = promoData
     ? isBuyNow
       ? parseFloat(promoData.total_amount || subtotal) -
-        parseFloat(promoData.final_amount || subtotal)
+      parseFloat(promoData.final_amount || subtotal)
       : parseFloat(promoData.total_amount) - parseFloat(promoData.final_amount)
     : 0;
 
@@ -1312,40 +1570,64 @@ export default function ShoppingCart() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [view]);
 
-  const handleSaveAddress = async (
-    addressData,
-    isEdit = false,
-    addressId = null
-  ) => {
+  // Helper validation functions
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const isValidPhoneNumber = (phone) => {
+    // Basic phone validation - adjust regex based on your requirements
+    const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
+  const handleSaveAddress = async (addressData, isEdit = false, addressId = null) => {
     try {
+      let result;
+
       if (isEdit && addressId) {
-        const updated = await updateShippingAddress(addressId, addressData);
-        // Update local addresses state
+        result = await updateShippingAddress(addressId, addressData);
         setAddresses((prev) =>
-          prev.map((addr) => (addr.id === addressId ? updated : addr))
+          prev.map((addr) =>
+            (addr.id === addressId || addr.shipping_id === addressId) ? result : addr
+          )
         );
       } else {
-        const newAddress = await createShippingAddress(addressData);
-        // Add to local addresses state
-        setAddresses((prev) => [...prev, newAddress]);
-        setSelectedAddress(newAddress);
+        result = await createShippingAddress(addressData);
+        setAddresses((prev) => [...prev, result]);
+        // Only set as selected if it's a new address and no address is selected yet
+        if (!selectedAddress) {
+          setSelectedAddress(result);
+        }
       }
-      setShowAddressForm(false);
+
+      // Reset modal state
       setShowAddressModal(false);
+      setAddressModalMode('select');
       setEditingAddress(null);
-      showMessage("success", "Address saved successfully!");
+
+      showMessage("success", `Address ${isEdit ? 'updated' : 'saved'} successfully!`);
+
     } catch (err) {
-      showMessage("error", err.message || "Failed to save address");
+      console.error("Save address error:", err);
+      // Error is already handled in the API function
     }
   };
+
+
 
   const handleDeleteAddress = async (addressId) => {
     try {
       await deleteShippingAddress(addressId);
-      setAddresses((prev) => prev.filter((addr) => addr.id !== addressId));
-      if (selectedAddress?.id === addressId) {
+      setAddresses((prev) =>
+        prev.filter((addr) => addr.shipping_id !== addressId && addr.id !== addressId)
+      );
+
+      if (selectedAddress && (selectedAddress.shipping_id === addressId || selectedAddress.id === addressId)) {
         setSelectedAddress(null);
       }
+
       showMessage("success", "Address deleted successfully!");
     } catch (err) {
       showMessage("error", err.message || "Failed to delete address");
@@ -1372,15 +1654,6 @@ export default function ShoppingCart() {
     }
   };
 
-  const handleDeleteItem = async (id) => {
-    try {
-      await deleteCartItem(id);
-      setShowDeleteModal(false);
-      setSelectedItems((prev) => prev.filter((itemId) => itemId !== id));
-    } catch (err) {
-      showMessage("error", err.message || "Failed to delete item");
-    }
-  };
 
   const openDeleteModal = (item) => {
     setItemToDelete(item);
@@ -1389,6 +1662,10 @@ export default function ShoppingCart() {
 
   const handleProceedToCheckout = () => {
     if (currentSelectedItems.length > 0) {
+      if (buyNowProductDetails && buyNowProductDetails.available_stock < buyNowQuantity) {
+        return showMessage("error", "Not enough stock available")
+      }
+
       setView("checkout");
     }
   };
@@ -1403,7 +1680,7 @@ export default function ShoppingCart() {
     if (selectedAddress) {
       setView("payment");
     } else {
-      showMessage("error", "Please select address first");
+      showMessage("error", "Please select address first")
     }
   };
 
@@ -1484,9 +1761,9 @@ export default function ShoppingCart() {
                         $
                         {buyNowProductDetails
                           ? (
-                              buyNowProductDetails.discounted_price *
-                              buyNowQuantity
-                            ).toFixed(2)
+                            buyNowProductDetails.discounted_price *
+                            buyNowQuantity
+                          ).toFixed(2)
                           : "0.00"}
                       </p>
                     </div>
@@ -1594,20 +1871,20 @@ export default function ShoppingCart() {
                           <hr className="border-t border-gray-700" />
                         </div>
                       ))) || (
-                      <p className="text-center mt-5">
-                        No product found in cart
-                      </p>
-                    )}
+                        <p className="text-center mt-5">
+                          No product found in cart
+                        </p>
+                      )}
                   </>
                 )}
               </>
             )}
           </div>
 
-          <button className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
+          <Link href={'/'} className="hidden lg:flex m-2 items-center gap-2 !px-5 btn-secondary text-btn">
             <ArrowLeft size={18} />
             <p className="text-white">Continue Shopping</p>
-          </button>
+          </Link>
         </div>
 
         {/* Order Summary Section */}
@@ -1636,9 +1913,9 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? `${buyNowQuantity} item`
                     : `${currentSelectedItems.reduce(
-                        (sum, item) => sum + item.quantity,
-                        0
-                      )} items`}
+                      (sum, item) => sum + item.quantity,
+                      0
+                    )} items`}
                   )
                 </p>
                 <p className="font-semibold">
@@ -1646,8 +1923,8 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? buyNowProductDetails
                       ? (
-                          buyNowProductDetails.discounted_price * buyNowQuantity
-                        ).toFixed(2)
+                        buyNowProductDetails.discounted_price * buyNowQuantity
+                      ).toFixed(2)
                       : "0.00"
                     : subtotal.toFixed(2)}
                 </p>
@@ -1688,9 +1965,9 @@ export default function ShoppingCart() {
                     {isBuyNow
                       ? buyNowProductDetails
                         ? (
-                            buyNowProductDetails.discounted_price *
-                            buyNowQuantity
-                          ).toFixed(2)
+                          buyNowProductDetails.discounted_price *
+                          buyNowQuantity
+                        ).toFixed(2)
                         : "0.00"
                       : subtotal.toFixed(2)}
                   </p>
@@ -1701,10 +1978,10 @@ export default function ShoppingCart() {
                     ? promoData
                       ? parseFloat(promoData.final_amount).toFixed(2)
                       : buyNowProductDetails
-                      ? (
+                        ? (
                           buyNowProductDetails.discounted_price * buyNowQuantity
                         ).toFixed(2)
-                      : "0.00"
+                        : "0.00"
                     : finalTotal.toFixed(2)}
                 </p>
               </div>
@@ -1725,11 +2002,10 @@ export default function ShoppingCart() {
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Enter promo code"
                   disabled={promoCodeAppied}
-                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${
-                    promoCodeAppied
-                      ? "border-green-500 bg-green-500/5"
-                      : "border-gray-400 focus:ring-primary"
-                  }`}
+                  className={`h-12 px-4 bg-transparent border !text-[white] rounded focus:outline-none focus:ring-1 flex-1 ${promoCodeAppied
+                    ? "border-green-500 bg-green-500/5"
+                    : "border-gray-400 focus:ring-primary"
+                    }`}
                 />
                 {promoCodeAppied ? (
                   <button
@@ -1758,6 +2034,7 @@ export default function ShoppingCart() {
               disabled={isBuyNow ? false : currentSelectedItems.length === 0}
             >
               {isBuyNow ? "Proceed to Checkout" : "Proceed to Checkout"}
+              {console.log(localCartData)}
             </button>
 
             <div className="mt-4 text-xs text-center text-gray-400">
@@ -1889,7 +2166,10 @@ export default function ShoppingCart() {
             </button>
             <button
               className="!px-5 btn"
-              onClick={() => setShowAddressModal(true)}
+              onClick={() => {
+                setShowAddressModal(true);
+                setAddressModalMode('select');
+              }}
             >
               {selectedAddress ? "Change Address" : "Add Address"}
             </button>
@@ -1948,8 +2228,8 @@ export default function ShoppingCart() {
                   {isBuyNow
                     ? buyNowProductDetails
                       ? (
-                          buyNowProductDetails.discounted_price * buyNowQuantity
-                        ).toFixed(2)
+                        buyNowProductDetails.discounted_price * buyNowQuantity
+                      ).toFixed(2)
                       : "0.00"
                     : subtotal.toFixed(2)}
                 </p>
@@ -1992,9 +2272,9 @@ export default function ShoppingCart() {
                     {isBuyNow
                       ? buyNowProductDetails
                         ? (
-                            buyNowProductDetails.discounted_price *
-                            buyNowQuantity
-                          ).toFixed(2)
+                          buyNowProductDetails.discounted_price *
+                          buyNowQuantity
+                        ).toFixed(2)
                         : "0.00"
                       : subtotal.toFixed(2)}
                   </p>
@@ -2090,8 +2370,8 @@ export default function ShoppingCart() {
               {orderStatusLoading
                 ? "Processing..."
                 : isBuyNow
-                ? "Complete Purchase"
-                : "Confirm Order"}
+                  ? "Complete Purchase"
+                  : "Confirm Order"}
             </button>
           </div>
         </div>
@@ -2184,13 +2464,13 @@ export default function ShoppingCart() {
   const renderConfirmationView = (orderStatus) => {
     const address = orderStatus.shipping_address;
     const items = orderStatus.items;
-    const subtotal = parseFloat(orderStatus.discounted_amount);
-    const discount =
-      parseFloat(orderStatus.discounted_amount) -
-      parseFloat(orderStatus.final_amount);
-    const shipping = 0; // Replace with actual shipping if available
-    const tax = 0; // Replace with actual tax if needed
-    const total = parseFloat(orderStatus.discounted_amount);
+
+    // Calculate amounts from order status data
+    const subtotal = parseFloat(orderStatus.discounted_amount || 0); // This is the price after product discount
+    const finalAmount = parseFloat(orderStatus.final_amount || 0);
+
+    // Calculate only coupon discount
+    const couponDiscount = subtotal - finalAmount;
 
     return (
       <div className="max-w-4xl mx-auto py-8">
@@ -2222,18 +2502,7 @@ export default function ShoppingCart() {
               <p className="text-sm text-gray-400">Order ID</p>
               <p className="font-medium">{orderStatus.order_number}</p>
             </div>
-            <div>
-              <p className="text-sm text-gray-400">Estimated Delivery</p>
-              <p className="font-medium">
-                {orderStatus?.estimated_delivery
-                  ? new Intl.DateTimeFormat("en-US", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    }).format(new Date(orderStatus.estimated_delivery))
-                  : ""}
-              </p>
-            </div>
+
             <div>
               <p className="text-sm text-gray-400">Payment Status</p>
               <p className="font-medium">
@@ -2247,7 +2516,7 @@ export default function ShoppingCart() {
                 {address.street_address}
               </p>
               <p className="font-medium text-sm text-gray-400">
-                {address.zipcode}
+                {address.city}, {address.zipcode}
               </p>
             </div>
           </div>
@@ -2260,14 +2529,13 @@ export default function ShoppingCart() {
                 className="flex justify-between items-center py-3 border-b border-gray-700 last:border-0"
               >
                 <div className="flex items-center gap-4">
-                  {/* Replace `item.image` with actual image if available */}
                   <div className="w-16 h-16 bg-gray-200 flex items-center justify-center rounded">
                     <Image
-                      src={item.product.images[0] || ""}
-                      alt="product image"
-                      width={400}
-                      height={400}
-                      className="object-center"
+                      src={item.product_image && item.product_image[0] || item.product?.image || ""}
+                      alt={item.product_name}
+                      width={64}
+                      height={64}
+                      className="object-cover w-full h-full rounded"
                     />
                   </div>
                   <div>
@@ -2275,50 +2543,52 @@ export default function ShoppingCart() {
                     <p className="text-sm text-gray-400">
                       Qty: {item.quantity}
                     </p>
+                    <p className="text-sm text-gray-400">
+                      ${parseFloat(item.price).toFixed(2)} each
+                    </p>
                   </div>
                 </div>
-                <p className="font-medium">
-                  ${parseFloat(item.price).toFixed(2)}
-                  {console.log(item)}
-                </p>
+                <div className="text-right">
+                  <p className="font-medium">
+                    ${parseFloat(item.line_total).toFixed(2)}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="space-y-4 mb-6">
+          <div className="space-y-3 mt-6">
+            {/* Subtotal (after product discounts) */}
             <div className="flex justify-between items-center">
-              <p className="">
-                Subtotal (
-                {currentSelectedItems.reduce(
-                  (sum, item) => sum + item.quantity,
-                  0
-                )}{" "}
-                items)
-              </p>
-              <p className="font-semibold">${subtotal.toFixed(2)}</p>
+              <p className="text-gray-400">Subtotal</p>
+              <p className="text-gray-400">${subtotal.toFixed(2)}</p>
             </div>
 
-            {discount &&
-              (subtotal.toFixed(2) !== promoData
-                ? promoData?.final_amount
-                : total.toFixed(2)) && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-green-500">Discount: </p>
-                  <p className="font-semibold text-red-500">-${discount}</p>
-                </div>
-              )}
+            {/* Coupon Discount */}
+            {couponDiscount > 0 && (
+              <div className="flex justify-between items-center">
+                <p className="text-green-400">Coupon Discount</p>
+                <p className="text-green-400">-${couponDiscount.toFixed(2)}</p>
+              </div>
+            )}
+
+
           </div>
 
           <hr className="border-t border-gray-700 my-4" />
 
-          <div className="flex justify-between items-center mb-6">
-            <p className="text-lg font-semibold">Total</p>
-            <p className="text-lg font-bold">
-              $
-              {promoData
-                ? Number(promoData.final_amount).toFixed(2)
-                : total.toFixed(2)}
-            </p>
+          <div className="flex justify-between items-center">
+            <p className="text-lg font-semibold">Total Amount</p>
+            <div className="text-right">
+              {couponDiscount > 0 && (
+                <p className="text-sm text-gray-400 line-through">
+                  ${subtotal.toFixed(2)}
+                </p>
+              )}
+              <p className="text-lg font-bold text-green-400">
+                ${finalAmount.toFixed(2)}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -2332,7 +2602,6 @@ export default function ShoppingCart() {
           <Link
             href={"/"}
             className="btn-secondary"
-            onClick={() => setView("cart")}
           >
             Continue Shopping
           </Link>
@@ -2353,7 +2622,12 @@ export default function ShoppingCart() {
       <DeleteModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        onConfirm={() => deleteCartItem(itemToDelete?.id)}
+        onConfirm={() => {
+          deleteCartItem(itemToDelete?.id)
+          setShowDeleteModal(false)
+          getCartItems()
+
+        }}
         itemName={itemToDelete?.name}
       />
 
@@ -2361,18 +2635,18 @@ export default function ShoppingCart() {
       {showAddressModal && (
         <div className="fixed inset-0 bg-[black]/60 flex items-center justify-center z-50 p-4">
           <div className="bg-gray-800 rounded-lg admin p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4 ">
+            <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold">
-                {showAddressForm
-                  ? editingAddress
-                    ? "Edit Address"
-                    : "Add New Address"
-                  : "Select Address"}
+                {addressModalMode === 'edit'
+                  ? "Edit Address"
+                  : addressModalMode === 'add'
+                    ? "Add New Address"
+                    : "Select Address"}
               </h3>
               <button
                 onClick={() => {
                   setShowAddressModal(false);
-                  setShowAddressForm(false);
+                  setAddressModalMode('select');
                   setEditingAddress(null);
                 }}
                 className="text-gray-400 hover:text-white"
@@ -2381,40 +2655,39 @@ export default function ShoppingCart() {
               </button>
             </div>
 
-            {showAddressForm ? (
-              <AddressForm
-                onSave={handleSaveAddress}
-                onCancel={() => {
-                  setShowAddressForm(false);
-                  setEditingAddress(null);
-                }}
-                initialData={editingAddress || {}}
-                loading={loading}
-              />
-            ) : (
+            {addressModalMode === 'select' ? (
               <>
                 {addresses.length > 0 ? (
                   <>
-                    {addresses.map((address) => (
-                      <AddressCard
-                        key={address.id}
-                        setShowAddressModal={setShowAddressForm}
-                        address={address}
-                        isSelected={
-                          selectedAddress &&
-                          selectedAddress.shipping_id === address.shipping_id
-                        }
-                        onSelect={setSelectedAddress}
-                        onEdit={() => {
-                          setEditingAddress(address);
-                          setShowAddressForm(true);
-                        }}
-                        onDelete={handleDeleteAddress}
-                      />
-                    ))}
+                    <div className="max-h-96 overflow-y-auto mb-4">
+                      {addresses.map((address) => (
+                        <AddressCard
+                          key={address.id || address.shipping_id}
+                          address={address}
+                          isSelected={
+                            selectedAddress &&
+                            (selectedAddress.shipping_id === address.shipping_id ||
+                              selectedAddress.id === address.id)
+                          }
+                          onSelect={(addr) => {
+                            setSelectedAddress(addr);
+                            setShowAddressModal(false);
+                            setAddressModalMode('select');
+                          }}
+                          onEdit={(addr) => {
+                            setEditingAddress(addr);
+                            setAddressModalMode('edit');
+                          }}
+                          onDelete={handleDeleteAddress}
+                        />
+                      ))}
+                    </div>
                     <button
                       className="w-full mt-4 px-4 py-2 border border-dashed border-gray-600 rounded-lg hover:bg-gray-700 transition"
-                      onClick={() => setShowAddressForm(true)}
+                      onClick={() => {
+                        setEditingAddress(null);
+                        setAddressModalMode('add');
+                      }}
                     >
                       + Add New Address
                     </button>
@@ -2424,13 +2697,26 @@ export default function ShoppingCart() {
                     <p className="mb-4">No addresses saved yet</p>
                     <button
                       className="btn"
-                      onClick={() => setShowAddressForm(true)}
+                      onClick={() => {
+                        setEditingAddress(null);
+                        setAddressModalMode('add');
+                      }}
                     >
                       Add New Address
                     </button>
                   </div>
                 )}
               </>
+            ) : (
+              <AddressForm
+                onSave={handleSaveAddress}
+                onCancel={() => {
+                  setAddressModalMode('select');
+                  setEditingAddress(null);
+                }}
+                initialData={editingAddress || {}}
+                loading={loading}
+              />
             )}
           </div>
         </div>

@@ -67,7 +67,7 @@ export default function SearchPage() {
         if (selectedRatings.length > 0) {
           // Sort ratings in descending order and join with commas
           const sortedRatings = [...selectedRatings].sort((a, b) => b - a);
-          params.rating = sortedRatings.join(',');
+          params.rating = sortedRatings[0];
         }
 
         // Add other optional parameters if they exist
@@ -145,13 +145,12 @@ export default function SearchPage() {
 
   // Handle rating selection - FIXED: Proper state updates
   const handleRatingChange = (rating) => {
-    setSelectedRatings(prev => {
-      const newRatings = prev.includes(rating)
-        ? prev.filter(r => r !== rating)
-        : [...prev, rating];
-      return newRatings;
-    });
-  };
+  setSelectedRatings(prev => {
+    // If the same rating is clicked again, deselect it
+    // Otherwise, select only the new rating
+    return prev.includes(rating) ? [] : [rating];
+  });
+};
 
   // Reset all filters - FIXED: Clear both category and rating filters
   const resetFilters = () => {

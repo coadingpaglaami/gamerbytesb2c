@@ -16,8 +16,6 @@ import { getTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
 import Loader from "@/components/Loader";
 
-
-
 const OrderTrackingPage = () => {
     const [activeFilter, setActiveFilter] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
@@ -28,6 +26,21 @@ const OrderTrackingPage = () => {
     const itemsPerPage = 10;
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    // Status mapping from API to display values
+    const statusMapping = {
+        'PENDING': 'Pending',
+        'PROCESSING': 'Processing', 
+        'delivered': 'Delivered',
+    };
+
+    // Reverse mapping for filters
+    const filterMapping = {
+        'all': 'all',
+        'pending': 'PENDING',
+        'processing': 'PROCESSING',
+        'delivered': 'delivered',
+    };
 
     useEffect(() => {
         const fetchOrders = async () => {
@@ -47,10 +60,14 @@ const OrderTrackingPage = () => {
                 const mappedOrders = data.results.map(order => ({
                     id: order.order_number,
                     productName: order.items.map(item => item.product_name).join(", "),
-                    arrivalDate: new Date(order.created_at).toLocaleDateString(), // you can change this format
-                    route: `${order.shipping_address.city} → ${order.shipping_address.zipcode}`,
-                    status: order.order_status.charAt(0).toUpperCase() + order.order_status.slice(1).toLowerCase(),
+                    arrivalDate: new Date(order.created_at).toLocaleDateString(),
+                    route: order.shipping_address 
+                        ? `${order.shipping_address.city} → ${order.shipping_address.zipcode}`
+                        : 'N/A',
+                    status: statusMapping[order.order_status] || order.order_status,
+                    originalStatus: order.order_status,
                     statusColor: getStatusColor(order.order_status),
+                    orderData: order // Keep original data for reference
                 }));
 
                 setOrders(mappedOrders);
@@ -64,12 +81,11 @@ const OrderTrackingPage = () => {
         fetchOrders();
     }, []);
 
-
     const getStatusColor = (status) => {
-        switch (status.toLowerCase()) {
+        const statusLower = status.toLowerCase();
+        switch (statusLower) {
             case "delivered": return "bg-green-500";
             case "pending": return "bg-yellow-500";
-            case "returned": return "bg-red-500";
             case "processing": return "bg-blue-500";
             default: return "bg-gray-500";
         }
@@ -77,13 +93,19 @@ const OrderTrackingPage = () => {
 
     // Filter orders based on active filter and search query
     const filteredOrders = orders.filter((order) => {
-        const matchesFilter =
-            activeFilter === "all" ||
-            order.status.toLowerCase().includes(activeFilter.toLowerCase());
-        const matchesSearch =
-            order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.productName.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesFilter && matchesSearch;
+        const matchesFilter = activeFilter === "all" || 
+                            order.originalStatus.toLowerCase() === filterMapping[activeFilter]?.toLowerCase();
+        
+        const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            order.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            order.status.toLowerCase().includes(searchQuery.toLowerCase());
+
+        // Date filtering
+        const orderDate = new Date(order.orderData.created_at);
+        const matchesDate = !startDate || !endDate || 
+                           (orderDate >= startDate && orderDate <= endDate);
+
+        return matchesFilter && matchesSearch && matchesDate;
     });
 
     // Pagination logic
@@ -97,10 +119,22 @@ const OrderTrackingPage = () => {
         const [start, end] = dates;
         setStartDate(start);
         setEndDate(end);
+        setCurrentPage(1); // Reset to first page when date filter changes
     };
 
+    const clearDateFilter = () => {
+        setStartDate(null);
+        setEndDate(null);
+        setShowDatePicker(false);
+    };
+
+    // Reset to first page when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeFilter, searchQuery, startDate, endDate]);
+
     if (loading) {
-        return <Loader />
+        return <Loader />;
     }
 
     return (
@@ -125,17 +159,6 @@ const OrderTrackingPage = () => {
                 >
                     Order History
                 </motion.h3>
-                {/* <motion.a
-                    href="#"
-                    className="flex items-center text-primary hover:text-primary-dark transition text-sm"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: 0.3 }}
-                    whileHover={{ scale: 1.05, x: -3 }}
-                >
-                    <FiHelpCircle className="mr-2" size={16} />
-                    Help and Support
-                </motion.a> */}
             </motion.div>
 
             {/* Filters and Search */}
@@ -156,15 +179,15 @@ const OrderTrackingPage = () => {
                         { key: "delivered", label: "Delivered", bgClass: "bg-green-600" },
                         { key: "pending", label: "Pending", bgClass: "bg-yellow-600" },
                         { key: "processing", label: "Processing", bgClass: "bg-blue-600" },
-                        { key: "returned", label: "Returned", bgClass: "bg-red-600" }
                     ].map((filter, index) => (
                         <motion.button
                             key={filter.key}
                             onClick={() => setActiveFilter(filter.key)}
-                            className={`px-4 py-2 rounded-lg text-sm transition-all duration-200 ${activeFilter === filter.key
-                                ? `${filter.bgClass} text-white`
-                                : "bg-gray-800 hover:bg-gray-700"
-                                }`}
+                            className={`px-4 py-2 rounded-lg text-sm transition-all duration-200 ${
+                                activeFilter === filter.key
+                                    ? `${filter.bgClass} text-white`
+                                    : "bg-gray-800 hover:bg-gray-700"
+                            }`}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.3, delay: 0.4 + (index * 0.1) }}
@@ -200,7 +223,7 @@ const OrderTrackingPage = () => {
                         />
                     </div>
 
-                    {/* <div className="relative">
+                    <div className="relative">
                         <motion.button
                             onClick={() => setShowDatePicker(!showDatePicker)}
                             className="flex items-center px-4 py-2 text-sm bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition"
@@ -231,7 +254,15 @@ const OrderTrackingPage = () => {
                                         inline
                                         className="border-0"
                                     />
-                                    <div className="flex justify-end mt-2">
+                                    <div className="flex justify-between mt-2 gap-2">
+                                        <motion.button
+                                            onClick={clearDateFilter}
+                                            className="px-3 py-1 text-sm bg-gray-600 rounded hover:bg-gray-500 transition"
+                                            whileHover={{ scale: 1.05 }}
+                                            whileTap={{ scale: 0.95 }}
+                                        >
+                                            Clear
+                                        </motion.button>
                                         <motion.button
                                             onClick={() => setShowDatePicker(false)}
                                             className="px-3 py-1 text-sm bg-primary rounded hover:bg-primary-dark transition"
@@ -244,9 +275,29 @@ const OrderTrackingPage = () => {
                                 </motion.div>
                             )}
                         </AnimatePresence>
-                    </div> */}
+                    </div>
                 </motion.div>
             </motion.div>
+
+            {/* Date Filter Display */}
+            {(startDate || endDate) && (
+                <motion.div
+                    className="mb-4 flex items-center gap-2"
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                >
+                    <span className="text-sm text-gray-400">Date filter:</span>
+                    <span className="text-sm bg-gray-700 px-3 py-1 rounded">
+                        {startDate?.toLocaleDateString()} - {endDate?.toLocaleDateString()}
+                    </span>
+                    <button
+                        onClick={clearDateFilter}
+                        className="text-xs text-red-400 hover:text-red-300"
+                    >
+                        Clear
+                    </button>
+                </motion.div>
+            )}
 
             {/* Orders Table */}
             <motion.div
@@ -263,7 +314,7 @@ const OrderTrackingPage = () => {
                         transition={{ duration: 0.5, delay: 0.5 }}
                     >
                         <tr>
-                            {["Order ID", "Product Name", "Arrival Date", "Route", "Status"].map((header, index) => (
+                            {["Order ID", "Product Name", "Order Date", "Route", "Status"].map((header, index) => (
                                 <motion.th
                                     key={header}
                                     scope="col"
@@ -287,6 +338,7 @@ const OrderTrackingPage = () => {
                                         initial={{ opacity: 0, x: -20 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0, x: 20 }}
+                                        transition={{ duration: 0.3, delay: index * 0.05 }}
                                         whileHover={{
                                             backgroundColor: "rgba(55, 65, 81, 0.8)",
                                             scale: 1.01
@@ -344,9 +396,13 @@ const OrderTrackingPage = () => {
                                 >
                                     <td
                                         colSpan="5"
-                                        className="px-6 py-4 text-center text-sm text-gray-400"
+                                        className="px-6 py-8 text-center text-sm text-gray-400"
                                     >
-                                        No orders found matching your criteria
+                                        <div className="flex flex-col items-center justify-center">
+                                            <FiSearch size={48} className="text-gray-600 mb-2" />
+                                            <p>No orders found matching your criteria</p>
+                                            <p className="text-xs mt-1">Try adjusting your filters or search terms</p>
+                                        </div>
                                     </td>
                                 </motion.tr>
                             )}
@@ -356,98 +412,103 @@ const OrderTrackingPage = () => {
             </motion.div>
 
             {/* Pagination */}
-            <motion.div
-                className="flex flex-col md:flex-row justify-between items-center mt-4"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.6 }}
-            >
+            {filteredOrders.length > 0 && (
                 <motion.div
-                    className="mb-4 md:mb-0"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.7 }}
+                    className="flex flex-col md:flex-row justify-between items-center mt-4"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.6 }}
                 >
-                    <p className="text-xs text-gray-400">
-                        Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
-                        {Math.min(currentPage * itemsPerPage, filteredOrders.length)} of{" "}
-                        {filteredOrders.length} entries
-                    </p>
-                </motion.div>
-
-                <motion.div
-                    className="flex items-center gap-2"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.8 }}
-                >
-                    <motion.button
-                        onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                        disabled={currentPage === 1}
-                        className={`p-2 rounded-lg transition-all duration-200 ${currentPage === 1
-                            ? "bg-gray-800 text-gray-600 cursor-not-allowed"
-                            : "bg-gray-800 hover:bg-gray-700"
-                            }`}
-                        whileHover={currentPage !== 1 ? { scale: 1.1 } : {}}
-                        whileTap={currentPage !== 1 ? { scale: 0.9 } : {}}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.85 }}
+                    <motion.div
+                        className="mb-4 md:mb-0"
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, delay: 0.7 }}
                     >
-                        <FiChevronLeft size={16} />
-                    </motion.button>
+                        <p className="text-xs text-gray-400">
+                            Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+                            {Math.min(currentPage * itemsPerPage, filteredOrders.length)} of{" "}
+                            {filteredOrders.length} entries
+                        </p>
+                    </motion.div>
 
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                        let pageNum;
-                        if (totalPages <= 5) {
-                            pageNum = i + 1;
-                        } else if (currentPage <= 3) {
-                            pageNum = i + 1;
-                        } else if (currentPage >= totalPages - 2) {
-                            pageNum = totalPages - 4 + i;
-                        } else {
-                            pageNum = currentPage - 2 + i;
-                        }
-
-                        return (
-                            <motion.button
-                                key={i}
-                                onClick={() => setCurrentPage(pageNum)}
-                                className={`w-10 h-10 rounded-lg text-sm transition-all duration-200 ${currentPage === pageNum
-                                    ? "bg-primary text-white"
+                    <motion.div
+                        className="flex items-center gap-2"
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, delay: 0.8 }}
+                    >
+                        <motion.button
+                            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                            className={`p-2 rounded-lg transition-all duration-200 ${
+                                currentPage === 1
+                                    ? "bg-gray-800 text-gray-600 cursor-not-allowed"
                                     : "bg-gray-800 hover:bg-gray-700"
-                                    }`}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.9 + (i * 0.05) }}
-                                whileHover={{ scale: 1.1, y: -2 }}
-                                whileTap={{ scale: 0.9 }}
-                                layout
-                            >
-                                {pageNum}
-                            </motion.button>
-                        );
-                    })}
-
-                    <motion.button
-                        onClick={() =>
-                            setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                        }
-                        disabled={currentPage === totalPages}
-                        className={`p-2 rounded-lg transition-all duration-200 ${currentPage === totalPages
-                            ? "bg-gray-800 text-gray-600 cursor-not-allowed"
-                            : "bg-gray-800 hover:bg-gray-700"
                             }`}
-                        whileHover={currentPage !== totalPages ? { scale: 1.1 } : {}}
-                        whileTap={currentPage !== totalPages ? { scale: 0.9 } : {}}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 1.1 }}
-                    >
-                        <FiChevronRight size={16} />
-                    </motion.button>
+                            whileHover={currentPage !== 1 ? { scale: 1.1 } : {}}
+                            whileTap={currentPage !== 1 ? { scale: 0.9 } : {}}
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: 0.85 }}
+                        >
+                            <FiChevronLeft size={16} />
+                        </motion.button>
+
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                            let pageNum;
+                            if (totalPages <= 5) {
+                                pageNum = i + 1;
+                            } else if (currentPage <= 3) {
+                                pageNum = i + 1;
+                            } else if (currentPage >= totalPages - 2) {
+                                pageNum = totalPages - 4 + i;
+                            } else {
+                                pageNum = currentPage - 2 + i;
+                            }
+
+                            return (
+                                <motion.button
+                                    key={i}
+                                    onClick={() => setCurrentPage(pageNum)}
+                                    className={`w-10 h-10 rounded-lg text-sm transition-all duration-200 ${
+                                        currentPage === pageNum
+                                            ? "bg-primary text-white"
+                                            : "bg-gray-800 hover:bg-gray-700"
+                                    }`}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.9 + (i * 0.05) }}
+                                    whileHover={{ scale: 1.1, y: -2 }}
+                                    whileTap={{ scale: 0.9 }}
+                                    layout
+                                >
+                                    {pageNum}
+                                </motion.button>
+                            );
+                        })}
+
+                        <motion.button
+                            onClick={() =>
+                                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                            }
+                            disabled={currentPage === totalPages}
+                            className={`p-2 rounded-lg transition-all duration-200 ${
+                                currentPage === totalPages
+                                    ? "bg-gray-800 text-gray-600 cursor-not-allowed"
+                                    : "bg-gray-800 hover:bg-gray-700"
+                            }`}
+                            whileHover={currentPage !== totalPages ? { scale: 1.1 } : {}}
+                            whileTap={currentPage !== totalPages ? { scale: 0.9 } : {}}
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: 1.1 }}
+                        >
+                            <FiChevronRight size={16} />
+                        </motion.button>
+                    </motion.div>
                 </motion.div>
-            </motion.div>
+            )}
         </motion.div>
     );
 };

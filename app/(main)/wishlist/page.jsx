@@ -22,23 +22,23 @@ export default function WishlistPage() {
                     "Authorization": `Bearer ${getTokens().access_token}`
                 }
             });
-            
+
             if (!response.ok) {
                 throw new Error("Can't get wishlist");
             }
-            
+
             const data = await response.json();
-            
+
             // Transform the API data to match ProductCard component expectations
             const transformedProducts = data.results.map((product, index) => ({
-                id: product.id,
+                id: product.product,
                 name: product.product_details.title,
                 image: product.product_details.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.product_details.title)}`,
                 rating: product.average_rating || 4.5,
                 totalRatings: Math.floor(Math.random() * 100) + 50,
                 description: product.product_details.description,
-                price: product.product_details.limited_deal_start ? 
-                    parseFloat(product.product_details.limited_deal_price) : 
+                price: product.product_details.limited_deal_start ?
+                    parseFloat(product.product_details.limited_deal_price) :
                     product.product_details.discounted_price,
                 discount: product.product_details.discount,
                 originalPrice: parseFloat(product.product_details.price),
@@ -78,7 +78,7 @@ export default function WishlistPage() {
     const getPageNumbers = () => {
         const pages = [];
         const maxVisiblePages = 5;
-        
+
         if (totalPages <= maxVisiblePages) {
             // Show all pages if total pages is less than max visible
             for (let i = 1; i <= totalPages; i++) {
@@ -87,11 +87,11 @@ export default function WishlistPage() {
         } else {
             // Always show first page
             pages.push(1);
-            
+
             // Calculate start and end of page range
             let startPage = Math.max(2, currentPage - 1);
             let endPage = Math.min(totalPages - 1, currentPage + 1);
-            
+
             // Adjust if we're at the beginning
             if (currentPage <= 3) {
                 endPage = 4;
@@ -100,28 +100,28 @@ export default function WishlistPage() {
             else if (currentPage >= totalPages - 2) {
                 startPage = totalPages - 3;
             }
-            
+
             // Add ellipsis after first page if needed
             if (startPage > 2) {
                 pages.push('...');
             }
-            
+
             // Add middle pages
             for (let i = startPage; i <= endPage; i++) {
                 pages.push(i);
             }
-            
+
             // Add ellipsis before last page if needed
             if (endPage < totalPages - 1) {
                 pages.push('...');
             }
-            
+
             // Always show last page
             if (totalPages > 1) {
                 pages.push(totalPages);
             }
         }
-        
+
         return pages;
     };
 
@@ -148,30 +148,30 @@ export default function WishlistPage() {
     return (
         <div className='pb-10 px-4'>
             <h3 className='mb-5'>My Wishlist</h3>
-            
+
             {products.length === 0 ? (
                 <div className="text-center py-20">
                     <p className="text-gray-500 text-lg">Your wishlist is empty</p>
                 </div>
             ) : (
                 <>
-                     <div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
-  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
->
+                    <div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+                        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
+                    >
                         {products.map((product, index) => (
-                            <ProductCard 
-                                key={product.id} 
-                                imageId={(index % 15) + 1} 
-                                product={product} 
+                            <ProductCard
+                                key={product.id}
+                                imageId={(index % 15) + 1}
+                                product={product}
                             />
                         ))}
                     </div>
-                    
+
                     {/* Pagination */}
                     {totalPages > 1 && (
                         <div className="flex justify-end items-center gap-2 mt-8 mb-10">
                             {/* Previous button */}
-                            <button 
+                            <button
                                 className={`p-2 border rounded ${currentPage === 1 ? 'border-gray-300 text-gray-300 cursor-not-allowed' : 'border-ash text-ash hover:bg-gray-50'}`}
                                 onClick={() => handlePageChange(currentPage - 1)}
                                 disabled={currentPage === 1}
@@ -188,11 +188,10 @@ export default function WishlistPage() {
                                 ) : (
                                     <button
                                         key={page}
-                                        className={`w-10 h-10 flex items-center justify-center border rounded ${
-                                            currentPage === page 
-                                                ? 'bg-green/20 border-green text-green' 
+                                        className={`w-10 h-10 flex items-center justify-center border rounded ${currentPage === page
+                                                ? 'bg-green/20 border-green text-green'
                                                 : 'border-ash text-ash hover:bg-gray-50'
-                                        }`}
+                                            }`}
                                         onClick={() => handlePageChange(page)}
                                     >
                                         {page}
@@ -201,7 +200,7 @@ export default function WishlistPage() {
                             ))}
 
                             {/* Next button */}
-                            <button 
+                            <button
                                 className={`p-2 border rounded ${currentPage === totalPages ? 'border-gray-300 text-gray-300 cursor-not-allowed' : 'border-ash text-ash hover:bg-gray-50'}`}
                                 onClick={() => handlePageChange(currentPage + 1)}
                                 disabled={currentPage === totalPages}

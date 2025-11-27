@@ -25,6 +25,8 @@
   --green-color: #4ADE80;
 }
 
+
+
 @theme inline {
   /* button */
   --bg-primary: var(--btn-bg);

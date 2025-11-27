@@ -371,18 +371,12 @@ export default function Dashboard() {
 
   // Format chart data
   const revenueLabels = data?.revenue_trend?.map((item) =>
-    new Date(item.period).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })
+    item.period
   );
   const revenueData = data?.revenue_trend?.map((item) => item.total_revenue);
 
   const visitorLabels = data?.visitors_trend?.map((item) =>
-    new Date(item.period).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })
+    item.period
   );
   const visitorData = data?.visitors_trend?.map((item) => item.visitors);
 
@@ -490,7 +484,7 @@ export default function Dashboard() {
                   <p className="text-sm">#{order.order_number}</p>
                   <p className="text-xs text-gray-400">{order.user__email}</p>
                 </div>
-                <p className="text-sm font-semibold">${order.total_amount}</p>
+                <p className="text-sm font-semibold">${order.final_amount}</p>
               </div>
             ))}
           </div>

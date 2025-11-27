@@ -26,7 +26,7 @@ export const metadata = {
     images: ["/twitter-wishlist.jpg"],
   },
   robots: {
-    index: false,
+    index: true,
     follow: true,
   },
   metadataBase: new URL('https://gamerbytes.us'),

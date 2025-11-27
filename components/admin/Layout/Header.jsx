@@ -3,7 +3,7 @@
 import { getTokens } from "@/utils/cookies";
 import { BASE_API_URL } from "@/utils/static";
 import { Bell, MessageSquare, X } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 export default function Header() {
   const [messageModalOpen, setMessageModalOpen] = useState(false);
@@ -14,9 +14,38 @@ export default function Header() {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
-  // Replace with your actual API base URL and token
+  // Refs for scroll management
+  const messagesContainerRef = useRef(null);
+  const shouldScrollRef = useRef(true);
+  const isInitialLoadRef = useRef(true);
+
   const AUTH_TOKEN = getTokens().access_token;
   const API_BASE_URL = BASE_API_URL;
+
+  // Detect if user is manually scrolling
+  const handleScroll = () => {
+    if (messagesContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+      const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 10;
+      shouldScrollRef.current = isAtBottom;
+    }
+  };
+
+  // Improved scroll to bottom function
+  const scrollToBottom = () => {
+    if (messagesContainerRef.current && shouldScrollRef.current) {
+      requestAnimationFrame(() => {
+        if (messagesContainerRef.current) {
+          messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+        }
+      });
+    }
+  };
+
+  // Scroll when messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   const formatTime = (timestamp) => {
     const date = new Date(timestamp);
@@ -25,7 +54,11 @@ export default function Header() {
 
   // Fetch users/conversations list
   const fetchConversations = async () => {
-    setLoading(true);
+    // Only show loading on initial fetch
+    if (admins.length === 0) {
+      setLoading(true);
+    }
+    
     try {
       const response = await fetch(
         `${API_BASE_URL}api/admin/users-conversations-list/`,
@@ -42,13 +75,12 @@ export default function Header() {
 
       const data = await response.json();
 
-      // Transform API data to match component structure
       const transformedAdmins = data.map((user) => ({
         id: user.id,
         name: user.name,
         email: user.email,
         avatar:
-          "https://static.vecteezy.com/system/resources/previews/000/439/863/original/vector-users-icon.jpg",
+          "https://static.vecteezy.com/system/resources/previews/000/439/863/original/vector/users-icon.jpg",
         role: "User",
         online: true,
         lastMessage: user.last_message,
@@ -58,12 +90,19 @@ export default function Header() {
     } catch (error) {
       console.error("Error fetching conversations:", error);
     } finally {
-      setLoading(false);
+      if (admins.length === 0) {
+        setLoading(false);
+      }
     }
   };
 
   // Fetch conversation messages for a specific user
-  const fetchConversationMessages = async (userId) => {
+  const fetchConversationMessages = async (userId, isBackgroundUpdate = false) => {
+    // Only show loading on initial load
+    if (!isBackgroundUpdate && isInitialLoadRef.current) {
+      setLoading(true);
+    }
+
     try {
       const response = await fetch(
         `${API_BASE_URL}api/admin/conversation/${userId}/`,
@@ -80,7 +119,6 @@ export default function Header() {
 
       const data = await response.json();
 
-      // Transform messages to match component structure
       const transformedMessages = data.map((msg) => ({
         id: msg.id,
         content: msg.content,
@@ -89,20 +127,41 @@ export default function Header() {
         isRead: msg.is_read,
       }));
 
-      // Only update if there are new messages (compare by length or check for new IDs)
+      // Check if there are actual changes before updating
       setMessages((prev) => {
-        // If lengths are different or if we detect new message IDs, update
-        if (
-          prev.length !== transformedMessages.length ||
-          JSON.stringify(prev.map((m) => m.id).sort()) !==
-            JSON.stringify(transformedMessages.map((m) => m.id).sort())
-        ) {
-          return transformedMessages;
+        const prevIds = prev.map((m) => m.id).sort().join(',');
+        const newIds = transformedMessages.map((m) => m.id).sort().join(',');
+        
+        // If IDs are the same, check content
+        if (prevIds === newIds) {
+          const prevContent = JSON.stringify(prev);
+          const newContent = JSON.stringify(transformedMessages);
+          
+          if (prevContent === newContent) {
+            return prev; // No changes, don't update
+          }
         }
-        return prev;
+        
+        // There are changes, update messages
+        // If new messages added, scroll to bottom
+        if (transformedMessages.length > prev.length) {
+          shouldScrollRef.current = true;
+        }
+        
+        return transformedMessages;
       });
+
+      // Mark initial load as complete
+      if (isInitialLoadRef.current) {
+        isInitialLoadRef.current = false;
+      }
     } catch (error) {
       console.error("Error fetching messages:", error);
+    } finally {
+      if (!isBackgroundUpdate && isInitialLoadRef.current) {
+        setLoading(false);
+        isInitialLoadRef.current = false;
+      }
     }
   };
 
@@ -111,6 +170,12 @@ export default function Header() {
     if (!activeAdmin || !replyContent.trim()) return;
 
     setSending(true);
+    const messageContent = replyContent;
+    setReplyContent("");
+    
+    // Enable auto-scroll for new message
+    shouldScrollRef.current = true;
+
     try {
       const response = await fetch(`${API_BASE_URL}api/admin/message/send/`, {
         method: "POST",
@@ -120,7 +185,7 @@ export default function Header() {
         },
         body: JSON.stringify({
           receiver: activeAdmin.id,
-          content: replyContent,
+          content: messageContent,
         }),
       });
 
@@ -128,24 +193,24 @@ export default function Header() {
 
       const newMessage = await response.json();
 
-      // Immediately add the new message to the current conversation
+      // Immediately add the new message
       setMessages((prev) => [
         ...prev,
         {
           id: newMessage.id || Date.now(),
-          content: replyContent,
+          content: messageContent,
           timestamp: new Date().toISOString(),
           sentByAdmin: true,
         },
       ]);
 
-      setReplyContent("");
-
-      // Also refresh the conversations list to update last message
+      // Refresh conversations list in background
       fetchConversations();
     } catch (error) {
       console.error("Error sending message:", error);
       alert("Failed to send message. Please try again.");
+      // Restore message content on error
+      setReplyContent(messageContent);
     } finally {
       setSending(false);
     }
@@ -161,33 +226,40 @@ export default function Header() {
   // Load messages when an admin is selected
   useEffect(() => {
     if (activeAdmin) {
+      isInitialLoadRef.current = true;
+      shouldScrollRef.current = true;
       fetchConversationMessages(activeAdmin.id);
     }
   }, [activeAdmin]);
 
-  // Add this useEffect hook after your existing useEffect hooks
+  // Polling for new messages
   useEffect(() => {
     let intervalId;
 
     if (messageModalOpen && activeAdmin) {
-      // Fetch messages immediately when an admin is selected
-      fetchConversationMessages(activeAdmin.id);
-
       // Set up interval to fetch messages every 2 seconds
       intervalId = setInterval(() => {
         if (activeAdmin) {
-          fetchConversationMessages(activeAdmin.id);
+          fetchConversations();
+          fetchConversationMessages(activeAdmin.id, true);
         }
       }, 2000);
     }
 
-    // Cleanup interval when component unmounts or activeAdmin changes
     return () => {
       if (intervalId) {
         clearInterval(intervalId);
       }
     };
-  }, [messageModalOpen, activeAdmin, AUTH_TOKEN]);
+  }, [messageModalOpen, activeAdmin]);
+
+  // Reset refs when modal closes
+  useEffect(() => {
+    if (!messageModalOpen) {
+      isInitialLoadRef.current = true;
+      shouldScrollRef.current = true;
+    }
+  }, [messageModalOpen]);
 
   return (
     <header className="">
@@ -229,7 +301,7 @@ export default function Header() {
                   activeAdmin ? "hidden md:block" : "block"
                 }`}
               >
-                {loading && !activeAdmin ? (
+                {loading && admins.length === 0 ? (
                   <div className="flex justify-center items-center h-full">
                     <p className="text-gray-400">Loading conversations...</p>
                   </div>
@@ -250,7 +322,7 @@ export default function Header() {
                             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-600 flex items-center justify-center text-white">
                               {admin.avatar ? (
                                 <img
-                                  src={admin.avatar}
+                                  src="https://th.bing.com/th/id/R.1de9dd2741c157b37cffba33021dde34?rik=uafAPoJoClrBhw&pid=ImgRaw&r=0"
                                   alt={admin.name}
                                   className="w-full h-full rounded-full"
                                 />
@@ -301,8 +373,13 @@ export default function Header() {
                       Back to list
                     </button>
 
-                    <div className="mb-4 h-[300px] sm:h-[400px] overflow-y-auto hide-scrollbar">
-                      {loading ? (
+                    {/* Messages Area with scroll detection */}
+                    <div 
+                      ref={messagesContainerRef}
+                      onScroll={handleScroll}
+                      className="mb-4 h-[300px] sm:h-[400px] overflow-y-auto hide-scrollbar"
+                    >
+                      {loading && isInitialLoadRef.current ? (
                         <div className="flex justify-center items-center h-full">
                           <p className="text-gray-400">Loading messages...</p>
                         </div>
@@ -315,7 +392,7 @@ export default function Header() {
                           <div
                             key={message.id}
                             className={`mb-4 ${
-                              message.sentByAdmin ? "" : "text-right"
+                              !message.sentByAdmin ? "" : "text-right"
                             }`}
                           >
                             <div
@@ -351,6 +428,14 @@ export default function Header() {
                         value={replyContent}
                         onChange={(e) => setReplyContent(e.target.value)}
                         disabled={sending}
+                        onKeyPress={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (!sending && replyContent.trim()) {
+                              handleSendReply();
+                            }
+                          }
+                        }}
                       />
                       <button
                         className="mt-3 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"

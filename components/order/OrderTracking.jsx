@@ -32,6 +32,8 @@ const OrderTrackingPage = () => {
     }
   }, [searchParams]);
 
+  
+
   // Remove the second useEffect that was causing the issue
 
   const handleTrackOrder = async (customTrackingId = "") => {
@@ -80,18 +82,18 @@ const OrderTrackingPage = () => {
   const transformOrderData = (data) => {
     const subtotal = data.total_amount
 
-    const deliveryFee = 80.0;
-    const tax = 50.0;
     const discount = data?.discount
-    const total = subtotal + deliveryFee + tax - discount;
+    const total = subtotal  - discount;
 
     return {
       id: `#${data.order}`,
       status: data.status,
+      note: data.note,
       expectedDelivery: calculateExpectedDelivery(data.created_at),
       items: data.order_items.map((item) => ({
         name: item.product.title,
         price: parseFloat(item.product.price.toString()),
+        discounted_price: parseFloat(item.product.discounted_price.toString()),
         quantity: 1, // You might want to add quantity to your API response
         seller: "Gamer Byte Inc", // This would come from your API
       })),
@@ -103,8 +105,6 @@ const OrderTrackingPage = () => {
       },
       summary: {
         subtotal,
-        deliveryFee,
-        tax,
         discount,
         total,
       },
@@ -128,17 +128,15 @@ const OrderTrackingPage = () => {
     const steps = [
       { id: 1, name: "Order Placed", completed: true },
       { id: 2, name: "Processing", completed: false },
-      { id: 3, name: "Shipped", completed: false },
-      { id: 4, name: "Out for delivery", completed: false },
-      { id: 5, name: "Delivered", completed: false },
+      { id: 3, name: "Out for delivery", completed: false },
+      { id: 4, name: "Delivered", completed: false },
     ];
 
     const statusIndex = [
-      "PENDING",
-      "PROCESSING",
-      "SHIPPED",
-      "OUT_FOR_DELIVERY",
-      "DELIVERED",
+      "pending",
+      "processing",
+      "out_for_delivery",
+      "delivered",
     ].indexOf(status);
 
     return steps.map((step, index) => ({
@@ -160,6 +158,8 @@ const OrderTrackingPage = () => {
         handleTrackOrder()
       }
     }, [trackingId])
+
+    
 
   return (
     <motion.div
@@ -407,9 +407,7 @@ const OrderTrackingPage = () => {
                               exit={{ opacity: 0, height: 0 }}
                               transition={{ duration: 0.3 }}
                             >
-                              Current status: {order.status}. Your order is on
-                              the way. Expected delivery{" "}
-                              {order.expectedDelivery}
+                               {order.note}
                             </motion.p>
                           )}
                         </AnimatePresence>
@@ -444,16 +442,7 @@ const OrderTrackingPage = () => {
                     title: order.deliveryDetails.location,
                     desc: order.deliveryDetails.landmark,
                   },
-                  {
-                    icon: FiPhone,
-                    title: "Note for Driver",
-                    desc: order.deliveryDetails.note,
-                  },
-                  {
-                    icon: FiMapPin,
-                    title: "GPS pinning",
-                    desc: order.deliveryDetails.gps,
-                  },
+                  
                 ].map((item, index) => (
                   <motion.div
                     key={index}
@@ -535,17 +524,15 @@ const OrderTrackingPage = () => {
                       backgroundColor: "rgba(55, 65, 81, 0.5)",
                     }}
                   >
-                    <div>
+                    <div className="w-full">
                       <div className="flex justify-between items-center w-full">
                         <p className="font-medium text-sm">{item.name}</p>
-                        <p className="font-medium text-sm">${item.price}</p>
+                        {/* <p className="font-medium text-sm">${item.discounted_price}</p> */}
                       </div>
                       <small className="text-xs text-gray-400">
                         by {item.seller}
                       </small>
-                      <small className="text-xs text-gray-400 mt-1">
-                        Qty: {item.quantity}
-                      </small>
+                   
                     </div>
                     {/* <motion.p
                       className="font-medium text-sm"
@@ -570,7 +557,7 @@ const OrderTrackingPage = () => {
               >
                 {[
                   {
-                    label: `Subtotal (${order.items.length} items)`,
+                    label: `Subtotal (${order.items.length} products)`,
                     value: order.summary.subtotal,
                     color: "text-gray-100",
                   },
@@ -613,7 +600,7 @@ const OrderTrackingPage = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <span>Total</span>
-                  <span>${parseFloat(order.summary.total.toFixed(2))}</span>
+                  <span>${parseFloat(order.summary.total)}</span>
                 </motion.div>
               </motion.div>
             </motion.div>

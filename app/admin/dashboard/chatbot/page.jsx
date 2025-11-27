@@ -130,7 +130,7 @@ export default function ChatbotTraining() {
       const formattedConversations = (data.all_training_data || []).map(
         (chat) => ({
           id: chat.id,
-          user: chat.query || "Data missing",
+          user: chat.question || "Data missing",
           bot: chat.ai_response || "Data missing",
           category: chat.category || "Data missing",
           context: chat.context || "Data missing",
@@ -184,7 +184,7 @@ export default function ChatbotTraining() {
     e.preventDefault();
 
     if (!category || !context || !question || !response) {
-      return;
+      return showMessage("error", "Please fill all inputs")
     }
 
     setSubmitting(true);
@@ -239,6 +239,8 @@ export default function ChatbotTraining() {
     }
   };
 
+
+
   const handleEdit = (conversation) => {
     setEditingId(conversation.id);
     setEditData({
@@ -251,26 +253,47 @@ export default function ChatbotTraining() {
   };
 
   const handleSaveEdit = async () => {
+    if (!editData.category || !editData.context || !editData.keywords || !editData.question || !editData.response) {
+      return showMessage("Please fill all the inputs")
+    }
+
+    setSubmitting(true);
+
     try {
-      // Simulate API call to update
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
 
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.id === editingId
-            ? {
-                ...conv,
-                category: editData.category,
-                context: editData.context,
-                user: editData.question,
-                bot: editData.response,
-                keywords: editData.keywords,
-              }
-            : conv
-        )
-      );
+      // Convert keywords string to array
+      const keywordsArray = keywords
+        .split(",")
+        .map((k) => k.trim())
+        .filter((k) => k.length > 0);
 
-      setEditingId(null);
+      const requestBody = {
+        category: editData.category,
+        context: editData.context,
+        question: editData.question,
+        ai_response: editData.response,
+        keywords: editData.keywords,
+      };
+
+      const apiResponse = await fetch(`${BASE_API_URL}api/train_data/${editingId}/`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!apiResponse.ok) {
+        throw new Error(`Failed to add training data: ${apiResponse.status}`);
+      }
+
+      const data = await apiResponse.json();
+
+         setEditingId(null);
       setEditData({
         category: "",
         context: "",
@@ -278,10 +301,47 @@ export default function ChatbotTraining() {
         response: "",
         keywords: "",
       });
+
+      // Refetch history to show updated data
+      await fetchHistoryData(currentPage, searchQuery);
     } catch (error) {
-      console.error("Error updating conversation:", error);
+      console.error("Error adding training data:", error);
+    } finally {
+      setSubmitting(false);
     }
+    // try {
+    //   // Simulate API call to update
+    //   await new Promise((resolve) => setTimeout(resolve, 500));
+
+    //   setConversations((prev) =>
+    //     prev.map((conv) =>
+    //       conv.id === editingId
+    //         ? {
+    //             ...conv,
+    //             category: editData.category,
+    //             context: editData.context,
+    //             user: editData.question,
+    //             bot: editData.response,
+    //             keywords: editData.keywords,
+    //           }
+    //         : conv
+    //     )
+    //   );
+
+    //   setEditingId(null);
+    //   setEditData({
+    //     category: "",
+    //     context: "",
+    //     question: "",
+    //     response: "",
+    //     keywords: "",
+    //   });
+    // } catch (error) {
+    //   console.error("Error updating conversation:", error);
+    // }
   };
+
+  
 
   const handleDelete = async (id) => {
     try {

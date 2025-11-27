@@ -17,93 +17,142 @@ export default function Featured() {
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
   const loadMoreRef = React.useRef(null);
   const token = getTokens().access_token;
 
   useEffect(() => {
-  const fetchLimitedDeals = async () => {
-    try {
-      // Use different loading state for initial load vs pagination
-      if (currentPage === 1) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
+    const fetchLimitedDeals = async () => {
+      try {
+        // Use different loading state for initial load vs pagination
+        if (currentPage === 1) {
+          setLoading(true);
+        } else {
+          setLoadingMore(true);
+        }
+        
+        const response = await fetch(BASE_API_URL + `api/top/products/?page=${currentPage}`, {
+          headers: token ? {
+            "Authorization": `Bearer ${token}`
+          } : {}
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        // Check if there are no more products or if we've reached the last page
+        if (!data || !data.results || data.results.length === 0) {
+          setHasMore(false);
+          // If it's the first page and no products, clear any existing products
+          if (currentPage === 1) {
+            setProducts([]);
+          }
+          return;
+        }
+
+        // Calculate total pages based on count and page size
+        // Assuming default page size is 10, adjust if your API uses different page size
+        const pageSize = 10; // Adjust this based on your API's page size
+        const calculatedTotalPages = Math.ceil(data.count / pageSize);
+        setTotalPages(calculatedTotalPages);
+
+        // Check if current page is the last page
+        if (currentPage >= calculatedTotalPages) {
+          setHasMore(false);
+        }
+
+        const transformedProducts = data.results.map((product, index) => ({
+          id: product.id,
+          name: product.title,
+          image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
+          rating: 4.5,
+          totalRatings: Math.floor(Math.random() * 100) + 50,
+          description: product.description,
+          price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
+          discount: product.discount,
+          originalPrice: parseFloat(product.price),
+          availableStock: product.available_stock,
+          productCode: product.product_code,
+          category: product.category_detail,
+          colors: product.colors,
+          dealStart: product.limited_deal_start,
+          dealEnd: product.limited_deal_end,
+          in_wishlist: product.in_wishlist
+        }));
+
+        // For first page, replace products; for subsequent pages, append products
+        if (currentPage === 1) {
+          setProducts(transformedProducts);
+        } else {
+          // Prevent duplicates by checking if product ID already exists
+          setProducts(prev => {
+            const existingIds = new Set(prev.map(p => p.id));
+            const newProducts = transformedProducts.filter(product => !existingIds.has(product.id));
+            return [...prev, ...newProducts];
+          });
+        }
+
+      } catch (err) {
+        console.error('Error fetching limited deals:', err);
+        setError('Failed to load featured products');
+        // If it's the first page and there's an error, ensure loading state is reset
+        if (currentPage === 1) {
+          setProducts([]);
+        }
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
       }
-      
-      const response = await fetch(BASE_API_URL + `api/top/products/?page=${currentPage}`, {
-        headers: token ? {
-          "Authorization": `Bearer ${token}`
-        } : {}
-      });
+    };
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      // Check if there are no more products
-      if (!data || data.results.length === 0) {
-        setHasMore(false);
-        return;
-      }
-
-      const transformedProducts = data.results.map((product, index) => ({
-        id: product.id,
-        name: product.title,
-        image: product.image || `https://picsum.photos/300/200?text=${encodeURIComponent(product.title)}`,
-        rating: 4.5,
-        totalRatings: Math.floor(Math.random() * 100) + 50,
-        description: product.description,
-        price: product.limited_deal_start ? parseFloat(product.limited_deal_price) : product.discounted_price,
-        discount: product.discount,
-        originalPrice: parseFloat(product.price),
-        availableStock: product.available_stock,
-        productCode: product.product_code,
-        category: product.category_detail,
-        colors: product.colors,
-        dealStart: product.limited_deal_start,
-        dealEnd: product.limited_deal_end,
-        in_wishlist: product.in_wishlist
-      }));
-
-      // Prevent duplicates by checking if product ID already exists
-      setProducts(prev => {
-        const existingIds = new Set(prev.map(p => p.id));
-        const newProducts = transformedProducts.filter(product => !existingIds.has(product.id));
-        return [...prev, ...newProducts];
-      });
-
-      // If we got fewer products than expected or empty array, no more pages
-      if (data.length === 0) {
-        setHasMore(false);
-      }
-
-    } catch (err) {
-      console.error('Error fetching limited deals:', err);
-      setError('Failed to load featured products');
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  };
-
-  fetchLimitedDeals();
-}, [currentPage]);
+    fetchLimitedDeals();
+  }, [currentPage]);
 
   const handleLoadMore = () => {
-    if (!loadingMore && hasMore) {
+    if (!loadingMore && hasMore && currentPage < totalPages) {
       setCurrentPage(prev => prev + 1);
     }
   };
 
-  if (error) {
+  // Reset pagination when component mounts or when filters change
+  const resetPagination = () => {
+    setCurrentPage(1);
+    setHasMore(true);
+    setProducts([]);
+  };
+
+  // Optional: Add infinite scroll with intersection observer
+  useEffect(() => {
+    if (!loadMoreRef.current || !hasMore || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          handleLoadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(loadMoreRef.current);
+
+    return () => {
+      if (loadMoreRef.current) {
+        observer.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [hasMore, loadingMore]);
+
+  if (error && products.length === 0) {
     return (
       <div className="max-w-[1920px] mx-auto py-8 px-4">
         <div className="text-center">
           <p className="text-red-600 text-lg">{error}</p>
           <button
-            onClick={() => window.location.reload()}
+            onClick={resetPagination}
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
             Retry
@@ -131,6 +180,7 @@ export default function Featured() {
       >
         <div className="flex items-center gap-4">
           <h3 className="text-2xl font-bold">Featured Products</h3>
+         
         </div>
       </motion.div>
 
@@ -142,13 +192,22 @@ export default function Featured() {
       )}
 
       {/* Products grid */}
-      <div className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
-  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
->
+      <div 
+        className="grid grid-cols-1 justify-start sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8"
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}
+      >
         {products.length === 0 && !loading && (
-          <p className="text-center col-span-full text-gray-500">
-            No featured products available at the moment.
-          </p>
+          <div className="text-center col-span-full py-12">
+            <p className="text-gray-500 text-lg mb-4">
+              No featured products available at the moment.
+            </p>
+            <button
+              onClick={resetPagination}
+              className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              Refresh
+            </button>
+          </div>
         )}
         {products.map((product, index) => (
           <motion.div
@@ -163,20 +222,10 @@ export default function Featured() {
         ))}
       </div>
 
-      {/* Load More Button */}
-      
-
-      {/* Loading more indicator */}
-      {loadingMore && (
-        <div className='mt-5'>
-         <ProductGridSkeleton count={10}/>
-        </div>
-      ) || (
-        <>
-          {products.length > 0 && hasMore && (
+      {/* Load More Button - Only show if there are products and more to load */}
+      {products.length > 0 && hasMore && (
         <motion.div
           className="text-center"
-          ref={loadMoreRef}
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
@@ -185,28 +234,30 @@ export default function Featured() {
           <button 
             onClick={handleLoadMore} 
             disabled={loadingMore}
-            className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed min-w-[120px]"
           >
-            {loadingMore ? 'Loading...' : 'Load More'}
+            {loadingMore ? (
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Loading...
+              </div>
+            ) : (
+              'Load More'
+            )}
           </button>
         </motion.div>
       )}
-        </>
+
+      {/* Loading more indicator with skeleton */}
+      {loadingMore && (
+        <div className='mt-5'>
+          <ProductGridSkeleton count={4} />
+        </div>
       )}
 
-      
 
-      {/* No more products message */}
-      {!hasMore && products.length > 0 && (
-        <motion.div
-          className="text-center mt-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <p className="text-gray-500">No more products to load</p>
-        </motion.div>
-      )}
+      {/* Invisible element for intersection observer */}
+      {hasMore && <div ref={loadMoreRef} className="h-10" />}
     </motion.div>
   );
 }

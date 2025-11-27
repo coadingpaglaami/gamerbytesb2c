@@ -18,6 +18,7 @@ import { BASE_API_URL } from "@/utils/static";
 import { getTokens } from "@/utils/cookies";
 import Loader from "@/components/Loader";
 import Link from "next/link";
+import ProductSchema from "@/components/schema/ProductSchema";
 
 const ProductDetailsSkeleton = () => {
   return (
@@ -245,13 +246,12 @@ export default function page({ params }) {
   //   setSelectedImage(product.images[0]);
   // }, [product]);
 
+  // useEffect(() => {
+  //   setSelectedImage(product.images[0]);
+  // }, [product]);
+
   useEffect(() => {
-    if (product.images && product.images.length > 0) {
-      setSelectedImage(product.images[0]);
-    } else {
-      // fallback to a placeholder or default image
-      setSelectedImage("/no image.webp");
-    }
+    setSelectedImage(product?.images && product?.images[0]);
   }, [product]);
 
   const handleSubmitReview = async () => {
@@ -390,13 +390,14 @@ export default function page({ params }) {
         },
         body: JSON.stringify({
           product_id: product.id.toString(),
-          quantity: 1,
+          quantity: quantity,
         }),
       });
 
       if (response.ok) {
         // Show success feedback (you could add a toast notification here)
         console.log("Product added to cart successfully");
+        getCartItems();
         getCartItems();
         showMessage("success", "Product added to cart successfully");
       } else {
@@ -438,92 +439,14 @@ export default function page({ params }) {
     </svg>
   );
 
-  // async function addToCart() {
-  //     setAddingToCart(true);
-  //     try {
-  //         // Get access token (you'll need to implement getTokens() function)
-  //         const tokens = getTokens(); // This should be implemented in your auth context
-  //         const accessToken = tokens?.access_token;
-
-  //         if (!accessToken) {
-  //             // Redirect to login if not authenticated
-  //             window.location.href = "/login";
-  //             return;
-  //         }
-
-  //         const response = await fetch(BASE_API_URL + 'api/cart/', {
-  //             method: 'POST',
-  //             headers: {
-  //                 'Content-Type': 'application/json',
-  //                 'Authorization': `Bearer ${accessToken}`
-  //             },
-  //             body: JSON.stringify({
-  //                 product_id: product.id.toString(),
-  //                 quantity: quantity
-  //             })
-  //         });
-
-  //         if (response.ok) {
-  //             // Show success feedback (you could add a toast notification here)
-  //             console.log('Product added to cart successfully');
-  //             showMessage("success", 'Product added to cart successfully')
-
-  //         } else {
-  //             const error = await response.json()
-  //             console.log(error.detail)
-  //             throw new Error(error.detail || 'Failed to add product to cart');
-  //         }
-  //     } catch (error) {
-  //         showMessage("error", error.message || 'Failed to add product to cart. Please try again.')
-  //     }finally{
-  //         setAddingToCart(false)
-  //     }
-  // }
-
-  async function buyNow() {
-    try {
-      // First add to cart
-      const tokens = getTokens();
-      const accessToken = tokens?.access_token;
-
-      if (!accessToken) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const response = await fetch(BASE_API_URL + "api/cart/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          product_id: product.id.toString(),
-          quantity: 1,
-        }),
-      });
-
-      if (response.ok) {
-        // Then redirect to cart page
-        window.location.href = "/cart";
-      } else {
-        throw new Error("Failed to add product to cart");
-      }
-    } catch (error) {
-      console.error("Error in buy now:", error);
-      alert("Failed to process your request. Please try again.");
-    }
-  }
+  
 
   if (loading) {
     return <ProductDetailsSkeleton />;
   }
   return (
     <div className="min-h-screen">
-      <Head>
-        <title>{product.title} | Your Store</title>
-        <meta name="description" content={product.description} />
-      </Head>
+      <ProductSchema product={product} reviews={reviews} currentUrl={typeof window !== undefined ? window.location.url : ""}/>
 
       <main className="px-4">
         <motion.div
@@ -605,11 +528,11 @@ export default function page({ params }) {
               {thumbnailImages?.map((img, index) => (
                 <motion.div
                   key={index}
-                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${
-                    selectedImage === img
-                      ? "border-blue-500"
-                      : "border-gray-200 hover:border-gray-400"
-                  }`}
+
+                  className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 ${selectedImage === img
+                    ? "border-blue-500"
+                    : "border-gray-200 hover:border-gray-400"
+                    }`}
                   onClick={() => setSelectedImage(img)}
                   whileHover={{ scale: 1.1, y: -2 }}
                   whileTap={{ scale: 0.95 }}
@@ -639,7 +562,7 @@ export default function page({ params }) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
           >
-            <div className="py-6 rounded-lg">
+            <motion.div className="py-6 rounded-lg">
               {/* Name and Stock Status */}
               <motion.div
                 className="flex justify-between items-start mb-2"
@@ -656,11 +579,10 @@ export default function page({ params }) {
                   {product.name}
                 </motion.h3>
                 <motion.span
-                  className={`px-2 py-1 text-sm rounded ${
-                    product.available_stock > 0
-                      ? "bg-green-100 text-green-800"
-                      : "bg-red-100 text-red-800"
-                  }`}
+                  className={`px-2 py-1 text-sm rounded ${product.available_stock > 0
+                    ? "bg-green-100 text-green-800"
+                    : "bg-red-100 text-red-800"
+                    }`}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 500, delay: 0.6 }}
@@ -701,9 +623,8 @@ export default function page({ params }) {
                     url: `https://twitter.com/intent/tweet?url=${encodeURIComponent(
                       window.location.href
                     )}&text=${encodeURIComponent(
-                      `Check out ${product.name} - ${
-                        product.description?.substring(0, 100) ||
-                        "Amazing product"
+                      `Check out ${product.name} - ${product.description?.substring(0, 100) ||
+                      "Amazing product"
                       }...`
                     )}`,
                   },
@@ -713,15 +634,11 @@ export default function page({ params }) {
                     url: `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(
                       window.location.href
                     )}&media=${encodeURIComponent(
-                      product.images?.[0]
-                        ? product.images[0].startsWith("http")
-                          ? product.images[0]
-                          : `${window.location.origin}${product.images[0]}`
-                        : ""
+                      product?.images?.[0] ?
+                        (product.images[0].startsWith('http') ? product.images[0] : `${window.location.origin}${product.images[0]}`)
+                        : ''
                     )}&description=${encodeURIComponent(
-                      `${product.name} - ${
-                        product.description?.substring(0, 150) || ""
-                      }`
+                      `${product.name} - ${product.description?.substring(0, 150) || ""}`
                     )}`,
                   },
                   {
@@ -857,11 +774,10 @@ export default function page({ params }) {
                   {product?.colors?.map((color, index) => (
                     <motion.div
                       key={color}
-                      className={`w-8 h-8 rounded-full border-2 ${
-                        selectedColor === color
-                          ? "border-blue-500"
-                          : "border-gray-200"
-                      }`}
+                      className={`w-8 h-8 rounded-full border-2 ${selectedColor === color
+                        ? "border-blue-500"
+                        : "border-gray-200"
+                        }`}
                       style={{ backgroundColor: color.toLowerCase() }}
                       title={color}
                       whileHover={{ scale: 1.2, y: -2 }}
@@ -886,76 +802,60 @@ export default function page({ params }) {
                 transition={{ duration: 0.6, delay: 1.5 }}
               >
                 <Link
-                  href={
-                    product.available_stock > 0
-                      ? `/cart?product_id=${product.id}&buy_now=true`
-                      : "#"
-                  }
+                  href={product.available_stock > 0 ? `/cart?product_id=${product.id}&buy_now=true&quantity=${quantity}` : '#'}
                   onClick={(e) => {
                     if (product.available_stock === 0) {
                       e.preventDefault();
-                      showMessage("error", "Product is out of stock");
+                      showMessage('error', 'Product is out of stock');
                     }
                   }}
-                  className={`btn !w-full md:w-auto ${
-                    product.available_stock === 0
-                      ? "opacity-50 cursor-not-allowed pointer-events-none"
-                      : ""
-                  }`}
+                  className={`btn !w-full md:w-auto ${product.available_stock === 0
+                    ? 'opacity-50 cursor-not-allowed pointer-events-none'
+                    : ''
+                    }`}
                   whileHover={{
                     scale: product.available_stock === 0 ? 1 : 1.05,
-                    boxShadow:
-                      product.available_stock === 0
-                        ? "none"
-                        : "0 10px 25px rgba(0,0,0,0.2)",
+                    boxShadow: product.available_stock === 0 ? "none" : "0 10px 25px rgba(0,0,0,0.2)",
                   }}
                   whileTap={{ scale: product.available_stock === 0 ? 1 : 0.95 }}
                   transition={{ type: "spring", stiffness: 400 }}
                 >
-                  {product.available_stock === 0 ? "No stock" : "Buy Now"}
+                  {product.available_stock === 0 ? 'No stock' : 'Buy Now'}
                 </Link>
 
                 <motion.button
-                  className={`btn-secondary !w-full md:w-auto ${
-                    addingToCart || product.available_stock === 0
-                      ? "opacity-50 cursor-not-allowed"
-                      : ""
-                  }`}
+                  className={`btn-secondary !w-full md:w-auto ${(addingToCart || product.available_stock === 0)
+                    ? 'opacity-50 cursor-not-allowed'
+                    : ''
+                    }`}
                   whileHover={{
-                    scale:
-                      addingToCart || product.available_stock === 0 ? 1 : 1.05,
-                    boxShadow:
-                      addingToCart || product.available_stock === 0
-                        ? "none"
-                        : "0 10px 25px rgba(0,0,0,0.1)",
+                    scale: (addingToCart || product.available_stock === 0) ? 1 : 1.05,
+                    boxShadow: (addingToCart || product.available_stock === 0) ? "none" : "0 10px 25px rgba(0,0,0,0.1)",
                   }}
                   onClick={() => {
                     if (product.available_stock === 0) {
-                      showMessage("error", "Product is out of stock");
+                      showMessage('error', 'Product is out of stock');
                       return;
                     }
                     addToCart();
                   }}
                   disabled={addingToCart || product.available_stock === 0}
-                  whileTap={{
-                    scale:
-                      addingToCart || product.available_stock === 0 ? 1 : 0.95,
-                  }}
+                  whileTap={{ scale: (addingToCart || product.available_stock === 0) ? 1 : 0.95 }}
                   transition={{ type: "spring", stiffness: 400 }}
                 >
-                  {product.available_stock === 0 ? (
-                    "No stock"
-                  ) : addingToCart ? (
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      Adding...
-                    </div>
-                  ) : (
-                    "Add to Cart"
-                  )}
+                  {product.available_stock === 0
+                    ? 'No stock'
+                    : addingToCart
+                      ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          Adding...
+                        </div>
+                      )
+                      : 'Add Cart'}
                 </motion.button>
               </motion.div>
-            </div>
+            </motion.div>
           </motion.div>
         </motion.div>
 
@@ -978,9 +878,8 @@ export default function page({ params }) {
                 <motion.button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`py-4 px-6 font-medium ${
-                    activeTab === tab.key ? "text-white" : "text-gray-500"
-                  }`}
+                  className={`py-4 px-6 font-medium ${activeTab === tab.key ? "text-white" : "text-gray-500"
+                    }`}
                   whileHover={{ y: -2 }}
                   whileTap={{ y: 0 }}
                   initial={{ opacity: 0, y: 10 }}
@@ -1027,72 +926,74 @@ export default function page({ params }) {
                 </motion.div>
               )}
 
-              {activeTab === "reviews" && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  {reviews.length > 0 ? (
-                    reviews.map((review, index) => (
-                      <motion.div
-                        key={review.id}
-                        className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0"
+     
+    
+    {activeTab === "reviews" && (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        {reviews.length > 0 ? (
+          reviews.map((review, index) => (
+            <motion.div
+              key={review.id}
+              className="mb-6 pb-6 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0"
+            >
+              <div className="flex justify-between items-start mb-2">
+                <div className="flex items-center">
+                  <div className="flex text-yellow-400">
+                    {[...Array(5)].map((_, i) => (
+                      <motion.svg
+                        key={i}
+                        className={`w-5 h-5 ${
+                          i < review.rating ? "text-yellow-400" : "text-gray-300"
+                        }`}
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
                       >
-                        <div className="flex justify-between items-start mb-2">
-                          <div className="flex items-center">
-                            <div className="flex text-yellow-400">
-                              {[...Array(5)].map((_, i) => (
-                                <motion.svg
-                                  key={i}
-                                  className={`w-5 h-5 ${
-                                    i < review.rating
-                                      ? "text-yellow-400"
-                                      : "text-gray-300"
-                                  }`}
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </motion.svg>
-                              ))}
-                            </div>
-                            <span className="ml-2 font-medium">
-                              {review.name || "User"}
-                            </span>
-                          </div>
-                          {isUserLoggedIn && review.is_owner && (
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => startEditReview(review)}
-                                className="text-blue-500 hover:text-blue-700"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => handleDeleteReview(review.id)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-gray-300">{review.comment}</p>
-                      </motion.div>
-                    ))
-                  ) : (
-                    <motion.p
-                      className="text-gray-500"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5 }}
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </motion.svg>
+                    ))}
+                  </div>
+                  <span className="ml-2 font-medium">
+                    {review.name || "User"}
+                  </span>
+                </div>
+                {isUserLoggedIn && review.is_owner && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => startEditReview(review)}
+                      className="text-blue-500 hover:text-blue-700"
                     >
-                      No reviews yet. Be the first to review this product!
-                    </motion.p>
-                  )}
-                </motion.div>
-              )}
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReview(review.id)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+              <p className="text-gray-300">{review.comment}</p>
+            </motion.div>
+          ))
+        ) : (
+          <motion.p
+            className="text-gray-500"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            No reviews yet. Be the first to review this product!
+          </motion.p>
+        )}
+      </motion.div>
+    )}
+    
+
 
               {isUserLoggedIn && (
                 <div className="mt-8 p-6 bg-gray-900 rounded-lg">
@@ -1106,11 +1007,8 @@ export default function page({ params }) {
                         <button
                           key={star}
                           onClick={() => setNewReviewRating(star)}
-                          className={`text-2xl ${
-                            star <= newReviewRating
-                              ? "text-yellow-400"
-                              : "text-gray-400"
-                          } hover:text-yellow-300`}
+                          className={`text-2xl ${star <= newReviewRating ? "text-yellow-400" : "text-gray-400"
+                            } hover:text-yellow-300`}
                         >
                           ★
                         </button>
@@ -1154,8 +1052,9 @@ export default function page({ params }) {
               )}
             </motion.div>
           </AnimatePresence>
-        </motion.div>
-      </main>
-    </div>
+
+        </motion.div >
+      </main >
+    </div >
   );
 }
